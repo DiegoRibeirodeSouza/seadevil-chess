@@ -73,7 +73,7 @@ function openAppearance(){
   }
   $('lookBoard').className=draft.view?'tres':'mini'
   $('lookBoard').innerHTML=draft.view?'<div class="floor">'+html+'</div><canvas></canvas><div class="men">'+menOf(position,set3d(draft.pieceStyle))+'</div>':html
-  if(draft.view){sceneStart();if(scene.gl){$('lookBoard').querySelector('.men').innerHTML=menOf(position,set3d(draft.pieceStyle));paintInto($('lookBoard'),set3d(draft.pieceStyle))}}
+  if(draft.view){sceneStart();if(!scene.ready)loadCamera();if(scene.gl){$('lookBoard').querySelector('.men').innerHTML=menOf(position,set3d(draft.pieceStyle));paintInto($('lookBoard'),set3d(draft.pieceStyle))}}
  }
  function controls(){
   paintLook($('looks'),draft)

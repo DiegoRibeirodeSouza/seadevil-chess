@@ -1,5 +1,9 @@
 # Novidades · Changelog
 
+## 0.44
+
+- Em Aparência, as peças da prévia em 3D voltam ao centro das casas. *Pieces are centred again in the 3D preview of the Appearance window.*
+
 ## 0.43
 
 - Versão completa em inglês, em Configurações → English version. O português continua o idioma oficial. *Full English version: menus, reports, opening names, notation and AI teacher. Portuguese remains the official language.*

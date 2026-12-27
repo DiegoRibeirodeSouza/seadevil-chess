@@ -34,6 +34,8 @@ const front3={...tilt}
 function setLens(){
  const flat=!!scene.gl&&!cfg.persp3
  tilt.depth=front3.depth=flat?1e3:2.6;front3.zoom=flat?1.08:1;tilt.mid=front3.mid=flat?.53:.503
+ // A prévia da Aparência não passa por placeBoard: a altura das casas sai daqui, do mesmo centro que a cena usa.
+ document.documentElement.style.setProperty('--p-top',((front3.mid-front3.side/2)*100).toFixed(3)+'%')
  document.documentElement.style.setProperty('--p-turn',flat?'rotateX(40deg)':'perspective(260cqw) rotateX(40deg)')
 }
 const near3=(a,b,e=.004)=>a.every((v,i)=>Math.abs(v-b[i])<e)

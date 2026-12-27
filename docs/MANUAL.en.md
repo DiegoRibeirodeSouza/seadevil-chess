@@ -13,7 +13,7 @@ In English, moves are written with K, Q, R, B and N, openings use the names of t
 ## Install and update
 
 ```sh
-sudo apt install ./seadevil-chess_0.43_all.deb
+sudo apt install ./seadevil-chess_0.44_all.deb
 ```
 
 - The same command installs and updates. You may install a new version while the program is open: it offers **Update now** and the game goes on.

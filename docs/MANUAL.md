@@ -1,4 +1,4 @@
-# Seadevil Chess 0.43
+# Seadevil Chess 0.44
 
 **Autor:** Diego Ribeiro de Souza
 
@@ -9,7 +9,7 @@ Estúdio de xadrez em português, com versão em inglês ([guide in English](MAN
 Baixe o pacote `.deb` mais novo em [Releases](https://github.com/DiegoRibeirodeSouza/seadevil-chess/releases). O mesmo comando instala e atualiza:
 
 ```sh
-sudo apt install ./seadevil-chess_0.43_all.deb
+sudo apt install ./seadevil-chess_0.44_all.deb
 ```
 
 - Abra pelo ícone **Seadevil Chess**, no menu de aplicativos. Com o Chrome como navegador padrão, ele abre em janela própria. Em outro navegador, abre numa aba.

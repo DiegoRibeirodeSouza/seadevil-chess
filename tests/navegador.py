@@ -5263,7 +5263,16 @@ def giro():
     p.click('appearance')
     p.until("(()=>{const o=$('lookBoard').querySelector('canvas'),d=o.getContext('2d').getImageData(0,0,o.width,o.height).data;let n=0;for(let i=3;i<d.length;i+=40)n+=d[i]>200;return n>300})()")
     p.shot('giro-aparencia')
+    # Na prévia, as casas (da página) e as peças (da placa de vídeo) usam o mesmo centro, nas duas lentes.
+    encaixe = '''(()=>{const b=$('lookBoard').getBoundingClientRect(),f=$('lookBoard').querySelector('.floor').getBoundingClientRect(),q=[[0,0],[8,0],[0,8],[8,8]].map(([x,y])=>project(x,y,0,{...front3,zoom:1})),
+        X=q.map(p=>p.x*b.width),Y=q.map(p=>p.y*b.width);return Math.max(Math.abs(f.left-b.left-Math.min(...X)),Math.abs(f.right-b.left-Math.max(...X)),Math.abs(f.top-b.top-Math.min(...Y)),Math.abs(f.bottom-b.top-Math.max(...Y)))})()'''
+    check(p.js(encaixe) < .6, True, 'peças no centro das casas da prévia')
     p.key('Escape')
+    p.js("lensTo(true)")
+    p.click('appearance')
+    check(p.js(encaixe) < .6, True, 'e também em perspectiva')
+    p.key('Escape')
+    p.js("lensTo(false)")
     # Placa que cai no meio: as fotos assumem, sem perder a partida.
     p.js("scene.gl.getExtension('WEBGL_lose_context').loseContext()")
     p.until("scene.off&&!$('scene')&&$('men').querySelectorAll('svg.foto').length===$('men').children.length&&$('men').children.length>10")
