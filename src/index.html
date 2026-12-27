@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seadevil Chess</title>
+<link rel="icon" href="data:image/webp;base64,ICON_DATA"><style>/*STYLE*/</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="black" x2=".35" y2="1"><stop stop-color="#46505f"/><stop offset=".55" stop-color="#232b37"/><stop offset="1" stop-color="#141a24"/></linearGradient>
+<linearGradient id="white" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset=".65" stop-color="#fffdf5"/><stop offset="1" stop-color="#e0dfd6"/></linearGradient>
+<linearGradient id="ivory" x2="1" y2=".12"><stop stop-color="#bf9159"/><stop offset=".23" stop-color="#fff5d7"/><stop offset=".46" stop-color="#fffdf5"/><stop offset=".8" stop-color="#f7e3bd"/><stop offset="1" stop-color="#d2ad71"/></linearGradient>
+<linearGradient id="ebony" x2="1" y2=".1"><stop stop-color="#161217"/><stop offset=".29" stop-color="#4c4243"/><stop offset=".58" stop-color="#261c24"/><stop offset="1" stop-color="#120d14"/></linearGradient>
+<linearGradient id="brass"><stop stop-color="#93602c"/><stop offset=".4" stop-color="#ffe6a1"/><stop offset=".75" stop-color="#d69938"/><stop offset="1" stop-color="#83501a"/></linearGradient>
+</defs></svg>
+<div id="bar"><div role="menubar" aria-label="Menu do Seadevil Chess"><button role="menuitem" data-menu="0" aria-haspopup="menu" aria-expanded="false" tabindex="0">Arquivo</button><button role="menuitem" data-menu="1" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Editar</button><button role="menuitem" data-menu="2" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Jogar</button><button role="menuitem" data-menu="3" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Análise</button><button role="menuitem" data-menu="4" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Treinar</button><button role="menuitem" data-menu="5" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Configurações</button><button role="menuitem" data-menu="6" aria-haspopup="menu" aria-expanded="false" tabindex="-1">Ajuda</button></div><i class="spacer"></i><button id="findOpen" data-i="Search"><span>Procurar</span><kbd>Ctrl K</kbd></button><button id="cupPill" title="Ver o torneio" hidden></button></div>
+<nav id="rail" aria-label="Seções">
+<button id="home" title="Página inicial: análise num tabuleiro novo" aria-label="Seadevil Chess, página inicial"><svg class="logo" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><image href="data:image/webp;base64,SIMBOLO_DATA" width="36" height="36"/></svg></button>
+<button id="start" data-i="House"><span>Início</span></button>
+<button id="analysis" class="active" data-i="ChartNoAxesCombined"><span>Análise</span></button>
+<button id="play" data-i="Swords"><span>Jogar</span></button>
+<button id="training" data-i="Target"><span>Treino</span></button>
+<button id="database" data-i="Database"><span>Partidas</span></button>
+<button id="library" data-i="Library"><span>Estudos</span></button>
+<i class="spacer"></i>
+<button id="appearance" title="Aparência (T)" aria-haspopup="dialog" data-i="Palette"><span>Aparência</span></button>
+<button id="settings" aria-haspopup="dialog" data-i="Settings2"><span>Preferências</span></button>
+</nav>
+<div id="soundBox" role="group" aria-label="Volume das peças" hidden><button id="soundMute"></button><input type="range" id="soundLevel" min="0" max="100" step="5" aria-label="Volume das peças"><output id="soundText" for="soundLevel"></output></div>
+<main id="desk">
+<section id="left">
+<div class="strip" id="top"></div>
+<div class="arena">
+<div id="eval" aria-hidden="true"><div id="wBar"></div></div><div id="evalPair" aria-hidden="true" hidden><div><i id="barw"></i></div><div><i id="barb"></i></div></div>
+<div id="board" role="group" aria-label="Tabuleiro de xadrez"><div id="grid" class="floor"></div><svg id="arrows" viewBox="0 0 800 800"></svg><div id="men" class="men"></div><div id="cube" hidden></div><i id="pivot" hidden></i><button id="front" class="icon" hidden title="Voltar o tabuleiro de frente" aria-label="Voltar o tabuleiro de frente" data-i="RotateCcw"></button><div id="seal" hidden></div><div id="promote" role="group" aria-label="Promover o peão a" hidden></div></div>
+</div>
+<div class="strip" id="bottom"></div>
+</section>
+<aside>
+<section id="engine">
+<div class="head">
+<output id="score" title="Avaliação. Valores positivos favorecem as brancas."></output>
+<div class="who"><button id="engineName" title="Escolher ou baixar motores" aria-haspopup="dialog">Motor local</button><small id="depth"></small></div>
+<div id="opts"><button id="showArrows" title="Mostrar setas (A)" data-i="MoveUpRight"></button><button id="threat" title="Mostrar a ameaça do adversário (X)" data-i="TriangleAlert"></button><button id="sequence" title="Alternar entre alternativas e sequência da melhor linha (S)"></button><div class="numbers" id="nums" role="group" aria-label="Quantidade de variantes"></div></div>
+<button id="power" class="switch" role="switch" title="Ligar ou desligar análise" aria-label="Análise do motor"></button>
+</div>
+<div id="lines"></div>
+<div id="crowd" hidden></div>
+</section>
+<section id="book">
+<div class="head"><div id="opening"></div><button id="explore" title="O que foi jogado nesta posição (B)" data-i="Database"></button><button id="import" title="Importar PGN ou FEN" data-i="Upload"></button><button id="export" title="Exportar PGN ou copiar posição" data-i="Download"></button><button id="save" title="Salvar nos estudos" data-i="Bookmark"></button></div>
+<div id="matchBar" class="session" hidden><b id="matchScore"></b><small id="matchInfo" role="status"></small><button id="matchGames">Ver partidas</button><button id="matchEnd"></button></div>
+<div id="duelBar" class="session"><button id="pace" title="Escolher tempo para a máquina"></button><button id="duelArrows" title="Setas dos motores enquanto eles jogam (A)" hidden></button><button id="takeOver" hidden></button><button id="pauseClock" hidden></button></div>
+<div id="liveBar" class="session" hidden><b id="liveTitle"></b><p id="liveText" role="status"></p><button id="liveYes" class="primary"></button><button id="liveNo">Recusar</button><button id="liveClaim" class="primary">Reivindicar vitória</button><button id="liveDraw">Propor empate</button><button id="liveAbort">Cancelar partida</button><button id="liveResign">Abandonar</button><button id="liveStudy" data-i="Activity" title="Vocês combinaram que vale usar motor">Analisar</button><button id="liveNote" data-i="Copy" title="Copia um recado com o link, para mandar ao seu amigo">Copiar recado</button><button id="liveLater">Guardar</button></div>
+<div id="playBar" class="session" hidden><p id="playText" role="status" hidden></p><button id="playBack" title="Desfaz o seu último lance e a resposta">Voltar lance</button><button id="playHint" title="Primeiro mostra a peça; no segundo aperto, o lance">Dica</button><button id="playDraw">Propor empate</button><button id="playResign">Desistir</button></div>
+<div id="inviteBar" class="session" hidden><b role="status">Esperando seu amigo</b><p id="inviteText"></p><button id="barCopy" class="primary" data-i="Copy">Copiar link</button><button id="barDrop">Cancelar convite</button></div>
+<div id="mailBar" class="session" hidden><b id="mailTitle" role="status"></b><p id="mailText"></p><button id="mailOpen" class="primary" data-i="Swords">Abrir partida</button><button id="mailAll">Ver todas</button><button id="mailHide">Depois</button></div>
+<div id="rematchBar" class="session" hidden><b id="rematchTitle" role="status"></b><p id="rematchText"></p><button id="rematchYes" class="primary" data-i="Swords">Jogar revanche</button><button id="rematchNo"></button></div>
+<div id="lessonBar" class="session" hidden><b>Recado do professor</b><p id="lessonText" role="status"></p><button id="lessonBack" class="primary">Voltar à partida</button><button id="lessonEnd">Fechar recado</button></div>
+<div id="trialBar" class="session" hidden><b id="trialTitle"></b><button id="trialRepeat" title="Recomeçar da mesma posição">Repetir</button><button id="trialSwap" title="Recomeçar com a outra cor">Trocar de lado</button><button id="trialMode" title="Escolher lado, nível e tempo">Outro modo</button><button id="trialEnd" class="primary">Comparar e voltar</button></div>
+<div id="overBar" class="session" hidden><b id="overTitle" role="status"></b><p id="overWho" class="rivalNow" role="status" hidden></p><p id="overNews" role="status" hidden></p><button id="overReview" class="primary" data-i="Activity">Analisar desde o início</button><button id="overGuide" title="O programa pergunta o que você jogaria nos momentos decisivos" data-i="CircleHelp">Rever com perguntas</button><button id="overStart" data-i="ChevronsLeft">Voltar ao início</button><button id="overRematch" data-i="RefreshCw" hidden>Pedir revanche</button><button id="overAgain" data-i="Swords"><span id="overAgainText">Jogar de novo</span></button></div>
+<div id="pastBar" class="session" hidden><p id="pastWho" class="rivalNow" role="status"></p><p id="pastNews" role="status" hidden></p><button id="pastRematch" class="primary" data-i="RefreshCw">Pedir revanche</button><button id="pastChat">Conversa</button><button id="pastClose" title="Fecha este aviso e a conversa">Fechar</button></div>
+<div id="chat" hidden><div class="chatHead"><b>Conversa</b><button id="chatMute"></button></div><div id="chatLines" role="log" aria-label="Mensagens da partida" tabindex="0"></div><div id="chatQuick"></div><form id="chatForm"><input id="chatText" maxlength="140" autocomplete="off" placeholder="Escreva ao adversário" aria-label="Mensagem para o adversário"><button aria-label="Enviar" title="Enviar">Enviar</button></form><p id="chatErr" class="bad" role="alert"></p></div>
+<div id="drillBar" class="session" hidden><b id="drillTitle"></b><p id="drillText" role="status"></p><button id="drillShow">Ver resposta</button><button id="drillNext">Pular</button><button id="drillOpen" title="Sair do treino e abrir a partida inteira neste lance">Ver partida</button><button id="drillDrop" title="Esta posição não aparece mais no treino">Não repetir</button><button id="drillEnd">Encerrar</button></div>
+<div id="quizBar" class="session" hidden><b id="quizTitle"></b><p id="quizText" role="status"></p><button id="quizNext"></button><button id="quizHint">Dica</button><button id="quizShow">Ver resposta</button><button id="quizStudy" title="Abrir esta posição na análise, com as sugestões do motor">Analisar</button><button id="quizEnd">Encerrar</button></div>
+<div id="raceBar" class="session" hidden><b id="raceClock" role="timer"></b><b id="raceScore" title="Resolvidas"></b><span id="raceSide"></span><span id="raceLives" role="img"></span><div id="raceLog" aria-hidden="true"></div><button id="raceStop">Encerrar</button></div>
+<div id="endingBar" class="session" hidden><b id="endingTitle"></b><p id="endingText" role="status"></p><button id="endingNext">Outra posição</button><button id="endingBack">Voltar lance</button><button id="endingHint">Dica</button><button id="endingRetry" title="Recomeçar da mesma posição">Recomeçar</button><button id="endingStudy" title="Abrir este final na análise, com as sugestões do motor">Analisar</button><button id="endingEnd">Encerrar</button></div>
+<div id="moves"></div>
+<div id="explorer" hidden><div class="exHead"><select id="exSource" aria-label="Onde procurar"></select><button id="exAll" title="Ver todas as partidas com esta posição">Partidas</button></div><div id="exBody"></div></div>
+<div id="report" hidden></div>
+<div id="graph"></div>
+</section>
+<section id="wire" class="pane" aria-label="Conversa com os motores" hidden>
+<div class="head"><b>Conversa com os motores</b><button id="wireCopy" title="Copiar o que está à vista" data-i="Copy"></button><button id="wireSave" title="Salvar num arquivo de texto" data-i="Download"></button><button id="wireClose" title="Voltar à notação" data-i="X"></button></div>
+<div class="wireTools"><select id="wireWho" aria-label="Qual motor"><option value="">Todos os motores</option></select><label><input type="checkbox" id="wireCalc"> Mostrar os cálculos</label></div>
+<div id="wireLog" role="log" aria-label="Mensagens" aria-live="off" tabindex="0"></div><p id="wireErr" class="bad" role="alert"></p>
+</section>
+<section id="tutor" class="pane" aria-label="Professor" hidden>
+<div class="head"><b>Professor</b><select id="tutorModel" aria-label="Quem ensina" title="Quem ensina. O mais capaz explica melhor, demora mais e gasta mais"><option value="0">Claude rápido</option><option value="1">Claude mais capaz</option><option value="2">GPT rápido</option><option value="3">GPT mais capaz</option></select><button id="tutorKeys" title="Conta e chave de API" aria-label="Conta e chave de API" aria-haspopup="dialog" data-i="Settings2"></button><button id="tutorNew" title="Apagar esta conversa e começar outra" data-i="RotateCcw" hidden></button><button id="tutorClose" title="Voltar à notação" data-i="X"></button></div>
+<div id="tutorLog" role="log" aria-label="Conversa com o professor" tabindex="0"></div>
+<div id="tutorState" role="status" hidden><i></i><span id="tutorDoing"></span><button id="tutorStop">Parar</button></div>
+<p id="tutorErr" class="bad" role="alert"></p>
+<form id="tutorForm"><textarea id="tutorText" rows="1" maxlength="4000" placeholder="Pergunte ao professor" aria-label="Pergunta ao professor"></textarea><button class="primary" title="Enviar (Enter)" aria-label="Enviar" data-i="ArrowRight"></button></form>
+</section>
+<div id="controls">
+<button id="noteBtn" title="Anotar esta posição" data-i="FileText"></button><button id="clearBtn" title="Limpar desenhos desta posição" data-i="Trash2"></button>
+<span class="steps"><button id="first" title="Início (Home)" data-i="ChevronsLeft"></button><button id="prev" title="Lance anterior (←)" data-i="ChevronLeft"></button><button id="auto" title="Reproduzir lances" data-i="Play"></button><button id="next" title="Próximo lance (→)" data-i="ChevronRight"></button><button id="last" title="Fim (End)" data-i="ChevronsRight"></button></span>
+<span id="count"></span><button id="soundBtn" aria-haspopup="true"></button><button id="flip" title="Virar tabuleiro (F)" data-i="ArrowDownUp"></button>
+</div>
+<div id="tools">
+<button id="review"></button>
+<button id="trainHere" title="Jogar esta posição com qualquer das cores" data-i="Crosshair">Treinar posição</button>
+<button id="duel"></button>
+<button id="lesson" title="Conversar com o professor sobre o que está no tabuleiro" data-i="BrainCircuit">Professor</button>
+</div>
+</aside>
+</main>
+<dialog id="modal" aria-labelledby="dialogTitle"><div class="dialogHead"><h2 id="dialogTitle"></h2><button id="close" title="Fechar" data-i="X"></button></div><div id="dialogBody"></div></dialog>
+<section id="page" aria-labelledby="pageTitle" hidden><div class="pageHead"><i id="pageIcon" aria-hidden="true"></i><h1 id="pageTitle" tabindex="-1"></h1><div id="pageTools"></div><button id="pageClose" class="secondary" title="Voltar ao tabuleiro (Esc)" data-i="ArrowLeft">Tabuleiro</button></div><div id="pageBody"></div></section>
+<dialog id="finder" aria-label="Procurar no Seadevil"><div class="findHead"><i data-i="Search"></i><input id="findText" type="text" role="combobox" aria-expanded="true" aria-controls="findList" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Comando, estudo, partida, jogador ou abertura" aria-label="Procurar"><kbd>Esc</kbd></div><div id="findList" role="listbox" aria-label="Resultados"></div></dialog>
+<div id="menu" role="menu" hidden></div>
+<div id="toast" role="status" popover="manual"></div><div id="fresh" role="status" hidden><p id="freshText"></p><button id="freshNow" class="primary">Atualizar agora</button><button id="freshLater" class="secondary">Depois</button></div><div id="ghost"></div>
+<script>/*SCRIPT*/</script></body></html>

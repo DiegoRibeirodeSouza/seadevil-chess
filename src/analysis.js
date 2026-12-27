@@ -1,0 +1,212 @@
+const workerURL=URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'}))
+const recentAnalysis=new Map()
+// A posição que o programa se negou a analisar: é de uma partida por correspondência combinada sem motor.
+let guarded=null
+function request(fen,ms,limit,callback,skill=-1,idx=at,forDuel=false){
+ guarded=null
+ // Só o nível mais forte administra o próprio relógio. Nos outros a resposta é rápida, como sem relógio.
+ const clocks=skill>=3?uciBalances():null
+ // idx negativo: posição avulsa, sem o histórico da partida.
+ const initial=idx<0?fen:base,moves=path.slice(1,idx+1).map(n=>n.m)
+ limit=Math.min(limit,new Chess(fen).raw.moves().length)
+ // No duelo cada lado tem o seu motor. O adversário do usuário é o motor padrão, que tem níveis, ou a Maia.
+ const casa=isCasa(fen)
+ let motor=!native?'':casa?forDuel?duelMotor(fen.split(' ')[1]):skill<0?casaMotor()?.id||'':casaRival()?.id||'':forDuel?duel?.spec.engines?.[fen.split(' ')[1]]||'':skill<0?cfg.engine||'':rival
+ // O motor básico da página só sabe xadrez comum.
+ if(casa&&!motor){const id=setTimeout(()=>callback({done:true,lines:[]}),0);return ()=>clearTimeout(id)}
+ const cacheKey=JSON.stringify([native,motor,initial,moves,fen,ms,limit])
+ if(skill===-1&&recentAnalysis.has(cacheKey)){
+  const id=setTimeout(()=>callback(recentAnalysis.get(cacheKey)),0)
+  return ()=>clearTimeout(id)
+ }
+ const original=callback,wasNative=native,wanted=motor
+ callback=data=>{
+  if(skill===-1&&data.done&&data.lines?.length&&native===wasNative&&motor===wanted){
+   if(recentAnalysis.size>=128)recentAnalysis.delete(recentAnalysis.keys().next().value)
+   recentAnalysis.set(cacheKey,data)
+  }
+  if(data.engine&&!casa)motorNames[motor]=data.engine.slice(0,32)
+  original(data)
+ }
+ let worker,off=false,ctrl=new AbortController(),timer
+ function begin(){
+  worker=new Worker(workerURL)
+  worker.onmessage=e=>{if(!off)callback(e.data);if(e.data.done)worker.terminate()}
+  worker.onerror=()=>{if(!off){say('Falha no motor local.');callback({done:true,lines:[]})}worker.terminate()}
+  worker.postMessage({fen,ms,limit,depth:skill===0?2:skill===1?3:7})
+ }
+ const receive=data=>{
+  if(off)return
+  if(data.travado||locked){off=true;locked=true;rows=[];lines();if(forDuel)pauseDuel(lockText);return}
+  if(data.guardada!==undefined){off=true;rows=[];const why=guardText(data.guardada);guarded=[fen,why];lines();if(forDuel)pauseDuel(why);else say(why);return}
+  if(!data.lines?.length)throw Error()
+  callback(data)
+ }
+ // Resultados parciais chegam em linhas. Se várias vierem juntas, só a última interessa.
+ async function follow(r){
+  const reader=r.body.getReader(),decoder=new TextDecoder()
+  let text='',finished=false
+  while(!off){
+   const part=await reader.read()
+   if(part.done)break
+   const list=(text+decoder.decode(part.value,{stream:true})).split('\n')
+   text=list.pop()
+   if(!list.length||off)continue
+   const data=JSON.parse(list.at(-1))
+   finished=!!data.done;receive(data)
+  }
+  if(!finished&&!off)throw Error()
+ }
+ const send=()=>fetch('/analyse',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','X-Gambito':bridge},body:JSON.stringify({fen,ms,limit,skill,initial,moves,clocks,motor,stream:skill<0||forDuel})})
+  .then(r=>r.headers.get('Content-Type')==='application/x-ndjson'?follow(r):r.json().then(data=>receive({...data,done:true})))
+  .catch(()=>{if(!off&&!locked){if(forDuel){callback({done:true,lines:[]});return}
+   if(casa){say(nameOf(motor)+' não respondeu.');callback({done:true,lines:[]});return}
+   if(motor&&skill>=0){say(nameOf(motor)+' não respondeu. O motor padrão assume a partida.');motor=rival='';render();return send()}
+   if(motor){say(nameOf(motor)+' não respondeu. A análise voltou ao motor padrão.');motor='';useMotor('');return send()}
+   native=false;say('Stockfish indisponível. Usando o motor local.');strips();begin()}})
+ if(native)send()
+ else timer=setTimeout(begin,45)
+ return ()=>{off=true;clearTimeout(timer);worker?.terminate();ctrl.abort()}
+}
+// O melhor resultado de cada posição visitada volta à tela na hora.
+let seen=new WeakMap(),evDepth=new WeakMap()
+// Análise desligada e ninguém jogando: o servidor pode soltar a memória dos motores. Eles voltam no próximo uso.
+let restTimer=null
+const engineWanted=()=>!!duel||reviewing||!!drill||!!quiz||!!ending||!!puzzle||!!threat||power||mode==='play'&&!ended&&!live
+function restEngines(){
+ clearTimeout(restTimer)
+ if(native&&dados)restTimer=setTimeout(()=>{if(!engineWanted()&&!locked)ask('descansar').catch(()=>{})},2500)
+}
+function think(){
+ restEngines()
+ running?.();running=null;rows=[]
+ const place=path[at],key=searchKey()
+ let shown=!ended&&power&&!computer()&&!duel&&!puzzle&&!reviewing&&!matchClock?.paused&&seen.get(place)
+ if(shown?.key!==key)shown=null
+ if(shown)rows=shown.lines
+ lines(shown?.depth,false);arrows();crowd()
+ if(matchClock?.paused||view)return
+ startTick()
+ if(duel){duelTurn();return}
+ if(locked||measuring||ended||reviewing||(!power&&!computer())||puzzle||drill||quiz)return
+ if(isCasa(base)&&(casaMissing()||!motorsKnown)){
+  // A lista de motores chega depois da página.
+  if(native&&dados&&!motorsKnown)loadMotors().catch(()=>{})
+  return
+ }
+ const began=performance.now()
+ let bot=computer(),fen=g.fen(),n=bot?[5,3,1,1][level]:cfg.n
+ running=request(fen,bot?(matchClock?level<3?Math.min(clockBudget(),[260,480,900][level]):clockBudget():ending?700:[260,480,900,2200][level]):cfg.ms,n,data=>{
+  if(!data.lines?.length){
+   if(data.done&&bot){clearClocks();mode='analysis';remember();render();say('Motor indisponível. Partida aberta para análise.')}
+   return
+  }
+  if(bot){
+   if(data.done&&computer()){
+    if(ending)judgeEnding(data.lines[0].score)
+    let idx=native?0:Math.floor(Math.random()**(level===1?2:1)*data.lines.length)
+    const u=data.lines[idx].pv[0],here=path[at],wait=rival?650-(performance.now()-began):0
+    if(wait<=0)return void move(obj(u),true)
+    // A Maia responde na hora. Uma pausa curta deixa ver o lance.
+    const timer=setTimeout(()=>{if(path[at]===here&&computer())move(obj(u),true)},wait)
+    running=()=>clearTimeout(timer)
+   }
+   return
+  }
+  // Uma busca nova começa rasa. Ela só substitui o que está na tela quando o alcança.
+  if(shown&&key===searchKey()&&data.depth<shown.depth){
+   if(!data.done)return
+   data={...shown,done:true}
+  }
+  seen.set(place,shown={key:searchKey(),lines:data.lines,depth:data.depth})
+  rows=data.lines
+  // Busca rasa muda de ideia a cada instante. A avaliação só troca quando a nova alcança a que já estava.
+  const enough=evDepth.get(place)??(place.ev==null?12:18)
+  if(rows[0].score!=null&&(data.done||data.depth>=enough)){place.ev=rows[0].score*(g.turn()==='w'?1:-1);place.by=undefined;evDepth.set(place,Math.min(data.depth||0,40))}
+  if(data.done){remember();historyUI()}
+  lines(data.depth,data.done);arrows();meter();graph()
+ },bot?level:-1)
+}
+function scoreText(v){
+ if(v==null)return '—'
+ if(Math.abs(v)===30000)return 'Mate'
+ // Vitória certa pela tabela de finais, sem a conta dos lances até o mate.
+ if(Math.abs(v)>=19000&&Math.abs(v)<=20000)return 'Ganho'
+ if(Math.abs(v)>=29000)return (v<0?'−':'')+'M'+Math.ceil((30000-Math.abs(v))/2)
+ return (v>0?'+':'')+(v/100).toFixed(2).replace('.',',').replace('-','−')
+}
+// Quem está melhor, para a cor da placa. Até 0,2 peão conta como igual.
+function side(v){return v==null||Math.abs(v)<20?'':v>0?'w':'b'}
+// Entre um lance e outro, a barra fica onde estava até chegar a avaliação da nova posição.
+let steady={}
+function meter(){
+ let v=power?path[at].ev:null,waiting=false
+ // Entre motores diferentes, o número grande é sempre de quem está com a vez.
+ if(v==null&&rivals()&&(v=duelView(g.turn()))!=null)waiting=true
+ if(steady.root!==path[0])steady={root:path[0]}
+ if(v!=null)steady.v=v
+ else if(power&&!ended&&!puzzle&&steady.v!=null){v=steady.v;waiting=true}
+ const pc=barHeight(v)
+ drawRivals()
+ $('eval').style.flexDirection=flip?'column-reverse':'column'
+ $('eval').style.justifyContent='end';$('wBar').style.height=pc+'%'
+ $('score').textContent=v==null?'—':scoreText(v);$('score').className=side(v)+(waiting?' wait':'')
+}
+let lastDepth,lastDone
+// Não troca os botões entre apertar e soltar o mouse, o que perderia o clique.
+let holding=false
+$('lines').onpointerdown=()=>{holding=true}
+for(const type of ['pointerup','pointercancel'])document.addEventListener(type,()=>{if(holding)setTimeout(()=>{holding=false;lines(lastDepth,lastDone)},0)})
+function lines(d,done){
+ lastDepth=d;lastDone=done
+ if(holding)return
+ const shown=rows
+ $('engineName').textContent=puzzle?'Treino tático':native?duel?duelName(g.turn()):computer()?foeName():analystName():isCasa(base)?'Crazyhouse':'Motor local'
+ const judge='Avaliação de '+(puzzle?'Seadevil':$('engineName').textContent)
+ if($('eval').title!==judge){$('eval').title=judge;$('score').title=judge+'. Valores positivos favorecem as brancas.'}
+ $('depth').textContent=d?d>99?'Mate forçado':'Prof. '+d+(done?'':'…'):''
+ $('lines').style.setProperty('--n',duel?1:power?cfg.n:1)
+ $('threat').disabled=locked||!power||!!ended||!!duel||!!drill||!!quiz||!!puzzle||reviewing||computer()
+ $('threat').setAttribute('aria-pressed',!!threat)
+ $('power').disabled=locked||!!drill||!!trial&&trial.side!=='both'||!!duel||!!matchClock||!!puzzle||!!ending||!!quiz||reviewing;$('power').setAttribute('aria-checked',power)
+ arrowsUI()
+ $('nums').innerHTML=[1,2,3,4,5].map(i=>'<button title="'+i+(i>1?' variantes':' variante')+'" aria-pressed="'+(i===cfg.n)+'" class="'+(i===cfg.n?'active':'')+'">'+i+'</button>').join('')
+ ;[...$('nums').children].forEach((button,i)=>{button.disabled=!!duel||!!matchClock;button.onclick=()=>{cfg.n=i+1;put('cfg',cfg);think()}})
+ const lacks=casaMissing()&&(power||computer())&&!locked&&!puzzle,status=lacks?native&&dados?'Para analisar crazyhouse, baixe o Fairy-Stockfish. São '+bigSize(60868443)+', uma vez só.':'A análise de crazyhouse precisa do programa instalado.':locked?liveOn()?'Análise desligada até a partida acabar.':lockText:guarded?.[0]===g.fen()&&power&&!rows.length?guarded[1]:threat?threat.text:drill?drill.guided&&drill.state==='done'?'Setas: verde é o melhor lance, vermelha é o da partida.':'Sem sugestões enquanto você procura o lance.':quiz?quiz.state==='done'?'Use Analisar para ver esta posição com o motor.':'Sem sugestões enquanto você procura o lance.':matchClock?.paused&&!ended?'Relógio pausado. Use o botão de retomada para continuar.':puzzle?(ended?'Você encontrou o mate!':'Encontre o mate em um lance.'):(ended|| (reviewing?afterReview?'Preparando as perguntas…':'Revisando a partida…':computer()?'Adversário calculando…':ending?'Sem sugestões durante o exercício. Use Dica se precisar.':trial&&!power?'Sem sugestões durante a tentativa.':!power?'Análise pausada. Ligue o motor para ver os lances.':!rows.length?duel?'Calculando o próximo lance…':'Calculando variantes…':''))
+ $('lines').innerHTML=status?'<div class="hint">'+esc(status)+'</div>'+(lacks&&native&&dados?'<button class="secondary" id="getCasa">Ver os motores de crazyhouse</button>':''):rows.map((l,i)=>{
+  const b=new Chess(g.fen()),san=[]
+  for(const move of l.pv.slice(0,14)){let m=b.move(obj(move));if(!m)break;san.push(local(m.san))}
+  const v=l.score==null?null:l.score*(g.turn()==='w'?1:-1)
+  return '<div class="suggestion"><button class="line" style="--c:'+(cfg.sequence&&i?'#77766f':colors[i])+'" title="Jogar '+san[0]+' · '+san.join(' ')+'"><b class="'+side(v)+'">'+scoreText(v)+'</b><span><strong>'+san[0]+'</strong> '+san.slice(1).join('  ')+'</span></button>'+(mode==='analysis'&&!duel?'<button class="previewBtn" title="Explorar variante '+(i+1)+'" aria-label="Explorar variante '+(i+1)+'">'+icon('Waypoints')+'</button>':'')+'</div>'
+ }).join('')
+ if(lacks&&$('getCasa'))$('getCasa').onclick=openMotors
+ ;[...$('lines').querySelectorAll('.line')].forEach((button,i)=>button.onclick=()=>duel?pauseDuel():move(obj(shown[i].pv[0])))
+ ;[...$('lines').querySelectorAll('.previewBtn')].forEach((button,i)=>button.onclick=()=>showPV(shown[i].pv.slice()))
+}
+// Ameaça: o que o adversário faria se jogasse agora.
+let threat=null
+$('threat').onclick=()=>{
+ if(threat){threat=null;think();return}
+ if(g.in_check())return say('O rei está em xeque. Essa já é a ameaça.')
+ const f=g.fen().split(' ');f[1]=opp(f[1]);f[3]='-'
+ const fen=f.join(' '),b=new Chess(fen)
+ if(!b.moves().length)return say('O adversário não teria lance.')
+ running?.();const mine=threat={text:'Procurando a ameaça…'}
+ lines();arrows()
+ running=request(fen,Math.min(cfg.ms,1500),1,data=>{
+  if(threat!==mine||!data.lines?.length)return
+  const {pv,score}=data.lines[0],c=new Chess(fen),list=[]
+  for(const u of pv.slice(0,7)){const m=c.move(obj(u));if(!m)break;list.push(local(m.san))}
+  mine.pv=pv;mine.text='Se fosse a vez das '+cn(f[1]).toLowerCase()+': '+list.join(' ')+'  ('+scoreText(score*(f[1]==='w'?1:-1))+')'
+  lines(data.depth,data.done);arrows()
+ },-1,-1)
+}
+$('power').onclick=()=>{power=!power;remember();think();meter();historyUI()}
+function arrowsUI(){
+ $('showArrows').setAttribute('aria-pressed',wantArrows());$('duelArrows').setAttribute('aria-pressed',wantArrows())
+ $('duelArrows').hidden=!duel;$('duelArrows').innerHTML=icon('MoveUpRight')+(wantArrows()?'Ocultar setas':'Mostrar setas')
+}
+$('showArrows').onclick=$('duelArrows').onclick=()=>{
+ if(duel)cfg.duelArrows=!wantArrows();else cfg.arrows=!cfg.arrows
+ put('cfg',cfg);arrowsUI();arrows()
+}

@@ -1,0 +1,7 @@
+Conjunto de peças Cburnett
+Autor: Colin M.L. Burnett, https://en.wikipedia.org/wiki/User:Cburnett
+Licença: GPL versão 2 ou posterior, https://www.gnu.org/licenses/gpl-2.0.txt
+Origem: https://github.com/lichess-org/lila/tree/master/public/piece/cburnett
+Revisão: 5b44d719ec5913dd62aa965f4b8d21e60a00c2c1, obtida em 23/12/2026
+Desenhos sem alteração, reunidos em cburnett.json. Apenas o quadro é ampliado de 45 para 64 unidades.
+O corpo em 3D (arte/malhas/cburnett.bin) foi esculpido para o Seadevil a partir destes desenhos, em 25/12/2026. É obra derivada, sob a mesma licença.

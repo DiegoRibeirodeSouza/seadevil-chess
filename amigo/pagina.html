@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Página do amigo convidado. Montada por build.py em amigo.html e servida por clube.py. -->
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#161a1a">
+<meta property="og:title" content="Convite para uma partida de xadrez"><meta property="og:description" content="Abra e jogue no navegador, sem conta. · Open and play in your browser, no account needed."><meta property="og:type" content="website">
+<title>Seadevil Chess</title>
+<link rel="icon" href="data:image/webp;base64,ICON_DATA">
+<style>/*STYLE*/</style></head>
+<body>
+<header><span class="logo" aria-hidden="true"><svg viewBox="0 0 36 36" fill="currentColor"><image href="data:image/webp;base64,SIMBOLO_DATA" width="36" height="36"/></svg></span><b>Seadevil Chess</b><button id="lang" type="button"></button><button id="mute" type="button"></button></header>
+<main id="door"><section class="card"><h1 id="doorTitle"></h1><p id="doorText" role="status"></p>
+ <form id="doorForm" hidden><dl id="doorInfo"></dl><label id="nameLabel" for="name"></label><input id="name" maxlength="24" autocomplete="nickname" spellcheck="false"><p id="doorErr" class="bad" role="alert"></p><button id="enter" class="primary"></button></form></section></main>
+<main id="table" hidden>
+ <section id="play">
+  <div class="strip" id="top"><i></i><b class="who"></b><span class="taken"></span><span class="clock" role="timer"></span></div>
+  <div id="frame"><div id="board" role="grid"></div><div id="promote" hidden></div></div>
+  <div class="strip" id="bottom"><i></i><b class="who"></b><span class="taken"></span><span class="clock" role="timer"></span></div>
+ </section>
+ <aside>
+  <div id="news"><b id="newsTitle" role="status"></b><p id="newsText" role="status"></p></div>
+  <div class="row" id="answers"></div><div class="row" id="actions"></div>
+  <div id="moves" tabindex="0"></div>
+  <div class="row" id="walk"><button data-walk="first">«</button><button data-walk="prev">‹</button><button data-walk="next">›</button><button data-walk="last">»</button></div>
+  <div id="chat"><h2 id="chatTitle"></h2><div id="lines" role="log" tabindex="0"></div><form id="chatForm"><input id="text" maxlength="140" autocomplete="off"><button id="send"></button></form><p id="chatErr" class="bad" role="alert"></p></div>
+ </aside>
+</main>
+<script>/*SCRIPT*/</script>
+</body></html>
