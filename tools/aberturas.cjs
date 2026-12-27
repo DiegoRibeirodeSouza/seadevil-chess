@@ -1,4 +1,4 @@
-// Gera vendor/aberturas.json a partir de lichess-org/chess-openings (CC0).
+// Gera vendor/aberturas.json (em português) e vendor/aberturas.en.json (nomes originais, em inglês) a partir de lichess-org/chess-openings (CC0).
 // Uso: node tools/aberturas.cjs pasta-com-a.tsv-até-e.tsv
 const fs=require('fs'),path=require('path'),vm=require('vm')
 const root=path.join(__dirname,'..'),dir=process.argv[2]
@@ -32,16 +32,21 @@ function part(p){
 function translate(name){
  const [head,...tail]=name.split(': ')
  const bits=head.split(', '),h=[family[bits[0]]||part(bits[0]),...bits.slice(1).map(part)]
- return [h.join(', '),tail.join(': ').split(', ').filter(Boolean).map(part).join(', ')].filter(Boolean).join(' · ')
+ return [h.join(', '),tail.join(': ').split(', ').filter(Boolean).map(part).join(', ')].filter(Boolean).join(' · ').replace('Variantes Moderna','Variantes Modernas')
 }
+function gerar(arquivo,nomear){
 const names=[],index=new Map(),out=[]
 for(const f of 'abcde')for(const row of fs.readFileSync(path.join(dir,f+'.tsv'),'utf8').trim().split('\n').slice(1)){
  const [eco,name,pgn]=row.split('\t'),b=new box.Chess()
  for(const m of pgn.split(' '))if(!/^\d+\./.test(m)&&!b.move(m))throw Error(pgn)
- const label=eco+translate(name)
+ const label=eco+nomear(name)
  if(!index.has(label)){index.set(label,names.length);names.push(label)}
  out.push(hash(b.fen().split(' ').slice(0,2).join(' '))+' '+index.get(label).toString(36))
 }
-fs.writeFileSync(root+'/vendor/aberturas.json',JSON.stringify({names:names.join('|'),positions:out.join('|')}))
+fs.writeFileSync(root+'/vendor/'+arquivo,JSON.stringify({names:names.join('|'),positions:out.join('|')}))
 console.log(out.length,names.length,new Set(out.map(s=>s.split(' ')[0])).size)
 if(process.argv[3])for(let i=0;i<names.length;i+=+process.argv[3])console.log(names[i])
+}
+gerar('aberturas.json',translate)
+// O mesmo separador do português: a página corta o nome em " · " para achar a família.
+gerar('aberturas.en.json',name=>name.replace(/: /g,' · '))

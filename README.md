@@ -6,19 +6,19 @@
 
 **A complete chess study desk for Linux: analyse, train, play and collect, in one fast window.**
 
-[Download](https://github.com/DiegoRibeirodeSouza/seadevil-chess/releases/latest) · [Leia em português](README.pt-BR.md) · [Manual](docs/MANUAL.md) · [Credits](docs/TERCEIROS.md)
+[Download](https://github.com/DiegoRibeirodeSouza/seadevil-chess/releases/latest) · [Leia em português](README.pt-BR.md) · [User guide](docs/MANUAL.en.md) · [Credits](docs/TERCEIROS.md)
 
 </div>
 
-![Analysing Kasparov x Topalov, 1999, with the Baroque pieces](docs/img/analise.webp)
+![Analysing Kasparov x Topalov, 1999, with the Baroque pieces](docs/img/en/analise.webp)
 
 Seadevil Chess is a personal chess program by **Diego Ribeiro de Souza**. It analyses with Stockfish on your own computer, finds the mistakes in your games, turns them into exercises, and lets you play on Lichess or against a friend through a link. There are no ads, no account and no telemetry, and analysis works offline.
 
-> **The interface is in Brazilian Portuguese only for now.** Pieces, boards and arrows need no translation, but menus do. An English interface is the next big item, and help is welcome.
+> **In English and Portuguese.** The official language is Brazilian Portuguese, so the program opens in it. To switch, use the menu **Configurações → English version**. Menus, reports, opening names, notation and the AI teacher all follow.
 
 ## Three dimensions, one click away
 
-![The same game on the 3D board](docs/img/tres-analise.webp)
+![The same game on the 3D board](docs/img/en/tres-analise.webp)
 
 Turn, tilt and zoom the board with the mouse or the navigation cube. The analysis, the arrows and the move grades follow along.
 
@@ -33,7 +33,7 @@ Turn, tilt and zoom the board with the mouse or the navigation cube. The analysi
 
 | | |
 |:-:|:-:|
-| ![Cburnett pieces with engine arrows](docs/img/cburnett.webp) | ![Cburnett pieces in 3D](docs/img/cburnett-3d.webp) |
+| ![Cburnett pieces with engine arrows](docs/img/en/cburnett.webp) | ![Cburnett pieces in 3D](docs/img/en/cburnett-3d.webp) |
 
 The familiar Cburnett pieces, flat and in a 3D version made for this program.
 
@@ -51,7 +51,7 @@ The familiar Cburnett pieces, flat and in a 3D version made for this program.
 - Guided review, which asks before it tells. Threat view. Variations, comments and PGN.
 - Deeper re-analysis with several engines sharing the work.
 
-![Game report](docs/img/relatorio.webp)
+![Game report](docs/img/en/relatorio.webp)
 
 **Train**
 - Your own mistakes, brought back at the right time by spaced repetition (FSRS).
@@ -63,7 +63,7 @@ The familiar Cburnett pieces, flat and in a 3D version made for this program.
 - With a friend, by link, in real time or by correspondence. The friend needs no account and installs nothing. You can host [your own invite server](docs/CONVITES.md).
 - Crazyhouse, with Fairy-Stockfish and CrazyAra.
 
-![Crazyhouse: captured pieces wait in the pockets and can be dropped](docs/img/crazyhouse.webp)
+![Crazyhouse: captured pieces wait in the pockets and can be dropped](docs/img/en/crazyhouse.webp)
 
 *Crazyhouse: captured pieces wait in the pockets, and the engine's best move here is a drop.*
 
@@ -81,7 +81,7 @@ The familiar Cburnett pieces, flat and in a 3D version made for this program.
 On Debian, Ubuntu and similar systems, download the `.deb` from the [latest release](https://github.com/DiegoRibeirodeSouza/seadevil-chess/releases/latest) and run:
 
 ```sh
-sudo apt install ./seadevil-chess_0.42_all.deb
+sudo apt install ./seadevil-chess_0.43_all.deb
 ```
 
 It needs Python 3.11 or newer and a current browser. Chrome or Chromium gives it a window of its own. Stockfish is recommended, and stronger builds can be downloaded from inside the program.

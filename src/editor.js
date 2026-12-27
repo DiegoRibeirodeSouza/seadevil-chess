@@ -4,11 +4,11 @@ function openEditor(fen=''){
  if(busyLive()||locked)return
  if(trial)return say('Encerre o treino antes de montar uma posição.')
  if(!ed||fen){const [layout,turn,castle,ep,half,full]=(fen||g.fen()).split(' ');ed={at:readLayout(layout.replace(/\[.*/,'')),hand:readHand(layout),turn,castle,ep,flip,tool:null,half:fen||!at?half:'0',full:fen||!at?full:'1'}}
- const pal=c=>'<div class="edSet">'+[...'kqrbnp'].map(t=>'<button type="button" data-tool="'+c+t+'" title="'+edNames[t]+(c==='w'?' branc':' pret')+('qrp'.includes(t)&&t!=='p'?'a':'o')+'">'+piece(t,c)+'</button>').join('')+'</div>'
+ const pal=c=>'<div class="edSet">'+[...'kqrbnp'].map(t=>'<button type="button" data-tool="'+c+t+'" title="'+(ingles?cn(c)+' '+edNames[t].toLowerCase():edNames[t]+(c==='w'?' branc':' pret')+('qrp'.includes(t)&&t!=='p'?'a':'o'))+'">'+piece(t,c)+'</button>').join('')+'</div>'
  page('editor','Montar posição','<div class="edit"><section>'+pal('b')+'<div class="mini" id="edBoard"></div>'+pal('w')+'</section>'+
   '<section class="panel"><p id="edTip" class="soft"></p><div class="row"><button type="button" class="secondary" data-tool="" data-i="ArrowUpRight">Mover</button><button type="button" class="secondary" data-tool="x" data-i="Trash2">Apagar</button><button class="secondary" id="edFlip" data-i="ArrowDownUp">Virar</button></div>'+
   '<div class="row"><button class="secondary" id="edClear">Limpar</button><button class="secondary" id="edStart">Posição inicial</button></div>'+
-  options('edKind','Variante',['Xadrez comum','Crazyhouse'],+!!ed.hand)+'<div id="edHands"><p class="soft">Bolsos: clique para pôr uma peça, botão direito para tirar.</p>'+[...'wb'].map(c=>'<div class="pocket edit">'+[...'pnbrq'].map(t=>'<button type="button" data-hand="'+c+t+'" aria-label="'+edNames[t]+' no bolso das '+cn(c).toLowerCase()+'">'+piece(t,c)+'<b>0</b></button>').join('')+'</div>').join('')+'</div>'+
+  options('edKind','Variante',['Xadrez comum','Crazyhouse'],+!!ed.hand)+'<div id="edHands"><p class="soft">Bolsos: clique para pôr uma peça, botão direito para tirar.</p>'+[...'wb'].map(c=>'<div class="pocket edit">'+[...'pnbrq'].map(t=>'<button type="button" data-hand="'+c+t+'" aria-label="'+edNames[t]+' no bolso das '+cnl(c)+'">'+piece(t,c)+'<b>0</b></button>').join('')+'</div>').join('')+'</div>'+
   options('edTurn','Quem joga',['Brancas','Pretas'],ed.turn==='b'?1:0)+
   '<fieldset class="choice"><legend>Ainda podem rocar</legend><div class="edCastle">'+[['K','Brancas, O-O'],['Q','Brancas, O-O-O'],['k','Pretas, O-O'],['q','Pretas, O-O-O']].map(([k,t])=>'<label class="keep"><input type="checkbox" data-castle="'+k+'">'+t+'</label>').join('')+'</div></fieldset>'+
   '<label id="edEpBox">Captura en passant possível em<select id="edEp"></select></label>'+
@@ -109,7 +109,7 @@ function edWrong(){
  }
  if(ed.hand&&all.length+[...'wb'].reduce((n,c)=>n+Object.values(ed.hand[c]).reduce((a,b)=>a+b),0)>32)return 'São mais de 32 peças, contando os bolsos.'
  if(all.some(([s,p])=>p.type==='p'&&/[18]/.test(s[1])))return 'Peão não pode ficar na primeira nem na última fileira.'
- try{checkFen(edFen())}catch{return 'O rei das '+cn(opp(ed.turn)).toLowerCase()+' está em xeque, mas quem joga são as '+cn(ed.turn).toLowerCase()+'.'}
+ try{checkFen(edFen())}catch{return 'O rei das '+cnl(opp(ed.turn))+' está em xeque, mas quem joga são as '+cnl(ed.turn)+'.'}
  return ''
 }
 function drawEditor(){

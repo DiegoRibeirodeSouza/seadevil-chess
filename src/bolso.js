@@ -19,7 +19,7 @@ const pocketRow=(hand,c,tag='span')=>[...'pnbrq'].map(t=>{
  const n=hand[t],u=t.toUpperCase()+'@'
  return '<'+tag+(tag==='button'?' type="button" data-drop="'+u+'" aria-pressed="'+(selected===u&&c===mover())+'" aria-label="'+(n?n+' '+pieceNames[t]+' no bolso':'Nenhum '+pieceNames[t])+'"'+(n?'':' disabled'):n?'':' class="none"')+'>'+piece(t,c)+(n>1?'<b>'+n+'</b>':'')+'</'+tag+'>'
 }).join('')
-const pocketHTML=c=>'<span class="pocket" data-c="'+c+'" role="group" aria-label="Bolso das '+cn(c).toLowerCase()+'">'+pocketRow(shownBoard().pocket(c),c,'button')+'</span>'
+const pocketHTML=c=>'<span class="pocket" data-c="'+c+'" role="group" aria-label="Bolso das '+cnl(c)+'">'+pocketRow(shownBoard().pocket(c),c,'button')+'</span>'
 // Bolsos parados, para as miniaturas de uma variante.
 const pocketNote=(b,c)=>b.pocket?'<div class="pocket still">'+pocketRow(b.pocket(c),c)+'</div>':''
 function markPockets(){for(const b of document.querySelectorAll('.strip [data-drop]')){const s=b.querySelector('svg');if(s&&!drag)s.style.opacity='';b.setAttribute('aria-pressed',selected===b.dataset.drop&&b.parentElement.dataset.c===mover())}}
@@ -33,7 +33,7 @@ function takeDrop(e,keyboard=false){
  const ahead=canPre()
  if(ended||computer()&&!ahead)return
  if(mode==='play'&&!ahead&&g.turn()!==human)return say('Volte à sua vez ou abra Análise.')
- if(b.parentElement.dataset.c!==mover())return ahead?undefined:say('Agora jogam as '+cn(g.turn()).toLowerCase()+'.')
+ if(b.parentElement.dataset.c!==mover())return ahead?undefined:say('Agora jogam as '+cnl(g.turn())+'.')
  const s=b.dataset.drop,was=s===selected
  if(keyboard)return select(was?'':s)
  e.preventDefault();drag={s,x:e.clientX,y:e.clientY,was}

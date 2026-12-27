@@ -80,14 +80,24 @@ $('modal').addEventListener('click',e=>{
 })
 // Tempo de análise por posição. O valor que a pessoa já usava entra na régua, mesmo fora dos pontos dela.
 const timeStops=()=>[...new Set([250,400,600,800,1000,1250,1500,2000,2500,3000,4000,5000,6000,8000,10000,15000,20000,30000,45000,60000,90000,120000,cfg.ms])].sort((a,b)=>a-b)
-const stopText=ms=>ms<60000?String(ms/1000).replace('.',',')+' s':String(ms/60000).replace('.',',')+' min'
+const stopText=ms=>ms<60000?comma(ms/1000)+' s':comma(ms/60000)+' min'
 function timeSlider(){
  const stops=timeStops(),now=stops.indexOf(cfg.ms)
  return '<div class="ruler"><label for="clock">Tempo de análise por posição</label><output id="clockText" for="clock">'+stopText(cfg.ms)+'</output><input type="range" id="clock" min="0" max="'+(stops.length-1)+'" step="1" value="'+now+'" aria-valuetext="'+stopText(cfg.ms)+'"><small>Mais tempo deixa a sugestão mais confiável. A análise da partida inteira tem ritmo próprio.</small></div>'
 }
 const loudSlider=()=>'<div class="ruler"><label for="sounds">Volume das peças</label><output id="soundsText" for="sounds">'+loudText(volume())+'</output><input type="range" id="sounds" min="0" max="100" step="5" value="'+volume()+'" aria-valuetext="'+loudText(volume())+'"></div>'
+// O português é o idioma oficial. A página em inglês é outro arquivo, montado com os mesmos programas; trocar é abrir a outra.
+async function speak(en){
+ if(en===ingles)return
+ if(remember()===false)return say('Exporte o PGN antes de recarregar a página.')
+ put('langAsked',true)
+ if(!dados){location.href=en?'Gambito.en.html':'Gambito.html';return}
+ try{await ask('idioma',{para:en?'en':'pt'});location.reload()}catch(e){say(e.message)}
+}
+// Um convite só, para quem usa o navegador em outra língua.
+if(!ingles&&!/^pt/i.test(navigator.language||'pt')&&!get('langAsked')){put('langAsked',true);setTimeout(()=>say('Seadevil also speaks English.','Switch to English',()=>speak(true)),1200)}
 $('settings').onclick=()=>{
- modal('Preferências','<div class="pairButtons"><button class="secondary" id="openLooks">Aparência</button><button class="secondary" id="openMotors">Motores de análise</button></div>'+(dados?options('opens','Ao abrir o programa',['Tabuleiro','Início'],+!!cfg.opens):'')+options('tone','Fundo',['Escuro','Claro','Sistema'],cfg.tone||0,['','','Igual ao sistema'])+timeSlider()+options('ahead','Lance antecipado (prémove)',['Ligado','Desligado'],+(cfg.pre===false))+options('promo','Promover a dama sem perguntar',['Nunca','No prémove','Sempre'],cfg.promo||0)+options('wheelKind','Roda do mouse no tabuleiro',['Partida','Máquina','Nada'],cfg.wheel||0,wheelNames)+options('coord','Coordenadas',['Exibir','Ocultar'],+!cfg.coords)+loudSlider()+options('woodKind','Madeira das peças',woods.map(w=>w.name),wood())+options('knocks','Batidas',['Uma só','Variadas'],+!!cfg.knocks,['Uma batida seca em qualquer lance','A captura e o roque soam com duas batidas, e o xeque com uma a mais'])+'<small>Avaliação positiva favorece as brancas. Na revisão, ?!, ? e ?? indicam perda de 5, 10 e 15 pontos na chance de vitória.'+(versao?' Você está no Seadevil '+versao+'.':'')+'</small><button id="apply" class="primary">Aplicar</button>')
+ modal('Preferências',(locked||liveOn()?'':'<div class="langRow">'+options('lang','Idioma · Language',['Português','English'],+ingles)+'</div>')+'<div class="pairButtons"><button class="secondary" id="openLooks">Aparência</button><button class="secondary" id="openMotors">Motores de análise</button></div>'+(dados?options('opens','Ao abrir o programa',['Tabuleiro','Início'],+!!cfg.opens):'')+options('tone','Fundo',['Escuro','Claro','Sistema'],cfg.tone||0,['','','Igual ao sistema'])+timeSlider()+options('ahead','Lance antecipado (prémove)',['Ligado','Desligado'],+(cfg.pre===false))+options('promo','Promover a dama sem perguntar',['Nunca','No prémove','Sempre'],cfg.promo||0)+options('wheelKind','Roda do mouse no tabuleiro',['Partida','Máquina','Nada'],cfg.wheel||0,wheelNames)+options('coord','Coordenadas',['Exibir','Ocultar'],+!cfg.coords)+loudSlider()+options('woodKind','Madeira das peças',woods.map(w=>w.name),wood())+options('knocks','Batidas',['Uma só','Variadas'],+!!cfg.knocks,['Uma batida seca em qualquer lance','A captura e o roque soam com duas batidas, e o xeque com uma a mais'])+'<small>Avaliação positiva favorece as brancas. Na revisão, ?!, ? e ?? indicam perda de 5, 10 e 15 pontos na chance de vitória.'+(versao?' Você está no Seadevil '+versao+'.':'')+'</small><button id="apply" class="primary">Aplicar</button>')
  $('openMotors').onclick=openMotors
  $('clock').oninput=$('clock').onchange=()=>{const t=stopText(timeStops()[+$('clock').value]);$('clockText').textContent=t;$('clock').setAttribute('aria-valuetext',t)}
  $('knocks').onchange=()=>{const at=[+$('sounds').value||70,+$('woodKind').value];sound(+$('knocks').value?'capture':'move',...at)}
@@ -95,14 +105,14 @@ $('settings').onclick=()=>{
  $('sounds').onchange=()=>$('sounds').oninput()??sound('move',+$('sounds').value,+$('woodKind').value)
  $('woodKind').onchange=()=>{const at=[+$('sounds').value||70,+$('woodKind').value];sound('move',...at);if(+$('knocks').value)setTimeout(sound,450,'capture',...at)}
  $('openLooks').onclick=()=>{
-  const kept=['tone','ahead','promo','clock','wheelKind','coord','sounds','woodKind','knocks',...(dados?['opens']:[])].map(id=>[id,$(id).value])
+  const kept=['tone','ahead','promo','clock','wheelKind','coord','sounds','woodKind','knocks',...(dados?['opens']:[]),...($('lang')?['lang']:[])].map(id=>[id,$(id).value])
   openAppearance()
   $('modal').addEventListener('close',()=>{
    if($('modal').open)return
    $('settings').onclick();kept.forEach(([id,v])=>choose(id,v))
   },{once:true})
  }
- $('apply').onclick=()=>{cfg.ms=timeStops()[+$('clock').value];cfg.tone=+$('tone').value;if($('opens'))cfg.opens=+$('opens').value;cfg.pre=!+$('ahead').value;cfg.promo=+$('promo').value;cfg.wheel=+$('wheelKind').value;if(!cfg.pre)pre=null;cfg.coords=!+$('coord').value;if(+$('sounds').value)cfg.loud=+$('sounds').value;cfg.mute=!+$('sounds').value;soundUI();cfg.wood=+$('woodKind').value;cfg.knocks=+$('knocks').value;put('cfg',cfg);theme();closeModal();draw();think()}
+ $('apply').onclick=()=>{const other=$('lang')?+$('lang').value:null;cfg.ms=timeStops()[+$('clock').value];cfg.tone=+$('tone').value;if($('opens'))cfg.opens=+$('opens').value;cfg.pre=!+$('ahead').value;cfg.promo=+$('promo').value;cfg.wheel=+$('wheelKind').value;if(!cfg.pre)pre=null;cfg.coords=!+$('coord').value;if(+$('sounds').value)cfg.loud=+$('sounds').value;cfg.mute=!+$('sounds').value;soundUI();cfg.wood=+$('woodKind').value;cfg.knocks=+$('knocks').value;put('cfg',cfg);theme();closeModal();draw();think();if(other!=null&&!!other!==ingles)speak(!!other)}
 }
 function checkFen(f){
  const b=isCasa(f)?new Casa():new Chess(),[whole,turn,castle,ep]=f.split(' '),layout=whole.replace(/\[.*/,'')
@@ -127,7 +137,7 @@ $('save').onclick=()=>{
   gameName=$('name').value.trim()||opening()[2]
   if(!currentId||asNew)currentId=String(Date.now())
   let lib=get('lib',[]).filter(s=>s.currentId!==currentId)
-  if(put('lib',[{...snapshot(),date:new Date().toLocaleDateString('pt-BR')},...lib])){remember();closeModal();say('Estudo salvo.')}
+  if(put('lib',[{...snapshot(),date:new Date().toLocaleDateString(lingua)},...lib])){remember();closeModal();say('Estudo salvo.')}
  }
  $('commit').onclick=()=>save(false)
  if($('saveAs'))$('saveAs').onclick=()=>save(true)

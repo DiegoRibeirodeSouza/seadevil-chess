@@ -126,10 +126,10 @@ function drawActivity(){
  for(let w=0;w<weeks;w++)for(let k=0;k<7;k++){
   const d=new Date(first);d.setDate(d.getDate()+w*7+k)
   if(d>today)continue
-  if(!k&&d.getMonth()!==month){month=d.getMonth();if(w<weeks-1&&(w||d.getDate()<15))months+='<span style="grid-column:'+(w+1)+'">'+d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+'</span>'}
+  if(!k&&d.getMonth()!==month){month=d.getMonth();if(w<weeks-1&&(w||d.getDate()<15))months+='<span style="grid-column:'+(w+1)+'">'+d.toLocaleDateString(lingua,{month:'short'}).replace('.','')+'</span>'}
   const day=a.dias[key(d)]||{},n=Object.values(day).reduce((s,[x])=>s+x,0)
   if(w===weeks-1)week+=n
-  cells+='<i class="l'+(n?n<5?1:n<15?2:n<30?3:4:0)+'" style="grid-area:'+(k+1)+'/'+(w+1)+'" title="'+d.toLocaleDateString('pt-BR')+': '+(n?Object.entries(day).map(([t,[x]])=>x+' '+(deeds[t]||[t,t])[+(x>1)]).join(', '):'nada')+'"></i>'
+  cells+='<i class="l'+(n?n<5?1:n<15?2:n<30?3:4:0)+'" style="grid-area:'+(k+1)+'/'+(w+1)+'" title="'+d.toLocaleDateString(lingua)+': '+(n?Object.entries(day).map(([t,[x]])=>x+' '+(deeds[t]||[t,t])[+(x>1)]).join(', '):'nada')+'"></i>'
  }
  box.innerHTML='<div class="streak'+(a.seguidos?'':' none')+'"><b>'+a.seguidos+'</b><span>'+(a.seguidos===1?'dia seguido':'dias seguidos')+'</span><small>'+(!a.maior?'Qualquer treino, partida ou análise já conta. ':a.maior>1?'Seu recorde é de '+a.maior+' dias. ':'')+(week?week+(week>1?' atividades':' atividade')+' nesta semana.':'Nada ainda nesta semana.')+'</small></div><div class="heat" style="--weeks:'+weeks+'"><div class="months">'+months+'</div><div class="days">'+cells+'</div><p class="soft">Menos <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> Mais</p></div>'
 }

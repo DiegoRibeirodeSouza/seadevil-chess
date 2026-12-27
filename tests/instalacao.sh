@@ -5,7 +5,7 @@
 AQUI=$(cd "$(dirname "$0")" && pwd)
 S=$(mktemp -d); export S AQUI
 trap 'chmod -R u+rwx "$S" 2>/dev/null; rm -rf "$S"' EXIT
-mkdir "$S/deb" "$S/proj"; cp -r "$AQUI"/../{*.py,docs,src,amigo,vendor,arte,icones,tools} "$S/proj/"
+mkdir "$S/deb" "$S/proj"; cp -r "$AQUI"/../{*.py,docs,idiomas,src,amigo,vendor,arte,icones,tools} "$S/proj/"
 for v in 9001 9002 9003; do
  sed -i "s/VERSAO = .*/VERSAO = '$v'/" "$S/proj/versao.py"; sed -i "1s/.*/# Seadevil Chess $v/" "$S/proj/docs/MANUAL.md"
  python3 -B "$S/proj/tools/empacotar.py" "$S/deb" >/dev/null || exit 1

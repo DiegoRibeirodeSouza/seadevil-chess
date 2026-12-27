@@ -26,7 +26,7 @@ function wireHelp(way,text){
  const [w,a,b]=text.split(' ')
  if(way==='.')return 'O programa do motor terminou.'
  if(way==='>')return {uci:'O Seadevil se apresenta e pede os ajustes disponíveis.',isready:'Está pronto?',ucinewgame:'Começa uma partida nova: o motor esquece a anterior.',stop:'Pare de calcular e diga o melhor lance até aqui.',quit:'Pode fechar.',
-  position:'Esta é a posição, com os lances jogados até ela.',setoption:'Muda um ajuste do motor.',go:a==='infinite'?'Calcule até eu mandar parar.':a==='movetime'?'Calcule por '+String(b/1000).replace('.',',')+' s.':a==='nodes'?'Calcule até '+(+b).toLocaleString('pt-BR')+' posições.':a==='depth'?'Calcule até a profundidade '+b+'.':'Calcule com o tempo do relógio.'}[w]||''
+  position:'Esta é a posição, com os lances jogados até ela.',setoption:'Muda um ajuste do motor.',go:a==='infinite'?'Calcule até eu mandar parar.':a==='movetime'?'Calcule por '+comma(b/1000)+' s.':a==='nodes'?'Calcule até '+(+b).toLocaleString(lingua)+' posições.':a==='depth'?'Calcule até a profundidade '+b+'.':'Calcule com o tempo do relógio.'}[w]||''
  return {id:'O motor diz quem é.',option:'Um ajuste que o motor aceita.',uciok:'Apresentação terminada.',readyok:'Pronto.',bestmove:'O lance escolhido. Depois de "ponder" vem a resposta que ele espera.',info:/ string /.test(text)?'Recado do motor.':'Andamento do cálculo: profundidade, avaliação do ponto de vista de quem joga (cp são centésimos de peão) e a linha principal (pv).'}[w]||''
 }
 const wireShown=()=>{const who=$('wireWho').value,calc=$('wireCalc').checked;return wireRows.filter(r=>(!who||r[2]===who)&&(calc||r[3]!=='<'||!r[4].startsWith('info ')||r[4].startsWith('info string')))}
@@ -72,7 +72,7 @@ function lessonNote(){
  return [
  'Seja meu professor de xadrez. Analise a posição abaixo em português. Antes de mostrar a solução, pergunte qual seria meu plano. Depois, compare as variantes, explique as ameaças e mostre um exercício. Confira a legalidade de cada lance.',
  isCasa(base)?'A variante é o crazyhouse: a peça capturada muda de cor, vai para o bolso de quem capturou e pode voltar ao tabuleiro no lugar de um lance (N@f3). Os colchetes da FEN mostram os bolsos.':'',
- 'Vez das '+cn(g.turn()).toLowerCase()+'. FEN: '+g.fen(),
+ 'Vez das '+cnl(g.turn())+'. FEN: '+g.fen(),
  'PGN até a posição atual: '+g.pgn(),
  path[at].note?'Meu comentário: '+path[at].note:'',
  commentText({...path[at],note:''}),

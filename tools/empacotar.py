@@ -14,8 +14,8 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 from versao import VERSAO
 
-PROGRAMA = 'gambito aula bases casa chaves clube convite copias correio diagnostico diario equipe estudo jogar lichess motores ponte professor programa regras sites tabelas torneio treino uci versao'.split()
-DADOS = ['Gambito.html', 'amigo.html', 'vendor/aberturas.json', 'vendor/syzygy.json', 'vendor/livro.json', 'vendor/livro-crazyhouse.json']
+PROGRAMA = 'gambito aula bases casa chaves clube convite copias correio diagnostico diario equipe estudo idioma jogar lichess motores ponte professor programa regras sites tabelas torneio treino uci versao'.split()
+DADOS = ['Gambito.html', 'Gambito.en.html', 'amigo.html', 'idiomas/servidor.en.json', 'vendor/aberturas.json', 'vendor/aberturas.en.json', 'vendor/syzygy.json', 'vendor/livro.json', 'vendor/livro-crazyhouse.json']
 # As peças de madeira e o tabuleiro 3D. Faltando uma imagem, o pacote não sai.
 DADOS += ['arte/%s/%s/%s%s.webp' % (v, c, cor, t) for v, cs in (('2d', ('staunton', 'entalhe', 'catenaria', 'nautilus', 'buril', 'vapor', 'marmore', 'bronze', 'vivo', 'barroco', 'egito', 'porcelana', 'fossa', 'sertao')), ('3d', ('staunton', 'entalhe'))) for c in cs for cor in 'wb' for t in 'KQRBNP'] + ['arte/3d/casas.webp', 'arte/3d/moldura.webp']
 DADOS += ['arte/malhas/%s.bin' % c for c in ('staunton', 'entalhe', 'catenaria', 'nautilus', 'aurea', 'fibonacci', 'cburnett', 'vapor', 'marmore', 'bronze', 'vivo', 'barroco')]
@@ -49,7 +49,9 @@ Type=Application
 Version=1.0
 Name=Seadevil Chess
 GenericName=Estudo de xadrez
+GenericName[en]=Chess study
 Comment=Analisar partidas de xadrez e treinar
+Comment[en]=Analyse chess games and train
 Exec=seadevil-chess %%f
 Icon=gambito
 Terminal=false
@@ -79,7 +81,7 @@ Comment: As peças, letras, ícones e bibliotecas de outros autores conservam as
 Files: vendor/chess.js
 Copyright: 2022 Jeff Hlywa
 License: BSD-2-Clause
- Texto no cabeçalho do código, dentro de Gambito.html.
+ Texto no cabeçalho do código, dentro de Gambito.html e de Gambito.en.html.
 '''
 DEPOIS = '''#!/bin/sh
 set -e
@@ -109,6 +111,7 @@ def montar(raiz):
         Image.open(RAIZ / 'icones' / ('icone-pequeno-256.png' if t < 48 else 'icone-512.png')).resize((t, t), Image.LANCZOS).save(f, optimize=True)
         f.chmod(0o644)
     por('usr/share/doc/seadevil-chess/MANUAL.md', (RAIZ / 'docs/MANUAL.md').read_bytes())
+    por('usr/share/doc/seadevil-chess/MANUAL.en.md', (RAIZ / 'docs/MANUAL.en.md').read_bytes())
     por('usr/share/doc/seadevil-chess/TERCEIROS.md', (RAIZ / 'docs/TERCEIROS.md').read_bytes())
     por('usr/share/doc/seadevil-chess/copyright', DIREITOS)
     for n in LICENCAS:por('usr/share/doc/seadevil-chess/licencas/' + n, (RAIZ / 'vendor' / n).read_bytes())

@@ -1,6 +1,6 @@
 // Bases de partidas e conta do Lichess. Tudo passa pelo programa local, que só vai à internet quando o usuário pede.
 const sources={masters:'Mestres · Lichess',lichess:'Jogadores · Lichess'}
-const count=n=>n.toLocaleString('pt-BR'),bigSize=n=>n>1e9?(n/1e9).toFixed(1).replace('.',',')+' GB':Math.max(1,Math.round(n/1e6))+' MB'
+const count=n=>n.toLocaleString(lingua),bigSize=n=>n>1e9?comma((n/1e9).toFixed(1))+' GB':Math.max(1,Math.round(n/1e6))+' MB'
 let baseList=[],account=null
 async function ask(acao,extra={}){
  if(!dados)throw Error('Abra o Seadevil pelo iniciador para usar as bases de partidas.')
@@ -196,7 +196,7 @@ async function openBases(){
  if(b)gameList(b)
 }
 function myRow(p,i){
- return '<div><button data-game="'+i+'"><i class="pip '+resultTone(p)+'" title="'+resultWord(p)+'"></i><span><b>'+esc((p.cor==='w'?p.pretas:p.brancas))+'</b><small>'+(p.rival||'')+'</small></span><span><i class="pawnDot '+p.cor+'" title="De '+cn(p.cor).toLowerCase()+'"></i>'+esc(p.abertura||'Sem abertura')+'</span><em title="Precisão">'+(p.precisao==null?'':p.precisao+'%')+'</em><small>'+esc(paceText(p.tempo))+'</small><small>'+dayOf(p.data)+'</small></button><button data-guide="'+i+'" title="Rever com perguntas" aria-label="Rever com perguntas a partida contra '+esc(p.cor==='w'?p.pretas:p.brancas)+'">'+icon('CircleHelp')+'</button></div>'
+ return '<div><button data-game="'+i+'"><i class="pip '+resultTone(p)+'" title="'+resultWord(p)+'"></i><span><b>'+esc((p.cor==='w'?p.pretas:p.brancas))+'</b><small>'+(p.rival||'')+'</small></span><span><i class="pawnDot '+p.cor+'" title="De '+cnl(p.cor)+'"></i>'+esc(p.abertura||'Sem abertura')+'</span><em title="Precisão">'+(p.precisao==null?'':p.precisao+'%')+'</em><small>'+esc(paceText(p.tempo))+'</small><small>'+dayOf(p.data)+'</small></button><button data-guide="'+i+'" title="Rever com perguntas" aria-label="Rever com perguntas a partida contra '+esc(p.cor==='w'?p.pretas:p.brancas)+'">'+icon('CircleHelp')+'</button></div>'
 }
 // A lista de partidas, com busca, filtros e a posição final de quem está sob o ponteiro.
 function gameList(b){
@@ -250,7 +250,7 @@ function gameList(b){
 async function showCatalog(){
  const box=$('catalog');box.innerHTML='<p>Consultando o Lichess…</p>'
  try{
-  const {meses}=await ask('catalogo'),name=m=>new Date(m+'-15').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})
+  const {meses}=await ask('catalogo'),name=m=>new Date(m+'-15').toLocaleDateString(lingua,{month:'long',year:'numeric'})
   const show=n=>{
    box.innerHTML='<div class="bases">'+meses.slice(0,n).map(m=>'<div><span><b>'+name(m.mes)+'</b><small>'+count(m.total)+' partidas</small></span><button data-month="'+m.mes+'" data-job="'+(m.tenho?'done':'')+'">'+(m.tenho?'Baixado':'Baixar')+'</button></div>').join('')+'</div>'+(n<meses.length?'<button id="moreMonths">Meses anteriores</button>':'')+
     '<small>Partidas de torneios transmitidos pelo Lichess, licença CC BY-SA 4.0. Cada mês tem de 10 a 40 MB para baixar e ocupa cerca de quatro vezes isso no disco.</small>'

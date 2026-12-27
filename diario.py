@@ -10,6 +10,10 @@ from versao import VERSAO
 LIMITE = 300_000
 
 
+INGLES = ((' núcleos ·', ' cores ·'), (' GB de memória', ' GB of memory'), ('\nMotor principal: nenhum\n', '\nMain engine: none\n'), ('\nMotor principal: ', '\nMain engine: '), ('\nMotores: nenhum\n', '\nEngines: none\n'), ('\nMotores: ', '\nEngines: '),
+    ('\nBases: ', '\nDatabases: '), (', com ', ', with '), (' partidas\nLivre no disco: ', ' games\nFree disk space: '), ('Últimas falhas registradas:', 'Latest recorded failures:'), ('\nNenhuma.', '\nNone.'))
+
+
 def arquivo():
     return bases.pasta() / 'gambito.log'
 
@@ -66,4 +70,7 @@ def saude(motor, motores):
         'Motor principal: ' + (motor or 'nenhum'), 'Motores: ' + (', '.join(motores) or 'nenhum'),
         'Bases: %d, com %d partidas' % (len(lista), sum(b['total'] for b in lista)),
         'Livre no disco: %.1f GB' % (shutil.disk_usage(d).free / 1e9), '', 'Últimas falhas registradas:', *(linhas or ['Nenhuma.'])])
+    import idioma
+    if idioma.atual() == 'en':
+        for pt, en in INGLES:texto = texto.replace(pt, en, 1)
     return dict(texto=texto.replace(casa, '~'))

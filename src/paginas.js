@@ -52,7 +52,7 @@ const crazyMine=()=>+!!myBase()?.variante
 const family=s=>(s||'').split(' · ')[0]
 const paceText=t=>t&&t!=='-'?t.replace(/^(\d+)/,s=>s%60?decimal(s/60):s/60):''
 const share=(a,b)=>b?Math.round(a*100/b):0
-const decimal=(v,n=1)=>v.toFixed(n).replace('.',',')
+const decimal=(v,n=1)=>comma(v.toFixed(n))
 function tally(list){
  const over=list.filter(p=>p.ponto!=null),won=over.filter(p=>p.ponto===1),lost=over.filter(p=>p.ponto===0),rated=list.filter(p=>p.precisao!=null)
  const parts=[0,1,2].map(k=>rated.reduce((a,p)=>[a[0]+p.fases[k][0],a[1]+p.fases[k][1]],[0,0]))
@@ -72,10 +72,10 @@ function advice(t){
  if(t.rated.length>=10&&rate[worst])out.push({size:3,text:phaseText[crazyMine()][worst]+' é onde você mais perde: '+decimal(rate[worst])+' pontos por lance, e '+share(t.parts[worst][1],all)+'% do total.',go:crazyMine()?['Treinar meus erros','errors']:[['Treinar o repertório','rep'],['Treinar tática','tactics'],['Treinar finais','endings']][worst]})
  if(t.lost>=15&&share(t.flagged,t.lost)>=20)out.push({size:share(t.flagged,t.lost)/12,text:share(t.flagged,t.lost)+'% das suas derrotas foram pelo relógio, '+t.flagged+' de '+t.lost+'. Um ritmo com acréscimo ajuda.',go:['Ver essas partidas','tempo']})
  const bad=['w','b'].flatMap(c=>t.by[c].filter(o=>o.n>=12).map(o=>({...o,c}))).sort((a,b)=>a.score-b.score)[0]
- if(bad&&bad.score<=t.score-6)out.push({size:(t.score-bad.score)/6,text:bad.name+' de '+cn(bad.c).toLowerCase()+' rende '+Math.round(bad.score)+'% em '+bad.n+' partidas. Sua média é '+Math.round(t.score)+'%.',go:['Ver essas partidas','opening',bad]})
+ if(bad&&bad.score<=t.score-6)out.push({size:(t.score-bad.score)/6,text:bad.name+(ingles?' as ':' de ')+cnl(bad.c)+' rende '+Math.round(bad.score)+'% em '+bad.n+' partidas. Sua média é '+Math.round(t.score)+'%.',go:['Ver essas partidas','opening',bad]})
  const [calm,rush]=t.rush.map(([n,q])=>n>40?q/n:0)
  if(calm&&rush>calm*1.3)out.push({size:rush/calm,text:'Com pouco tempo no relógio, cada lance custa '+decimal(rush/calm)+' vezes mais.',go:['Ver derrotas no tempo','tempo']})
- if(Math.abs(t.white-t.black)>=8&&t.n>=60)out.push({size:Math.abs(t.white-t.black)/8,text:'De '+cn(t.white<t.black?'w':'b').toLowerCase()+' você faz '+Math.round(Math.min(t.white,t.black))+'% dos pontos, contra '+Math.round(Math.max(t.white,t.black))+'% de '+cn(t.white<t.black?'b':'w').toLowerCase()+'.',go:crazyMine()?null:['Treinar o repertório','rep']})
+ if(Math.abs(t.white-t.black)>=8&&t.n>=60)out.push({size:Math.abs(t.white-t.black)/8,text:'De '+cnl(t.white<t.black?'w':'b')+' você faz '+Math.round(Math.min(t.white,t.black))+'% dos pontos, contra '+Math.round(Math.max(t.white,t.black))+'% de '+cnl(t.white<t.black?'b':'w')+'.',go:crazyMine()?null:['Treinar o repertório','rep']})
  return out.sort((a,b)=>b.size-a.size).slice(0,3)
 }
 // Média móvel da precisão, da partida mais antiga à mais nova.
@@ -143,7 +143,7 @@ function drawMirror(){
  const whole=list.length;if(looking.span)list=list.slice(0,looking.span)
  const t=tally(list),tips=advice(t),lossAll=t.parts.reduce((a,p)=>a+p[1],0),rates=t.parts.map(([n,q])=>n?q/n:0),top=Math.max(...rates,.01)
  const chips=(name,items,now)=>'<div class="chips" role="group" aria-label="'+name+'">'+items.map(([v,s])=>'<button data-'+(name==='Ritmo'?'pace':'span')+'="'+v+'" aria-pressed="'+(v===now)+'">'+s+'</button>').join('')+'</div>'
- const table=c=>{const l=t.by[c].filter(o=>o.n>=3).slice(0,6);return '<div class="panel"><h3><i class="pawnDot '+c+'"></i>De '+cn(c).toLowerCase()+'</h3>'+(l.length?'<div class="openings">'+l.map(o=>'<button data-open="'+esc(o.name)+'" data-side="'+c+'" title="'+o.w+' vitórias, '+o.d+' empates, '+o.l+' derrotas"><b>'+esc(o.name)+'</b><span>'+o.n+'</span><em>'+Math.round(o.score)+'%</em><span class="bar"><i style="width:'+o.score+'%"></i></span></button>').join('')+'</div>':'<p class="soft">Ainda há poucas partidas.</p>')+'</div>'}
+ const table=c=>{const l=t.by[c].filter(o=>o.n>=3).slice(0,6);return '<div class="panel"><h3><i class="pawnDot '+c+'"></i>De '+cnl(c)+'</h3>'+(l.length?'<div class="openings">'+l.map(o=>'<button data-open="'+esc(o.name)+'" data-side="'+c+'" title="'+o.w+' vitórias, '+o.d+' empates, '+o.l+' derrotas"><b>'+esc(o.name)+'</b><span>'+o.n+'</span><em>'+Math.round(o.score)+'%</em><span class="bar"><i style="width:'+o.score+'%"></i></span></button>').join('')+'</div>':'<p class="soft">Ainda há poucas partidas.</p>')+'</div>'}
  $('mirror').innerHTML='<header class="mirrorHead"><h2>Seu jogo</h2>'+basePick('mirrorBase',myBase(),()=>{looking={pace:null,span:0};openStart()})+chips('Ritmo',[['','Todos'],...kinds.map(k=>[k,pace[k]])],looking.pace||'')+chips('Período',[[0,'Todas'],[200,'Últimas 200'],[50,'Últimas 50']].filter(([n])=>!n||n<whole),looking.span)+'</header>'+
   '<div class="tiles"><div><b>'+count(t.n)+'</b><small>partidas</small></div><div><b>'+Math.round(t.score)+'%</b><small>dos pontos possíveis</small></div><div><b>'+(t.accuracy==null?'—':Math.round(t.accuracy)+'%')+'</b><small>de precisão, em '+count(t.rated.length)+' avaliadas</small></div><div><b>'+share(t.flagged,t.lost)+'%</b><small>das derrotas no relógio</small></div></div>'+
   (tips.length?'<div class="panel tips"><h3>O que mais pesa</h3>'+tips.map((a,i)=>'<div><p>'+esc(a.text)+'</p>'+(a.go?'<button class="secondary" data-tip="'+i+'">'+a.go[0]+'</button>':'')+'</div>').join('')+'</div>':'')+

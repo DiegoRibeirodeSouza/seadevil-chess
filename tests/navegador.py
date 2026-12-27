@@ -30,7 +30,7 @@ class Page:
         atexit.register(self.close)
         self.chrome = subprocess.Popen([CHROME, '--headless=new', '--remote-debugging-port=0', '--no-first-run', *([] if os.environ.get('GAMBITO_OUVIR') else ['--mute-audio']), *os.environ.get('GAMBITO_CHROME', '').split(),
             '--user-data-dir=' + self.dir, '--window-size=%d,%d' % size, 'about:blank'],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=dict(os.environ, LANGUAGE='pt_BR'))
         port = Path(self.dir, 'DevToolsActivePort')
         self.wait(lambda: port.exists() and port.read_text().count('\n'), 20, 'Chrome não abriu')
         address = 'http://127.0.0.1:' + port.read_text().split('\n')[0]
@@ -5270,7 +5270,68 @@ def giro():
     return p
 
 
-SCENES = dict(fim_lichess=fim_lichess, amigo=amigo, amigo_queda=amigo_queda, amigo_silencio=amigo_silencio, correspondencia=correspondencia, giro=giro, tres=tres, seguranca=seguranca, variantes=variantes, corrida=corrida, procurar=procurar, leveza=leveza, estudos=estudos, memoria=memoria, comandos=comandos, espaco=espaco, grafico=grafico, roda=roda, aovivo_casa=aovivo_casa, revanche=revanche, antecipado=antecipado, antecipado_lichess=antecipado_lichess, casa_partidas=casa_partidas, bolso=bolso, tentativa=tentativa, gente=gente, editor=editor, arquivo=arquivo, torneio=torneio, barra=barra, atualizacao=atualizacao, analise=analise, rapidez=rapidez, relogio=relogio, maquina=maquina, aparencia=aparencia, treino=treino, relatorio=relatorio, fim=fim, partidas=partidas, motores=motores, erros=erros, finais=finais, ajustes=ajustes, maia=maia, aovivo=aovivo, professor=professor, percorrer=percorrer, tutor=tutor, professores=professores, teclas=teclas, som=som, duas_barras=duas_barras, paginas=paginas, guiada=guiada, repertorio=repertorio, taticas=taticas, encerrar=encerrar)
+def idiomas():
+    """Português de saída, inglês por escolha, ida e volta sem perder a partida, e tudo cabendo na tela."""
+    import idioma
+    idioma.escolha().unlink(missing_ok=True)
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    pagina = "[document.documentElement.lang,ingles,$('start').textContent.trim()]"
+    check(p.js(pagina), ['pt-BR', False, 'Início'], 'o português é o oficial')
+    check(p.js("$('toast').textContent.includes('English')"), False, 'quem usa o computador em português não recebe convite')
+    p.js("setup(start,['e4','c5','Nf3','d6'],{gameName:'Minha partida'})")
+    p.click('settings')
+    p.until("$('modal').open&&!!$('lang')")
+    p.shot('v43-preferencias')
+    p.js("choose('lang',1);$('apply').click()")
+    p.wait(lambda: idioma.atual() == 'en', 10, 'escolha guardada')
+    p.until("typeof ingles==='boolean'&&ingles&&document.readyState==='complete'")
+    check(p.js(pagina), ['en', True, 'Home'])
+    check(p.js("[path.length,path.at(-1).san?local(path.at(-1).san):'d6',opening()[2]]"), [5, 'd6', 'Sicilian Defense · Modern Variations'], 'a mesma partida, com a abertura em inglês')
+    p.until(READY)
+    check(p.js("local('Nf3')+' '+comma('0.25')"), 'Nf3 0.25')
+    # Um aviso do servidor chega traduzido, e o que vai para a base continua com o nome de sempre.
+    check(p.js("ask('idioma',{para:'fr'}).then(()=>'',e=>e.message)"), idioma.ingles('Pedido inválido.'))
+    p.js("ask('guardar-minha',{pgn:%s})" % json.dumps('[White "You"]\n[Black "Stockfish"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0'))
+    import bases
+    check(bases.procurar('maquina', '')['partidas'][0]['brancas'], 'Você')
+    # As palavras têm outro tamanho: páginas e janelas cabem do mesmo jeito.
+    for w, h in ((390, 780), (860, 700), (1360, 900)):
+        p.cdp('Emulation.setDeviceMetricsOverride', width=w, height=h, deviceScaleFactor=1, mobile=False)
+        for b, nome in (('start', 'inicio'), ('training', 'treino'), ('database', 'partidas'), ('library', 'estudos')):
+            p.click(b)
+            p.until("view==='%s'" % nome)
+            time.sleep(.2)
+            check(p.js("[$('page').scrollWidth<=$('page').clientWidth,document.documentElement.scrollWidth<=innerWidth]"), [True, True], '%s em %d' % (nome, w))
+            p.shot('v43-en-%s-%d' % (nome, w))
+        p.click('pageClose')
+        for b in ('play', 'appearance', 'settings', 'import', 'export'):
+            p.js("$('%s').click()" % b)
+            p.until("$('modal').open")
+            time.sleep(.2)
+            check(p.js("(()=>{const d=$('modal');if(!d.open)return [];return [...d.querySelectorAll('button,label,h3,span')].filter(e=>e.offsetWidth&&e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).display!=='inline'&&getComputedStyle(e).textOverflow!=='ellipsis').map(e=>e.textContent.trim().slice(0,50))})()"), [], 'texto cortado em %s, %d' % (b, w))
+            p.shot('v43-en-janela-%s-%d' % (b, w))
+            p.js("closeModal()")
+            p.until("!$('modal').open")
+    # De volta pelo menu, com o nome da língua escrito nela mesma.
+    p.js("menuTree().find(m=>m[0]==='Settings')[1].find(i=>i?.t==='Português (Brasil)').run()")
+    p.wait(lambda: idioma.atual() == 'pt', 10, 'volta ao português')
+    p.until("typeof ingles==='boolean'&&!ingles&&document.readyState==='complete'")
+    check(p.js("[path.length,opening()[2]]"), [5, 'Defesa Siciliana · Variantes Modernas'])
+    # Navegador em outra língua: um convite, uma vez só.
+    p.js("localStorage.removeItem('gambito1.langAsked')")
+    p.cdp('Emulation.setUserAgentOverride', userAgent=p.js('navigator.userAgent'), acceptLanguage='en-US')
+    p.open(url)
+    p.until("$('toast').textContent.includes('Seadevil also speaks English')", 6)
+    p.shot('v43-convite')
+    p.open(url)
+    time.sleep(2)
+    check(p.js("$('toast').textContent.includes('English')"), False, 'uma vez só')
+    return p
+
+
+SCENES = dict(idiomas=idiomas, fim_lichess=fim_lichess, amigo=amigo, amigo_queda=amigo_queda, amigo_silencio=amigo_silencio, correspondencia=correspondencia, giro=giro, tres=tres, seguranca=seguranca, variantes=variantes, corrida=corrida, procurar=procurar, leveza=leveza, estudos=estudos, memoria=memoria, comandos=comandos, espaco=espaco, grafico=grafico, roda=roda, aovivo_casa=aovivo_casa, revanche=revanche, antecipado=antecipado, antecipado_lichess=antecipado_lichess, casa_partidas=casa_partidas, bolso=bolso, tentativa=tentativa, gente=gente, editor=editor, arquivo=arquivo, torneio=torneio, barra=barra, atualizacao=atualizacao, analise=analise, rapidez=rapidez, relogio=relogio, maquina=maquina, aparencia=aparencia, treino=treino, relatorio=relatorio, fim=fim, partidas=partidas, motores=motores, erros=erros, finais=finais, ajustes=ajustes, maia=maia, aovivo=aovivo, professor=professor, percorrer=percorrer, tutor=tutor, professores=professores, teclas=teclas, som=som, duas_barras=duas_barras, paginas=paginas, guiada=guiada, repertorio=repertorio, taticas=taticas, encerrar=encerrar)
 
 
 def main():

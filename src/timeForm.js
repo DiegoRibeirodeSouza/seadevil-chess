@@ -4,7 +4,7 @@ function timeFields(){
  return '<section class="timeForm" id="timing"><div class="timeTitle">'+icon('Clock3')+'Tempo de jogo</div>'+
  '<div class="timeModes"><button id="tcNone">Sem relógio</button><button id="tcFixed">Por lance</button><button id="tcClock">Por jogador</button></div>'+
  '<div id="fixedSection"><label>Limite de cálculo por lance (segundos)<input id="moveSecs" type="number" min="0.1" max="120" step="0.1"></label>'+
- '<div class="quick">'+[0.5,1,2,3,5,10,30,60].map((t,i)=>'<button id="fix'+i+'">'+String(t).replace('.',',')+' s</button>').join('')+'</div></div>'+
+ '<div class="quick">'+[0.5,1,2,3,5,10,30,60].map((t,i)=>'<button id="fix'+i+'">'+comma(t)+' s</button>').join('')+'</div></div>'+
  '<div id="gameSection"><div class="quick presets">'+quickTimes.map(([m,i],n)=>'<button id="preset'+n+'">'+m+' + '+i+'</button>').join('')+'</div>'+
  '<div class="timeGrid"><label id="whiteLabel"><span id="whiteText">Minutos por lado</span><input type="number" id="whiteMin" step="0.1" min="0.1" max="360"></label><label>Incremento (s)<input type="number" id="whiteInc" min="0" max="300" step="1"></label></div>'+
  '<label class="split"><input id="splitTimes" type="checkbox">Tempos diferentes para brancas e pretas</label>'+
@@ -62,7 +62,7 @@ function bindTimes(kind,spec){
   function number(id,min,max,unit){
    const el=$(id),v=Number(el.value)
    if(el.value===''||!Number.isFinite(v)||v<min||v>max||!el.checkValidity()){
-    el.focus();throw Error('Informe um valor válido entre '+min.toLocaleString('pt-BR')+' e '+max+' '+unit+'.')
+    el.focus();throw Error('Informe um valor válido entre '+min.toLocaleString(lingua)+' e '+max+' '+unit+'.')
    }
    return v
   }

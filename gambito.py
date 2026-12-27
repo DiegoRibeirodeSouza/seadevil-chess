@@ -3,7 +3,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import errno, http.client, json, os, re, secrets, shutil, signal, sqlite3, subprocess, tempfile, urllib.error, urllib.parse, sys, select, socket, atexit, threading, time, traceback
-import aula, bases, copias, correio, diagnostico, diario, equipe, estudo, jogar, lichess, motores, ponte, programa, tabelas, torneio, treino
+import aula, bases, copias, correio, diagnostico, diario, equipe, estudo, idioma, jogar, lichess, motores, ponte, programa, tabelas, torneio, treino
 import uci
 from uci import Engine, MOVE
 from versao import VERSAO
@@ -250,6 +250,11 @@ def dados(req,endereco):
     if acao=='arquivo':
         with trava_arquivos:f=arquivos.pop(req.get('id','1'),'')
         return {'nome':os.path.basename(f),'texto':programa.ler_arquivo(f)} if f else {}
+    if acao=='idioma':
+        idioma.mudar(req.get('para'))
+        # A próxima pergunta ao professor já abre no idioma novo. A resposta em curso termina no antigo.
+        professora.trocar()
+        return {}
     if acao=='atualizar':
         if ocupado() or arena.ativa():raise ValueError('Há uma partida, um torneio ou uma tarefa em andamento. Atualize quando ela terminar.')
         encerrar(True)
@@ -259,7 +264,8 @@ def dados(req,endereco):
         return lichess.explorar(fonte,req['fen']) if internet else bases.posicao(fonte,req['fen'])
     if acao=='procurar':
         if req.get('fen'):validate(req['fen'],True)
-        return bases.procurar(fonte,str(req.get('busca',''))[:120],req.get('fen'),int(req.get('pular',0)),[str(f) for f in req.get('filtros') or []][:8],str(req.get('abertura') or '')[:200])
+        abertura=str(req.get('abertura') or '')[:200]
+        return bases.procurar(fonte,str(req.get('busca',''))[:120],req.get('fen'),int(req.get('pular',0)),[str(f) for f in req.get('filtros') or []][:8],idioma.nomes_de_abertura()[1].get(abertura,abertura) if idioma.atual()=='en' else abertura)
     if acao=='abrir':return lichess.partida(fonte,str(req['id'])) if internet else bases.partida(fonte,req['id'])
     if acao=='catalogo':return {'meses':bases.catalogo()}
     if acao=='motores':return {'motores':motores.lista(principal()),'catalogo':[{k:m.get(k) for k in ('id','nome','nota','licenca','tamanho','forca','uma','variante')} for m in motores.catalogo()],'tabelas':tabelas.estado(),'tarefa':tarefa.estado if tarefa.ativa() else {}}
@@ -311,7 +317,7 @@ def dados(req,endereco):
     if acao=='corrida':return estudo.corrida()
     if acao=='corrida-fim':return estudo.corrida_fim(*(req[k] for k in ('modo','certas','erros','maior','seguidas')))
     if acao=='guardar-minha':
-        novas=bases.guardar('maquina','Contra a máquina',str(req['pgn']),'Você')
+        novas=bases.guardar('maquina','Contra a máquina',idioma.guardavel(str(req['pgn'])),'Você')
         if novas:estudo.contar('partida')
         return {'novas':novas}
     if acao=='rever':
@@ -352,7 +358,10 @@ def dados(req,endereco):
 def ocupado():
     return tarefa.ativa() or jogar.mesa.travado()
 
-servidor,reabrir,PAGINA=None,False,None
+servidor,reabrir,PAGINAS=None,False,{}
+
+def ler_pagina(i):return PAGINAS.get(i) or idioma.pagina(i).read_text(encoding='utf-8')
+
 # Cada janela recolhe apenas o arquivo do seu pedido, mesmo se chegar fora de ordem.
 arquivos,trava_arquivos={},threading.Lock()
 
@@ -432,6 +441,10 @@ class Servidor(ThreadingHTTPServer):
 class Handler(BaseHTTPRequestHandler):
     def log_request(self,*_):pass
 
+    def dizer(self,saida):
+        """Uma resposta em JSON, com os avisos no idioma escolhido."""
+        self.reply(json.dumps(saida if idioma.atual()=='pt' else idioma.traduzir(saida)).encode())
+
     def reply(self,data,media='application/json',regras='',guardar=False):
         self.send_response(200)
         self.send_header('Content-Type',media)
@@ -461,7 +474,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Location','/?conta='+lichess.voltar(consulta))
             self.send_header('Content-Length','0')
             return self.end_headers()
-        page=(PAGINA or (ROOT/'Gambito.html').read_text(encoding='utf-8')).replace('const versao="" /*VERSAO*/','const versao='+json.dumps(VERSAO)).replace('const dados="" /*LOCAL_DATA*/','const dados='+json.dumps(TOKEN))
+        page=ler_pagina(idioma.atual()).replace('const versao="" /*VERSAO*/','const versao='+json.dumps(VERSAO)).replace('const dados="" /*LOCAL_DATA*/','const dados='+json.dumps(TOKEN))
         if principal():page=page.replace('const bridge="" /*LOCAL_ONLY*/','const bridge='+json.dumps(TOKEN))
         try:
             # A última troca: o que vem dos estudos não passa por nenhuma outra substituição.
@@ -512,7 +525,7 @@ class Handler(BaseHTTPRequestHandler):
             # Nada pode deixar a página esperando sem resposta. O detalhe fica no registro, para o conserto.
             traceback.print_exc()
             saida={'erro':'Algo falhou aqui dentro. O registro em Ajuda, Diagnóstico, tem os detalhes.'}
-        try:self.reply(json.dumps(saida).encode())
+        try:self.dizer(saida)
         except (BrokenPipeError,ConnectionResetError):pass
 
     def desligou(self):
@@ -533,7 +546,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(b'{}')
             saida=ponte.escuta(req['aba'],int(req['desde']),int(req['foco']),jogar.mesa.retrato,self.desligou)
             nova=programa.instalada()
-            self.reply(json.dumps(dict(saida,torneio=no_torneio(),nova=nova if nova!=VERSAO else '')).encode())
+            self.dizer(dict(saida,torneio=no_torneio(),nova=nova if nova!=VERSAO else ''))
         except (InterruptedError,BrokenPipeError,ConnectionResetError):pass
         except (ValueError,KeyError,TypeError):self.send_error(400)
 
@@ -546,7 +559,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as e:saida={'erro':str(e) or 'Pedido inválido.'}
         except (KeyError,TypeError,IndexError):saida={'erro':'Pedido inválido.'}
         except (OSError,sqlite3.Error):saida={'erro':'Não foi possível ler a base de partidas.'}
-        try:self.reply(json.dumps(saida).encode())
+        try:self.dizer(saida)
         except (BrokenPipeError,ConnectionResetError):pass
 
     def do_POST(self):
@@ -594,7 +607,7 @@ class Handler(BaseHTTPRequestHandler):
             if not jogar.mesa.travado():return
             result={'lines':[],'travado':True}
         except PermissionError:result={'lines':[],'travado':True}
-        except Guardada as exc:result={'lines':[],'guardada':str(exc)}
+        except Guardada as exc:result={'lines':[],'guardada':idioma.dizer(str(exc))}
         except Exception as exc:
             print('Falha no motor:',str(exc),file=sys.stderr)
             result={'lines':[],'falhou':True}
@@ -627,7 +640,7 @@ def ligar(janela,arquivo='',pedido='1'):
              'Abra esse endereço no navegador ou feche o outro terminal antes de iniciar de novo.')
 
 def main():
-    global servidor,PAGINA
+    global servidor
     if '--versao' in sys.argv:return print('Seadevil Chess',VERSAO)
     # Com --janela o programa abre como instalado: janela própria, e encerra quando ela se fecha.
     janela='--janela' in sys.argv
@@ -643,7 +656,7 @@ def main():
         # Ctrl+C pede para fechar, em vez de interromper onde o programa estiver: a interrupção às vezes se perdia.
         signal.signal(signal.SIGINT,lambda *_:encerrar())
         # A página fica na memória: um pacote instalado agora não mistura duas versões.
-        if janela:PAGINA=(ROOT/'Gambito.html').read_text(encoding='utf-8')
+        if janela:PAGINAS.update({i:idioma.pagina(i).read_text(encoding='utf-8') for i in idioma.IDIOMAS})
         limpar()
         diario.ligar()
         programa.proteger()

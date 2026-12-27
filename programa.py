@@ -31,7 +31,8 @@ def abrir(url):
 
 def avisar(texto):
     """Um aviso na área de trabalho."""
-    if shutil.which('notify-send'):subprocess.run(['notify-send', '-i', 'gambito', 'Seadevil Chess', texto])
+    import idioma
+    if shutil.which('notify-send'):subprocess.run(['notify-send', '-i', 'gambito', 'Seadevil Chess', idioma.dizer(texto)])
 
 
 def falha(texto):

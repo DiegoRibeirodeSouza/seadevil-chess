@@ -14,6 +14,8 @@
 
 O Seadevil Chess é um programa de xadrez de **Diego Ribeiro de Souza**. Ele analisa com o Stockfish no seu computador, acha os erros das suas partidas, transforma esses erros em exercícios e joga no Lichess ou com um amigo, por um link. Não tem anúncio, não pede conta, não coleta dados, e a análise funciona sem internet.
 
+O português do Brasil é o idioma oficial. Há também uma versão completa em inglês no mesmo programa, em **Configurações → English version**.
+
 ## Em três dimensões, a um clique
 
 ![A mesma partida no tabuleiro 3D](docs/img/tres-analise.webp)
@@ -79,7 +81,7 @@ As conhecidas peças Cburnett, no plano e numa versão 3D feita para este progra
 No Debian, no Ubuntu e em sistemas parecidos, baixe o `.deb` da [versão mais nova](https://github.com/DiegoRibeirodeSouza/seadevil-chess/releases/latest) e rode:
 
 ```sh
-sudo apt install ./seadevil-chess_0.42_all.deb
+sudo apt install ./seadevil-chess_0.43_all.deb
 ```
 
 Precisa do Python 3.11 ou mais novo e de um navegador atual. Com o Chrome ou o Chromium, ele abre em janela própria. O Stockfish é recomendado, e versões mais fortes podem ser baixadas por dentro do programa.

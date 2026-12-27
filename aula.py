@@ -5,8 +5,8 @@ Os dois só recebem as ferramentas de professor.py: não leem arquivos, não rod
 """
 import json, os, re, shutil, subprocess, sys, threading, time, tomllib
 from pathlib import Path
-import bases, chaves
-from professor import INSTRUCOES
+import bases, chaves, idioma
+from professor import instrucoes
 from versao import VERSAO
 
 PARADO = 600
@@ -20,6 +20,7 @@ Você conversa numa coluna estreita ao lado do tabuleiro, dentro do próprio Sea
 - O recado de mostrar_no_tabuleiro aparece logo acima da conversa. Não repita o mesmo texto na resposta.
 - Se a pessoa não jogar enquanto você espera um lance, não insista: diga em uma frase que ela pode jogar no tabuleiro ou escrever.
 - Trate só de xadrez e do uso do Seadevil.'''
+def sistema():return instrucoes() + EXTRA
 FAZENDO = {'ver_tabuleiro': 'Olhando o tabuleiro', 'avaliar_posicao': 'Conferindo com o motor', 'analisar_partida': 'Analisando a partida inteira', 'mostrar_no_tabuleiro': 'Preparando o tabuleiro',
            'esperar_lance': 'Esperando o seu lance no tabuleiro', 'ver_ameaca': 'Procurando a ameaça', 'voltar_a_partida': 'Voltando à partida', 'listar_partidas': 'Procurando nas suas partidas',
            'abrir_partida': 'Abrindo a partida', 'meus_erros': 'Lendo os seus erros', 'aberturas_jogadas': 'Consultando as aberturas'}
@@ -35,7 +36,7 @@ class Claude:
         self.falou = False
         self.processo = lancar(exe, ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--tools', '', '--strict-mcp-config',
             '--mcp-config', json.dumps(servidor), '--allowedTools', 'mcp__gambito', '--permission-mode', 'dontAsk', '--setting-sources', '', '--disable-slash-commands', '--no-chrome', '--no-session-persistence',
-            '--system-prompt', INSTRUCOES + EXTRA, '--model', self.modelos[nivel]], pasta, {'ANTHROPIC_API_KEY': chave} if chave else {})
+            '--system-prompt', sistema(), '--model', self.modelos[nivel]], pasta, {'ANTHROPIC_API_KEY': chave} if chave else {})
 
     def mandar(self, texto):
         escrever(self.processo, dict(type='user', message=dict(role='user', content=[dict(type='text', text=texto)])))
@@ -80,7 +81,7 @@ class Gpt:
         escrever(self.processo, dict(id=1, method='initialize', params=dict(clientInfo=dict(name='gambito', title='Seadevil Chess', version=VERSAO))))
         escrever(self.processo, dict(method='initialized'))
         escrever(self.processo, dict(id=2, method='thread/start', params=dict(model=self.modelo, cwd=self.pasta, sandbox='read-only', approvalPolicy='never', ephemeral=True,
-            baseInstructions=INSTRUCOES + EXTRA, config=dict(model_reasoning_effort=self.esforco))))
+            baseInstructions=sistema(), config=dict(model_reasoning_effort=self.esforco))))
 
     def mandar(self, texto):
         # A primeira pergunta espera o Codex dizer o número da conversa.
@@ -281,6 +282,13 @@ class Aula:
                 p.kill()
                 p.wait()
         threading.Thread(target=fim, daemon=True).start()
+
+    def trocar(self):
+        """O idioma mudou: o professor abre de novo na próxima pergunta, com as instruções certas."""
+        with self.lock:
+            if self.pensando:self.escolha = None
+            else:self.soltar()
+            self.mudou()
 
     def parar(self):
         with self.lock:

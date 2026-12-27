@@ -24,7 +24,7 @@ function turned(fen,mirror,swap){
  if(swap)rows=rows.reverse().map(r=>r.replace(/[a-z]/gi,c=>c<'a'?c.toLowerCase():c.toUpperCase()))
  return rows.join('/')+(swap?' b':' w')+' - - 0 1'
 }
-const goalText=(goal,c)=>goal==='win'?'Ganhe com as '+cn(c).toLowerCase():'Segure o empate com as '+cn(c).toLowerCase()
+const goalText=(goal,c)=>goal==='win'?'Ganhe com as '+cnl(c):'Segure o empate com as '+cnl(c)
 function endingShelf(){
  return '<div class="shelf small">'+endings.map((e,i)=>{
   const n=endingDone(e.id).length,b=new Chess(e.list[Math.min(n,e.list.length-1)][0])

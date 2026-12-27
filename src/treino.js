@@ -150,12 +150,12 @@ $('overAgain').onclick=()=>{
  if(live)return live.friend?openInvite():openLobby()
  const last=matchClock?.spec||{type:'none'},side=opp(human)
  setup(base,[],{mode:'play',power:false,human:side,level,rival,flip:side==='b',timing:last})
- say('Agora você joga de '+cn(side).toLowerCase()+'.')
+ say('Agora você joga de '+cnl(side)+'.')
 }
 function trialUI(){
  $('trialBar').hidden=!trial
  if(!trial)return
- $('trialTitle').textContent='Treino · '+trialNames[trial.side]+' · '+(trial.attempts.length+1)+'ª tentativa'
+ $('trialTitle').textContent='Treino · '+trialNames[trial.side]+' · '+(ingles?'attempt '+(trial.attempts.length+1):(trial.attempts.length+1)+'ª tentativa')
  $('trialSwap').hidden=trial.side==='both'
 }
 $('trainHere').onclick=$('trialMode').onclick=configureTrial

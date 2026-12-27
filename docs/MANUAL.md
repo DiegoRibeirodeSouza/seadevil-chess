@@ -1,15 +1,15 @@
-# Seadevil Chess 0.42
+# Seadevil Chess 0.43
 
 **Autor:** Diego Ribeiro de Souza
 
-Estúdio de xadrez em português. A primeira abertura mostra um estudo da Italiana após 4...Cf6. A sessão seguinte abre na posição em que você parou, se o navegador permitir armazenamento local.
+Estúdio de xadrez em português, com versão em inglês ([guide in English](MANUAL.en.md)). A primeira abertura mostra um estudo da Italiana após 4...Cf6. A sessão seguinte abre na posição em que você parou, se o navegador permitir armazenamento local.
 
 ## Instalar e atualizar
 
 Baixe o pacote `.deb` mais novo em [Releases](https://github.com/DiegoRibeirodeSouza/seadevil-chess/releases). O mesmo comando instala e atualiza:
 
 ```sh
-sudo apt install ./seadevil-chess_0.42_all.deb
+sudo apt install ./seadevil-chess_0.43_all.deb
 ```
 
 - Abra pelo ícone **Seadevil Chess**, no menu de aplicativos. Com o Chrome como navegador padrão, ele abre em janela própria. Em outro navegador, abre numa aba.
@@ -48,6 +48,12 @@ O **símbolo do Seadevil**, no alto da coluna, leva a um tabuleiro novo, em aná
 Cada seção e cada treino têm uma cor própria, a mesma em todo o programa.
 
 O programa abre no tabuleiro. Em **Preferências**, dá para escolher que ele abra no Início.
+
+## Idioma
+
+O português é o idioma oficial: o programa abre nele. Para usar em inglês, vá em **Configurações → English version** ou em **Preferências → Idioma · Language**. A troca é na hora e mantém a partida, os estudos e as preferências. **Settings → Português (Brasil)** volta.
+
+Em inglês mudam os menus, os avisos, os nomes das aberturas, a notação (K, Q, R, B e N) e o idioma do professor. Continuam em português os nomes dos conjuntos de peças e o que você mesmo escreveu. Durante uma partida contra outra pessoa, a troca fica desligada.
 
 ## Início: onde você perde pontos
 
@@ -446,6 +452,7 @@ python3 build.py
 node tests/check.cjs
 python3 tests/test_uci.py
 python3 tests/test_regras.py
+python3 -B tests/test_idiomas.py
 python3 -B tests/test_clube.py
 python3 -B tests/navegador.py
 bash tests/instalacao.sh
@@ -471,7 +478,9 @@ Os testes em Node usam uma simulação mínima do DOM. O teste HTTP usa um dubl�
 
 `bases.py` importa PGN para SQLite e responde às consultas. `lichess.py` cuida da conta e das fontes da internet. Os dois usam só a biblioteca padrão do Python. Arquivos .zst precisam do programa `zstd`. O cenário `partidas` usa uma imitação local do Lichess.
 
-Os nomes das aberturas ficam em `vendor/aberturas.json`, gerado por `node tools/aberturas.cjs pasta` a partir dos arquivos a.tsv a e.tsv do projeto de origem. `versoes/` guarda cópias de versões anteriores.
+A versão em inglês é montada junto: `idioma.py` troca os textos da página pelos de `idiomas/en.json`, e `build.py` grava `Gambito.html` e `Gambito.en.html`. A montagem para se sobrar uma tradução sem uso. Os avisos do servidor são traduzidos na saída, por `idiomas/servidor.en.json`; os dados guardados ficam sempre em português, e por isso servem aos dois idiomas. Texto novo na tela pede uma linha nova nesses arquivos: `tests/test_idiomas.py` acusa o que faltar.
+
+Os nomes das aberturas ficam em `vendor/aberturas.json` e `vendor/aberturas.en.json`, gerados por `node tools/aberturas.cjs pasta` a partir dos arquivos a.tsv a e.tsv do projeto de origem. `versoes/` guarda cópias de versões anteriores.
 
 ## Créditos e licenças
 

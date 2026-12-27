@@ -4,7 +4,7 @@ const storage=new Map(),elements={}
 function el(id){
  return elements[id]??={style:{setProperty(k,v){this[k]=v}},classList:{toggle(){}},setAttribute(k,v){this[k]=v},querySelectorAll(){return []},querySelector(){return null},children:[],append(){},showModal(){},close(){},addEventListener(){}}
 }
-const context=vm.createContext({console,AbortController,Blob,URL,performance,assert,setTimeout:()=>0,clearTimeout(){},clearInterval(){},
+const context=vm.createContext({console,navigator:{language:"pt-BR"},AbortController,Blob,URL,performance,assert,setTimeout:()=>0,clearTimeout(){},clearInterval(){},
  localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
  document:{getElementById:el,createElement:()=>({}),querySelectorAll(){return []},addEventListener(){},documentElement:el('root')}})
 vm.runInContext(source,context)
@@ -510,7 +510,7 @@ run(`
 console.log('Treino da posição, tentativas, troca de lado, retorno, reabertura e relógio OK')
 {
  const store=new Map(),localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}
- const tab=()=>vm.createContext({assert,console,Blob,URL,URLSearchParams,AbortController,performance,localStorage,
+ const tab=()=>vm.createContext({assert,console,navigator:{language:'pt-BR'},Blob,URL,URLSearchParams,AbortController,performance,localStorage,
   document:{...context.document,getElementById:id=>el('file-'+id)},location:{search:'?abrir=1'},history:{replaceState(){}},
   addEventListener(){},setTimeout:()=>0,clearTimeout(){},clearInterval(){},
   fetch:url=>url==='/dados'?Promise.resolve({ok:true,json:()=>({texto:'1.d4'})}):new Promise(()=>{})})
@@ -594,7 +594,7 @@ run(`
 }
 `)
 // Start a fresh app with the same local storage.
-const next=vm.createContext({console,AbortController,Blob,URL,performance,
+const next=vm.createContext({navigator:{language:'pt-BR'},navigator:{language:'pt-BR'},console,AbortController,Blob,URL,performance,
  setTimeout:()=>0,clearTimeout(){},clearInterval(){},document:context.document,localStorage:context.localStorage})
 vm.runInContext(source,next)
 assert.equal(vm.runInContext('cfg.theme',next),12)

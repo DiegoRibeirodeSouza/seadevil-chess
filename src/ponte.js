@@ -136,14 +136,14 @@ function moveList(line,from,mark){
  }
  return out
 }
-const moments=least=>faults(null,least).map(i=>({meio_lance:i,quem:cn(whiteMoved(i)?'w':'b').toLowerCase(),jogou:plyLabel(i)+' '+local(path[i].san),gravidade:verdictNames[verdict(path[i-1],path[i],whiteMoved(i))],
+const moments=least=>faults(null,least).map(i=>({meio_lance:i,quem:cnl(whiteMoved(i)?'w':'b'),jogou:plyLabel(i)+' '+local(path[i].san),gravidade:verdictNames[verdict(path[i-1],path[i],whiteMoved(i))],
  antes:evalText(path[i-1].ev),depois:evalText(path[i].ev),perda_em_peoes:pawns((Math.max(-1000,Math.min(1000,path[i-1].ev))-Math.max(-1000,Math.min(1000,path[i].ev)))*(whiteMoved(i)?1:-1)),melhor:sanLine(boardAt(i-1),path[i-1].best,8),posicao_antes:boardAt(i-1).fen()}))
 const lessons={
  tabuleiro(){
   const tags=path[0].headers||{},line=lineFrom(path[0]),off=strayed()
   const busy=puzzle?'mate em um lance':drill?.guided?'revisão da partida com perguntas':drill||deck?'treino de erros':quiz?quiz.kind==='rep'?'treino do repertório':'exercício de tática':ending?'final básico: '+ending.name:trial?'treino de posição':mode==='play'?'partida contra o computador':''
-  return {...(isCasa(base)?{variante:'crazyhouse: a peça capturada vai para o bolso de quem capturou e pode voltar ao tabuleiro no lugar de um lance (C@f3)'}:{}),posicao:g.fen(),vez:cn(g.turn()).toLowerCase(),tabuleiro:picture(g),...whereNow(),ultimo_lance:path[at].san?local(path[at].san):null,abertura:opening()[2],
-   jogadores:{brancas:tags.White||null,pretas:tags.Black||null,resultado:tags.Result||null},lado_da_pessoa:mode==='play'?cn(human).toLowerCase():flip?'provavelmente pretas (tabuleiro virado)':'provavelmente brancas',
+  return {...(isCasa(base)?{variante:'crazyhouse: a peça capturada vai para o bolso de quem capturou e pode voltar ao tabuleiro no lugar de um lance (C@f3)'}:{}),posicao:g.fen(),vez:cnl(g.turn()),tabuleiro:picture(g),...whereNow(),ultimo_lance:path[at].san?local(path[at].san):null,abertura:opening()[2],
+   jogadores:{brancas:tags.White||null,pretas:tags.Black||null,resultado:tags.Result||null},lado_da_pessoa:mode==='play'?cnl(human):flip?'provavelmente pretas (tabuleiro virado)':'provavelmente brancas',
    lances:moveList(line,0,!inAula()),...(off?{variante_na_tela:moveList(path,lastCommon(),false)}:{}),
    ...(busy||inAula()?{}:onGame(()=>report()&&path.some(n=>n.best))?{momentos_criticos:onGame(()=>moments(2))}:{partida_analisada:false}),...(ended?{fim:ended}:{}),...(busy?{exercicio_em_andamento:busy}:{sugestoes_na_tela:power?rows.map(l=>({avaliacao:evalText(l.score==null?null:l.score*(g.turn()==='w'?1:-1)),linha:sanLine(g,l.pv)})):[],motor_ligado:power}),
    ...(lesson?{seu_recado_na_tela:lesson.text}:{})}
@@ -154,7 +154,7 @@ const lessons={
   if(b.game_over())return {posicao:fen,depois_de:after,fim:result(b)}
   const r=await consult(()=>measure(fen,Math.max(300,Math.min(8000,(d.segundos||1.5)*1000)),Math.max(1,Math.min(5,d.linhas||3))))
   if(!r.lines?.length)throw Error('O motor não respondeu.')
-  return {posicao:fen,vez:cn(b.turn()).toLowerCase(),...(after?{depois_de:after}:{}),tabuleiro:picture(b),profundidade:r.depth,motor:r.engine||analystName(),
+  return {posicao:fen,vez:cnl(b.turn()),...(after?{depois_de:after}:{}),tabuleiro:picture(b),profundidade:r.depth,motor:r.engine||analystName(),
    linhas:r.lines.map(l=>({avaliacao:evalText(l.score==null?null:l.score*(b.turn()==='w'?1:-1)),linha:sanLine(b,l.pv)}))}
  },
  async analisar(){
@@ -191,7 +191,7 @@ const lessons={
   asked={node:path[at],fen:g.fen(),reply:null}
   lesson={node:path[at],text:String(d.texto||'').slice(0,1200),arrows:marks,quiet}
   remember();render();think()
-  return {posicao:g.fen(),vez:cn(g.turn()).toLowerCase(),...whereNow(),tabuleiro:picture(g),na_tela:true}
+  return {posicao:g.fen(),vez:cnl(g.turn()),...whereNow(),tabuleiro:picture(g),na_tela:true}
  },
  async esperar(d){
   const until=performance.now()+Math.max(5,Math.min(50,d.segundos||45))*1000
@@ -215,20 +215,20 @@ const lessons={
   if(locked)throw Error(lockText)
   const {b}=place(d),fen=b.fen()
   if(b.game_over())return {posicao:fen,fim:result(b)}
-  if(b.in_check())return {posicao:fen,vez:cn(b.turn()).toLowerCase(),ameaca:null,observacao:'O rei de quem joga está em xeque. Essa já é a ameaça.'}
+  if(b.in_check())return {posicao:fen,vez:cnl(b.turn()),ameaca:null,observacao:'O rei de quem joga está em xeque. Essa já é a ameaça.'}
   const f=fen.split(' ');f[1]=opp(f[1]);f[3]='-'
   const c=new Chess(f.join(' '))
   if(!c.moves().length)return {posicao:fen,ameaca:null,observacao:'O adversário não teria lance.'}
   const [now,then]=await consult(async()=>[await measure(fen,800,1),await measure(c.fen(),1300,1)])
   if(!then.lines?.length||!now.lines?.length)throw Error('O motor não respondeu.')
   const before=forWhite(b,now),after=forWhite(c,then),drop=(winChance(before)-winChance(after))*(b.turn()==='w'?1:-1)
-  return {posicao:fen,vez:cn(b.turn()).toLowerCase(),quem_ameaca:cn(c.turn()).toLowerCase(),ameaca:sanLine(c,then.lines[0].pv,7),avaliacao_atual:evalText(before),avaliacao_se_ignorar:evalText(after),
+  return {posicao:fen,vez:cnl(b.turn()),quem_ameaca:cnl(c.turn()),ameaca:sanLine(c,then.lines[0].pv,7),avaliacao_atual:evalText(before),avaliacao_se_ignorar:evalText(after),
    gravidade:drop>=15?'ameaça séria':drop>=5?'ameaça moderada':'nenhuma ameaça importante'}
  },
  voltar(d){
   free();const i=d.meio_lance==null?undefined:plyOf(d)
   closeModal();closePage();endLesson();backToGame(i);power=true;remember();render();think()
-  return {posicao:g.fen(),vez:cn(g.turn()).toLowerCase(),...whereNow(),tabuleiro:picture(g)}
+  return {posicao:g.fen(),vez:cnl(g.turn()),...whereNow(),tabuleiro:picture(g)}
  },
  async abrir(d){free();await openGame({base:d.base,id:d.id});return lessons.tabuleiro()}
 }

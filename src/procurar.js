@@ -3,7 +3,7 @@ const plain=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLower
 let finds=[],findAt=0,findToken=0
 function findCommands(){
  const out=[]
- for(const [menu,items] of menuTree())for(const m of items)if(m&&!m.off)out.push({t:m.t.replace(/…$/,''),s:menu,k:m.k,on:m.on,run:m.run,i:({Arquivo:'FileText',Editar:'Undo2',Jogar:'Swords','Análise':'Activity',Treinar:'Target','Configurações':'Settings2',Ajuda:'CircleHelp'})[menu]})
+ for(const [menu,items] of menuTree())for(const m of items)if(m&&!m.off)out.push({t:m.t.replace(/…$/,''),s:menu,k:m.k,on:m.on,run:m.run,i:({'Arquivo':'FileText','Editar':'Undo2','Jogar':'Swords','Análise':'Activity','Treinar':'Target','Configurações':'Settings2','Ajuda':'CircleHelp'})[menu]})
  out.push({t:'Início',s:'Página',i:'House',run:()=>openStart()},{t:'Tabuleiro de análise',s:'Página',i:'ChartNoAxesCombined',run:()=>$('analysis').click()},{t:'Todos os treinos',s:'Página',i:'Target',run:leaveTrial(()=>train())})
  return out
 }

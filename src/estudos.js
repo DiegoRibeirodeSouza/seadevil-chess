@@ -37,7 +37,7 @@ function quizUI(){
  $('quizBar').hidden=!quiz||quiz.kind==='race'
  if(!quiz||quiz.kind==='race')return
  const q=quiz,done=q.state==='done',rep=q.kind==='rep'
- $('quizTitle').textContent=rep?'Repertório de '+cn(q.side).toLowerCase()+' · linha '+(q.k+1)+' de '+q.queue.length:(q.item.revisao?'Tática para rever':'Tática')+' · '+cn(q.side)+' jogam'
+ $('quizTitle').textContent=rep?'Repertório de '+cnl(q.side)+' · linha '+(q.k+1)+' de '+q.queue.length:(q.item.revisao?'Tática para rever':'Tática')+' · '+cn(q.side)+' jogam'
  $('quizText').textContent=q.text;$('quizText').className=q.tone||''
  $('quizHint').hidden=$('quizShow').hidden=done;$('quizHint').disabled=$('quizShow').disabled=q.state!=='find'
  $('quizStudy').hidden=!done
@@ -163,12 +163,12 @@ function addLine(){
 // Parte do que a pessoa já joga. O motor troca só o que custa caro.
 async function buildRep(cor){
  const b=myBase(true);if(!b)return openBases()
- modal('Montar repertório de '+cn(cor).toLowerCase(),'<p id="buildText">Lendo suas partidas…</p><progress id="buildBar" aria-label="Andamento"></progress>')
+ modal('Montar repertório de '+cnl(cor),'<p id="buildText">Lendo suas partidas…</p><progress id="buildBar" aria-label="Andamento"></progress>')
  const mine=$('buildText'),alive=()=>$('buildText')===mine&&$('modal').open
  try{
   const {total,linhas}=await ask('repertorio-sugerir',{base:b.id,cor})
   if(!alive())return
-  if(!linhas.length){mine.textContent='Ainda não há partidas suficientes de '+cn(cor).toLowerCase()+' para montar um repertório.';$('buildBar').hidden=true;return}
+  if(!linhas.length){mine.textContent='Ainda não há partidas suficientes de '+cnl(cor)+' para montar um repertório.';$('buildBar').hidden=true;return}
   const spots=new Map()
   for(const l of linhas){const c=new Chess();l.lances.forEach((u,i)=>{if(c.turn()===cor){const key=positionKey(c)+u;if(!spots.has(key))spots.set(key,{fen:c.fen(),u})}c.move(obj(u))})}
   let k=0
@@ -194,7 +194,7 @@ async function buildRep(cor){
    if(known.has(out.join()))continue
    known.add(out.join());list.push({lances:out,note,nome:lineName(out),partidas:l.partidas})
   }
-  modal('Repertório de '+cn(cor).toLowerCase(),'<p>Linhas que mais aparecem em '+count(total)+' partidas suas. Desmarque o que não quer treinar.</p><div class="lineList">'+list.map((l,i)=>'<label class="keep"><input type="checkbox" id="line'+i+'" checked><span><b>'+esc(l.nome)+'</b><small>'+esc(lineText(l.lances))+'</small>'+(l.note?'<small class="warn">'+esc(l.note)+'</small>':'')+'</span></label>').join('')+'</div><div class="bad" id="err"></div><button class="primary" id="keepAll">Guardar no repertório</button>')
+  modal('Repertório de '+cnl(cor),'<p>Linhas que mais aparecem em '+count(total)+' partidas suas. Desmarque o que não quer treinar.</p><div class="lineList">'+list.map((l,i)=>'<label class="keep"><input type="checkbox" id="line'+i+'" checked><span><b>'+esc(l.nome)+'</b><small>'+esc(lineText(l.lances))+'</small>'+(l.note?'<small class="warn">'+esc(l.note)+'</small>':'')+'</span></label>').join('')+'</div><div class="bad" id="err"></div><button class="primary" id="keepAll">Guardar no repertório</button>')
   $('keepAll').onclick=async()=>{
    const pick=list.filter((_,i)=>$('line'+i).checked);if(!pick.length)return closeModal()
    try{await keepLines(pick.map(l=>({cor,nome:l.nome,lances:l.lances})));closeModal();say('Repertório pronto para treinar.');train('rep')}catch(e){fail(e,'err')}
@@ -207,7 +207,7 @@ function drawRep(){
  box.innerHTML='<h2>'+icon('BookOpen')+'Repertório</h2>'+(all.length?'<p><b>'+(due.length?count(due.length)+(due.length>1?' posições':' posição')+' para hoje':'Nada para hoje')+'</b><small>'+count(study.linhas.length)+(study.linhas.length>1?' linhas':' linha')+' · '+count(all.length)+' posições · '+count(firm)+' firmes na memória</small></p><div class="row">'+(due.length?'<button class="primary" id="repGo" data-i="Target">Treinar agora</button>':'<button class="secondary" id="repAll">Repassar tudo</button>')+'</div>':
   '<p>As aberturas que você quer saber de cor, repetidas nos dias certos. Dá para partir do que você já joga.</p>')+
   '<div class="row"><button class="secondary" data-build="w">Montar de brancas</button><button class="secondary" data-build="b">Montar de pretas</button><button class="secondary" id="repAdd" data-i="Plus">Linha do tabuleiro</button></div>'+
-  (study.linhas.length?'<details><summary>Ver as linhas</summary>'+['w','b'].map(c=>{const l=study.linhas.filter(x=>x.cor===c);return l.length?'<h3><i class="pawnDot '+c+'"></i>De '+cn(c).toLowerCase()+'</h3><div class="bases">'+l.map(x=>'<div><button data-line="'+x.id+'"><b>'+esc(x.nome)+'</b><small>'+esc(lineText(x.lances))+'</small></button><button data-cut="'+x.id+'" title="Tirar esta linha do repertório" aria-label="Tirar '+esc(x.nome)+'">'+icon('Trash2')+'</button></div>').join('')+'</div>':''}).join('')+'</details>':'')
+  (study.linhas.length?'<details><summary>Ver as linhas</summary>'+['w','b'].map(c=>{const l=study.linhas.filter(x=>x.cor===c);return l.length?'<h3><i class="pawnDot '+c+'"></i>De '+cnl(c)+'</h3><div class="bases">'+l.map(x=>'<div><button data-line="'+x.id+'"><b>'+esc(x.nome)+'</b><small>'+esc(lineText(x.lances))+'</small></button><button data-cut="'+x.id+'" title="Tirar esta linha do repertório" aria-label="Tirar '+esc(x.nome)+'">'+icon('Trash2')+'</button></div>').join('')+'</div>':''}).join('')+'</details>':'')
  decorate()
  if($('repGo'))$('repGo').onclick=()=>startRep()
  if($('repAll'))$('repAll').onclick=()=>startRep('',true)
@@ -241,7 +241,7 @@ function showTactic(item){
  const side=opp(base.split(' ')[1])
  Object.assign(quiz,{item,side,state:'wait',missed:false,settled:false,saved:null,tone:'',text:'Observe o último lance.'})
  flip=side==='b';go(0)
- later(500,()=>{quizPlay(item.lances[0]);quiz.state='find';quiz.text='Encontre o melhor lance das '+cn(side).toLowerCase()+'.';render()})
+ later(500,()=>{quizPlay(item.lances[0]);quiz.state='find';quiz.text='Encontre o melhor lance das '+cnl(side)+'.';render()})
 }
 function tacticMove(made){
  const q=quiz,u=coord(made),b=new Chess(g.fen());b.move(obj(u))
@@ -259,7 +259,7 @@ function showRest(){
 function tacticDone(){
  const q=quiz
  q.state='done';settleTactic()
- const names=q.item.temas.map(t=>themes[t]).filter(Boolean).sort((a,b)=>/^N[ao] /.test(a)-/^N[ao] /.test(b)).join(', ').toLowerCase()
+ const names=q.item.temas.map(t=>themes[t]).filter(Boolean).sort((a,b)=>/^(N[ao]|In the) /.test(a)-/^(N[ao]|In the) /.test(b)).join(', ').toLowerCase()
  q.tone=q.missed?'':'good';q.text=(q.missed?'Esta volta em outro dia.':'Resolvido!')+(names?' Tema: '+names+'.':'')
  render()
  q.saved?.then(r=>{if(quiz===q&&q.state==='done'&&r?.mudou){q.text+=' Sua nota foi a '+r.nota+' ('+(r.mudou>0?'+':'−')+Math.abs(r.mudou)+').';quizUI()}})

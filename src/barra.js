@@ -48,6 +48,8 @@ const menuTree=()=>[
   {t:'Onde eu perco pontos',run:leaveTrial(openStart)}].filter(i=>dados||!i||['Finais básicos','Coordenadas'].includes(i.t))],
  ['Configurações',[
   {t:'Preferências…',run:()=>$('settings').click()},
+  // Cada idioma aparece no próprio nome, para quem não lê o outro.
+  {t:ingles?'Português (Brasil)':'English version',run:()=>speak(!ingles),off:locked||liveOn()},
   {t:'Tabuleiro e peças…',k:'T',run:()=>$('appearance').click()},
   ...(dados?[{t:'Motores de análise…',run:()=>openMotors()},{t:'Conta do Lichess…',run:leaveTrial(openBases)},{t:'Professor: conta e chave…',run:()=>tutorKeys()}]:[]),null,
   ...[['Fundo escuro',0],['Fundo claro',1],['Fundo igual ao sistema',2]].map(([t,v])=>({t,radio:true,on:(cfg.tone||0)===v,run:()=>{cfg.tone=v;put('cfg',cfg);theme()}})),null,

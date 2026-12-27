@@ -12,7 +12,7 @@ function dayText(ms){
 }
 function timeLabel(t){
  if(t.type==='none')return 'Sem relógio'
- if(t.type==='fixed')return (t.ms/1000).toLocaleString('pt-BR')+' s / lance'
+ if(t.type==='fixed')return (t.ms/1000).toLocaleString(lingua)+' s / lance'
  function part(c){return (t[c]%60000?timeText(t[c]):t[c]/60000)+'+'+t[c+'inc']/1000}
  return part('w')+(part('b')!==part('w')?' · '+part('b'):'')
 }

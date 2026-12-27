@@ -23,7 +23,7 @@ async function guideGame(p){
 }
 function startGuide(side){
  const list=decisive(side)
- if(!list.length){power=true;render();think();say('Nenhum momento decisivo das '+cn(side).toLowerCase()+' nesta partida.');return showReport()}
+ if(!list.length){power=true;render();think();say('Nenhum momento decisivo das '+cnl(side)+' nesta partida.');return showReport()}
  haltDuel();stopAuto();cancelReview()
  drill={side,list,k:0,right:0,power:true,flip,back:at,from:null,guided:true,answers:[]}
  power=false;flip=side==='b';drillGo()

@@ -1,5 +1,11 @@
 # Novidades · Changelog
 
+## 0.43
+
+- Versão completa em inglês, em Configurações → English version. O português continua o idioma oficial. *Full English version: menus, reports, opening names, notation and AI teacher. Portuguese remains the official language.*
+- Guia em inglês em `docs/MANUAL.en.md`. *User guide in English.*
+- Ícone da página Montar posição, que não aparecia. *Missing icon on the Set up position page.*
+
 ## 0.42
 
 - Primeira versão pública, sob a GPL 3 ou posterior. *First public release, GPL-3.0-or-later.*

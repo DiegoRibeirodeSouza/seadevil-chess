@@ -6,7 +6,7 @@ function studyKey(s){
  }
  walk(s.root);return JSON.stringify(list)
 }
-function stamp(data){return {...data,date:new Date().toLocaleDateString('pt-BR')}}
+function stamp(data){return {...data,date:new Date().toLocaleDateString(lingua)}}
 // Antes de abrir outro estudo, o atual vai para Recentes se tiver algo que não está salvo.
 function keepRecent(next){
  if(!path.length||puzzle||trial||!path[0].kids.length&&blank()||path[0]===next?.root)return
@@ -178,11 +178,11 @@ function openText(text){
 }
 function chooseGame(games){
  const list=games.map(s=>{const t=gameTags(s);return {s,name:(t.White||'?')+' × '+(t.Black||'?'),info:[t.Event,(t.Date||'').replace(/\.\?\?/g,'').split('.').reverse().join('/'),t.ECO,t.Result].filter(x=>x&&!/^\?+$/.test(x)).join(' · ')}})
- modal(games.length.toLocaleString('pt-BR')+' partidas no arquivo','<input type="search" id="find" placeholder="Procurar jogador, evento, data ou abertura" aria-label="Procurar partida"><div id="found" class="games"></div><small id="foundCount"></small><div class="bad" id="err"></div>')
+ modal(games.length.toLocaleString(lingua)+' partidas no arquivo','<input type="search" id="find" placeholder="Procurar jogador, evento, data ou abertura" aria-label="Procurar partida"><div id="found" class="games"></div><small id="foundCount"></small><div class="bad" id="err"></div>')
  const show=()=>{
   const q=$('find').value.toLowerCase().trim().split(/\s+/),hits=list.filter(x=>{const t=(x.name+' '+x.info).toLowerCase();return q.every(w=>t.includes(w))})
   $('found').innerHTML=hits.slice(0,100).map(x=>'<button data-game="'+list.indexOf(x)+'"><b>'+esc(x.name)+'</b><small>'+esc(x.info)+'</small></button>').join('')
-  $('foundCount').textContent=hits.length>100?'Mostrando 100 de '+hits.length.toLocaleString('pt-BR')+'. Refine a busca para ver as outras.':hits.length?'Clique numa partida para abrir.':'Nenhuma partida encontrada.'
+  $('foundCount').textContent=hits.length>100?'Mostrando 100 de '+hits.length.toLocaleString(lingua)+'. Refine a busca para ver as outras.':hits.length?'Clique numa partida para abrir.':'Nenhuma partida encontrada.'
  }
  $('found').onclick=e=>{const b=e.target.closest('[data-game]');if(b)try{readGame(list[+b.dataset.game].s);closeModal();go(0)}catch(x){$('err').textContent=x.message}}
  $('find').oninput=show;show();$('find').focus?.()

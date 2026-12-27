@@ -133,7 +133,7 @@ function scoreText(v){
  // Vitória certa pela tabela de finais, sem a conta dos lances até o mate.
  if(Math.abs(v)>=19000&&Math.abs(v)<=20000)return 'Ganho'
  if(Math.abs(v)>=29000)return (v<0?'−':'')+'M'+Math.ceil((30000-Math.abs(v))/2)
- return (v>0?'+':'')+(v/100).toFixed(2).replace('.',',').replace('-','−')
+ return (v>0?'+':'')+comma((v/100).toFixed(2)).replace('-','−')
 }
 // Quem está melhor, para a cor da placa. Até 0,2 peão conta como igual.
 function side(v){return v==null||Math.abs(v)<20?'':v>0?'w':'b'}
@@ -197,7 +197,7 @@ $('threat').onclick=()=>{
   if(threat!==mine||!data.lines?.length)return
   const {pv,score}=data.lines[0],c=new Chess(fen),list=[]
   for(const u of pv.slice(0,7)){const m=c.move(obj(u));if(!m)break;list.push(local(m.san))}
-  mine.pv=pv;mine.text='Se fosse a vez das '+cn(f[1]).toLowerCase()+': '+list.join(' ')+'  ('+scoreText(score*(f[1]==='w'?1:-1))+')'
+  mine.pv=pv;mine.text='Se fosse a vez das '+cnl(f[1])+': '+list.join(' ')+'  ('+scoreText(score*(f[1]==='w'?1:-1))+')'
   lines(data.depth,data.done);arrows()
  },-1,-1)
 }

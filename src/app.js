@@ -2,10 +2,11 @@ const $=id=>document.getElementById(id), icon=name=>name==='Lichess'?'<svg class
 function decorate(){for(const el of document.querySelectorAll('[data-i]')){el.insertAdjacentHTML('afterbegin',icon(el.dataset.i));el.removeAttribute('data-i');if(el.title)el.setAttribute('aria-label',el.title)}}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const OPENING_PLIES=40,start=new Chess().fen(),colors=['#76eaba','#f6be68','#86baff','#cf9aff','#f98692']
-const cn=c=>c==='w'?'Brancas':'Pretas',opp=c=>c==='w'?'b':'w'
+// Em inglês o nome do lado leva maiúscula no meio da frase. O texto da página vem de idiomas/en.json; aqui fica só o que não é troca de palavras.
+const cn=c=>c==='w'?'Brancas':'Pretas',cnl=c=>ingles?cn(c):cn(c).toLowerCase(),lingua=ingles?'en-GB':'pt-BR',comma=s=>ingles?String(s):String(s).replace('.',','),opp=c=>c==='w'?'b':'w'
 const coord=m=>m.from+m.to+(m.promotion||''), obj=m=>({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]})
 const blank=()=>base===start||base===casaStart
-const local=s=>s.replace(/^([KQRBN])/,(_,c)=>({K:'R',Q:'D',R:'T',B:'B',N:'C'})[c]).replace(/=([QRBN])/,(_,c)=>'='+local(c))
+const local=s=>ingles?s:s.replace(/^([KQRBN])/,(_,c)=>({K:'R',Q:'D',R:'T',B:'B',N:'C'})[c]).replace(/=([QRBN])/,(_,c)=>'='+local(c))
 let to
 // Aviso curto. Texto longo fica mais tempo, e um botão opcional desfaz ou completa o que acabou de acontecer.
 function say(s,label='',run=null){

@@ -33,7 +33,7 @@ function openLive(j){
  for(const [k,p] of [['WhiteElo',j.brancas],['BlackElo',j.pretas]])if(p.rating)root.headers[k]=String(p.rating)
  replace({live:true,base:j.casa?j.inicial?casaFen(j.inicial,true):casaStart:j.inicial||start,root,choices:[],at:0,mode:'play',power:false,human:j.cor,level,flip:j.cor==='b',gameName:j.carta?'Correspondência com '+rivalName(j):j.amigo?'Partida com um amigo':'Lichess',currentId:''})
  if(j.lances.length)return
- sound('start');say('Partida começou. Você joga de '+cn(j.cor).toLowerCase()+'.')
+ sound('start');say('Partida começou. Você joga de '+cnl(j.cor)+'.')
 }
 // Deixa a notação igual à do Lichess. O lance que acabou de sair daqui fica até a resposta chegar.
 function syncLive(j){
@@ -218,7 +218,7 @@ function rematchUI(){
  if(!r)return
  const his=r.de==='dele'
  $('rematchTitle').textContent=his?r.rival+' quer revanche':'Revanche pedida a '+r.rival
- $('rematchText').textContent=his?[r.casa&&'crazyhouse',r.ritmo,r.vale?'valendo rating':'amistosa',r.cor&&'você de '+cn(r.cor).toLowerCase()].filter(Boolean).join(' · '):[whoText(room.jogo)||'Esperando a resposta.',goneText(room.jogo)||'Você pode rever a partida enquanto isso.'].join(' ')
+ $('rematchText').textContent=his?[r.casa&&'crazyhouse',r.ritmo,r.vale?'valendo rating':'amistosa',r.cor&&'você de '+cnl(r.cor)].filter(Boolean).join(' · '):[whoText(room.jogo)||'Esperando a resposta.',goneText(room.jogo)||'Você pode rever a partida enquanto isso.'].join(' ')
  $('rematchYes').hidden=!his;$('rematchNo').textContent=his?'Recusar':'Desistir do pedido'
 }
 const answerRematch=async yes=>{
@@ -335,7 +335,7 @@ function drawLobby(){
  $('lobbyNews').innerHTML=(r.aviso&&!r.busca?'<p role="status">'+esc(r.aviso)+'</p>':'')+
   (r.busca?'<div class="waiting" role="status"><b>'+esc(r.busca)+'</b><progress aria-label="Esperando"></progress><button class="secondary" id="stopSearch">Desistir</button></div>':'')+
   r.andamento.map((p,i)=>'<p><b>Partida contra '+esc(p.rival)+' em andamento.</b> '+(p.serve?'':'Este tipo de partida só abre no site do Lichess.')+'</p>'+(p.serve?'<button class="primary" data-resume="'+i+'">Continuar a partida</button>':'')).join('')+
-  (r.desafios.length?'<h3>Desafios para você</h3><div class="bases">'+r.desafios.map((d,i)=>'<div><span><b>'+esc(d.rival)+'</b><small>'+esc([d.casa&&'crazyhouse',d.ritmo,d.vale?'valendo rating':'amistosa',d.cor&&'você de '+cn(d.cor).toLowerCase()].filter(Boolean).join(' · '))+'</small></span><button data-accept="'+i+'">Aceitar</button><button data-decline="'+i+'">Recusar</button></div>').join('')+'</div>':'')
+  (r.desafios.length?'<h3>Desafios para você</h3><div class="bases">'+r.desafios.map((d,i)=>'<div><span><b>'+esc(d.rival)+'</b><small>'+esc([d.casa&&'crazyhouse',d.ritmo,d.vale?'valendo rating':'amistosa',d.cor&&'você de '+cnl(d.cor)].filter(Boolean).join(' · '))+'</small></span><button data-accept="'+i+'">Aceitar</button><button data-decline="'+i+'">Recusar</button></div>').join('')+'</div>':'')
  const go=(what,extra)=>async()=>{$('lobbyErr').textContent='';try{await act(what,extra)}catch(e){fail(e,'lobbyErr')}}
  if($('stopSearch'))$('stopSearch').onclick=go('desistir')
  for(const b of $('lobbyNews').querySelectorAll('[data-resume]'))b.onclick=go('continuar',{id:r.andamento[+b.dataset.resume].id})

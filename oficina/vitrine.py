@@ -1,10 +1,11 @@
-"""Fotos da apresentação (docs/img). STOCKFISH=... python3 -B oficina/vitrine.py [grupos]  Usa perfil temporário: nada do usuário aparece."""
+"""Fotos da apresentação (docs/img). STOCKFISH=... python3 -B oficina/vitrine.py [grupos]  Com IDIOMA=en, a tela sai em inglês. Usa perfil temporário: nada do usuário aparece."""
 import os, sys, time, json
 from pathlib import Path
 R = Path(__file__).resolve().parents[1];grupos = sys.argv[1:] or ['analise', 'tres', 'jogos', 'cburnett', 'casa'];sys.argv = ['x'];sys.path.insert(0, str(R / 'tests'))
 from navegador import *
 L = "e4 d6 d4 Nf6 Nc3 g6 Be3 Bg7 Qd2 c6 f3 b5 Nge2 Nbd7 Bh6 Bxh6 Qxh6 Bb7 a3 e5 O-O-O Qe7 Kb1 a6 Nc1 O-O-O Nb3 exd4 Rxd4 c5 Rd1 Nb6 g3 Kb8 Na5 Ba8 Bh3 d5 Qf4+ Ka7 Rhe1 d4 Nd5 Nbxd5 exd5 Qd6 Rxd4 cxd4 Re7+ Kb6 Qxd4+ Kxa5 b4+ Ka4 Qc3 Qxd5 Ra7 Bb7 Rxb7 Qc4 Qxf6 Kxa3 Qxa6+ Kxb4 c3+ Kxc3 Qa1+ Kd2 Qb2+ Kd1 Bf1 Rd2 Rd7 Rxd7 Bxc4 bxc4 Qxh8 Rd3 Qa8 c3 Qa4+ Ke1 f4 f5 Kc1 Rd2 Qa7".split()
 PGN = '[Event "Hoogovens"]\n[Site "Wijk aan Zee"]\n[Date "1999.01.20"]\n[White "Kasparov, Garry"]\n[Black "Topalov, Veselin"]\n[WhiteElo "2812"]\n[BlackElo "2700"]\n[Result "1-0"]\n\n' + ' '.join(('%d. ' % (i // 2 + 1) if i % 2 == 0 else '') + m for i, m in enumerate(L)) + ' 1-0'
+if os.environ.get('IDIOMA') == 'en':(Path(DADOS.name) / 'idioma').write_text('en')
 app, url = serve();p = Page(url, (1600, 1000));p.until(READY);p.js("globalThis.softScene=true;1")
 conj = lambda n, v=0:p.js("cfg.pieceStyle=pieceSets.indexOf('%s');cfg.view=%d;draw();1" % (n, v))
 if 'analise' in grupos:

@@ -21,7 +21,7 @@ function drawRivals(){
   if(!two)continue
   const v=duelView(c),bar=$('bar'+c),col=bar.parentElement,name=duelName(c)
   col.style.flexDirection=flip?'column-reverse':'column';bar.style.height=barHeight(v)+'%';col.classList.toggle('blank',v==null)
-  col.title='Barra da '+(c==='w'?'esquerda':'direita')+': avaliação de '+name+', que joga de '+cn(c).toLowerCase()
+  col.title='Barra da '+(c==='w'?'esquerda':'direita')+': avaliação de '+name+', que joga de '+cnl(c)
   if(chip){chip.lastChild.textContent=v==null?'—':scoreText(v);chip.title='O que '+name+' acha da posição (barra da '+(c==='w'?'esquerda':'direita')+'). Positivo favorece as brancas.'}
  }
 }
@@ -37,7 +37,7 @@ function duelUI(){
  $('pace').disabled=!!ended||reviewing
  $('pace').innerHTML=icon('Clock3')+'Tempo · '+esc(timeLabel(duel?.spec||defaultDuel()))
  $('takeOver').hidden=!pausedDuel||!!ended
- $('takeOver').innerHTML=icon('Gamepad2')+'Assumir as '+cn(g.turn()).toLowerCase()
+ $('takeOver').innerHTML=icon('Gamepad2')+'Assumir as '+cnl(g.turn())
  $('pauseClock').hidden=!other
  $('pauseClock').innerHTML=icon(c?.paused?'Play':'Pause')+(c?.paused?'Retomar relógio':'Pausar relógio')
 }
