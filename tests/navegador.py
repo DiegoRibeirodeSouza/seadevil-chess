@@ -609,6 +609,12 @@ class FalsoLichess:
                 if u.path == '/masters':
                     return self.say(json.dumps(dict(white=5, draws=3, black=2, moves=[dict(uci='e1h1', white=5, draws=3, black=2)],
                         topGames=[dict(id='AbCdEf12', winner=None, white=dict(name='A', rating=2700), black=dict(name='B', rating=2701), year=1999)])).encode())
+                if u.path == '/lichess':
+                    return self.say(json.dumps(dict(white=6, draws=2, black=2, moves=[dict(uci='e2e4', white=6, draws=2, black=2)], topGames=[])).encode())
+                if u.path == '/api/cloud-eval':
+                    pv = me.nuvem.get(' '.join(q['fen'].split()[:3]))
+                    if me.cheio:return self.say(b'{"error":"Too many requests"}', 429)
+                    return self.say(json.dumps(dict(fen=q['fen'], knodes=9, depth=60, pvs=pv[:int(q['multiPv'])])).encode()) if pv else self.say(b'{"error":"No cloud evaluation available for that position"}', 404)
                 if u.path == '/masters/pgn/AbCdEf12':return self.say(game(1, lines[1], '1/2-1/2').encode())
                 name = u.path.rsplit('/', 1)[-1]
                 if name == 'counts.txt':return self.say(b'lichess_db_broadcast_2026-10.pgn.zst 35430\nlichess_db_broadcast_2026-11.pgn.zst 902\n')
@@ -633,7 +639,7 @@ class FalsoLichess:
             def do_DELETE(self):
                 me.asked.append(('DELETE ' + self.path, {}, dict(self.headers)))
                 self.say(b'', 204)
-        self.deny, self.casa, self.meses = False, [], {}
+        self.deny, self.casa, self.meses, self.nuvem, self.cheio = False, [], {}, {}, False
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), H)
         self.url = 'http://127.0.0.1:%d' % self.server.server_port
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -720,6 +726,21 @@ def partidas():
     p.until("typeof account==='object'&&account?.nome==='Aluno_X'&&!!$('syncMine')", 10)
     time.sleep(.3)
     p.shot('partidas-conta')
+    # Jogadores do Lichess: por faixa, e a da própria pessoa sai do rating da conta.
+    p.js("hidePage();setup(start,[]);cfg.explorer=true;$('exSource').value='lichess';$('exSource').onchange()")
+    p.until("$('exBody').querySelector('[data-play]')?.dataset.play==='e2e4'&&!$('exLevel').hidden")
+    faixas = lambda: [a[1].get('ratings') for a in fake.asked if a[0] == '/lichess']
+    check((faixas(), p.js("$('exLevel').options[0].textContent"), p.js("$('exLevel').value")), ([None], 'Meu nível: 1400 a 1599', ''), 'todos os níveis no começo')
+    p.js("$('exLevel').value='meu';$('exLevel').onchange()")
+    Page.wait(lambda: faixas() == [None, '1400'], 5, 'faixa pedida')
+    p.js("$('exLevel').value='2000,2200,2500';$('exLevel').onchange()")
+    Page.wait(lambda: faixas()[-1] == '2000,2200,2500', 5, 'outra faixa')
+    p.shot('v46-nivel')
+    check(p.js("$('exLevel').getBoundingClientRect().right<=$('explorer').getBoundingClientRect().right"), True, 'cabe na coluna')
+    p.js("$('exSource').value='todas';$('exSource').onchange();$('explore').click()")
+    check(p.js("$('exLevel').hidden"), True)
+    p.click('database')
+    p.until("!!$('syncMine')")
     saved = Path(DADOS.name, 'conta.json')
     check((oct(saved.stat().st_mode & 0o777), p.js("document.documentElement.innerHTML.includes('teste-sem-valor')")), ('0o600', False), 'autorização protegida')
     check(p.js("fetch('/lichess?code=x&state=errado',{redirect:'manual'}).then(r=>r.type)"), 'opaqueredirect')
@@ -754,6 +775,141 @@ def partidas():
     check((saved.exists(), any(a[0] == 'DELETE /api/token' for a in fake.asked)), (False, True), 'saída cancela a autorização')
     p.js("confirm=()=>true;$('pageBody').querySelector('[data-drop=\"0\"]').click()")
     p.until('baseList.length===2')
+    return p
+
+
+def prontas():
+    """Análises prontas do Lichess: só com a escolha da pessoa, sem a conta, e nunca durante uma partida."""
+    fake = FalsoLichess()
+    fake.nuvem = {'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq': [dict(moves='e7e5 g1f3', cp=22), dict(moves='c7c6 d2d4', cp=27), dict(moves='c7c5 g1f3', cp=32), dict(moves='e7e6', cp=40), dict(moves='g7g6', cp=50)],
+        'r1bqkbnr/1ppp1ppp/p1n5/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R b KQkq': [dict(moves='g8f6 e1h1 f8e7', cp=15)],
+        '6k1/5ppp/8/8/8/8/5PPP/R5K1 w -': [dict(moves='a1a8', mate=1)], '6k1/5ppp/8/8/8/8/5PPP/r5K1 w -': [dict(moves='g1h1', cp=5)]}
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    idas = lambda: [a for a in fake.asked if a[0] == '/api/cloud-eval']
+    p.js("cfg.n=3;cfg.ms=1500;setup(start,['e4'])")
+    time.sleep(1)
+    check(idas(), [], 'desligada, nada sai')
+    p.js("toggleCloud()")
+    p.until("$('depth').textContent.startsWith('Lichess · 60')")
+    check((p.js('rows.length'), p.js('rows[0].pv[0]'), p.js('rows[0].score'), p.js("$('lines').querySelector('.line b').textContent")), (3, 'e7e5', -22, '+0,22'), 'a nota é a das brancas')
+    check([k for k in idas()[0][2] if k.lower() == 'authorization'], [], 'vai sem a conta')
+    p.shot('v46-pronta')
+    # O motor daqui termina mais raso: a análise mais funda fica, e as reticências somem.
+    p.until("$('depth').textContent==='Lichess · 60'", 6)
+    n = len(idas())
+    p.js("nav(0);nav(1)")
+    p.until("$('depth').textContent.startsWith('Lichess')")
+    time.sleep(.5)
+    check(len([a for a in idas() if '4P3' in a[1]['fen']]), 1, 'a mesma posição não é pedida de novo')
+    # Uma posição que ele não tem, ou com menos linhas do que as pedidas, fica com o motor daqui.
+    p.js("setup(start,['e4','e5','Nf3','Nc6','Bb5','a6','Ba4'])")
+    p.until("rows.length===3&&$('depth').textContent.startsWith('Prof.')")
+    time.sleep(.6)
+    check(p.js("$('depth').textContent.startsWith('Prof.')"), True)
+    p.js("cfg.n=1;think()")
+    p.until("$('depth').textContent.startsWith('Lichess')")
+    check(p.js("rows[0].pv.join(' ')"), 'g8f6 e1g1 f8e7', 'roque comum')
+    p.js("setup('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1')")
+    p.until("rows[0]?.score>29990")
+    check(p.js("$('lines').querySelector('.line b').textContent"), 'M1')
+    # Excesso de consultas: descansa, sem aviso nem erro.
+    fake.cheio = True
+    n = len(idas())
+    p.js("setup(start,['d4'])");time.sleep(.6);p.js("setup(start,['c4'])");time.sleep(.6)
+    check(len(idas()), n + 1, 'uma recusa basta')
+    check(p.js("ask('nuvem',{fen:start,n:1}).then(d=>d.pausa)"), True)
+    fake.cheio = False
+    # Durante uma partida contra outra pessoa, o programa recusa.
+    import jogar, lichess
+    lichess.descanso, solta = 0, jogar.mesa.travado
+    jogar.mesa.travado = lambda: True
+    n = len(idas())
+    check(p.js("ask('nuvem',{fen:start,n:1}).catch(e=>e.message)")[:7], 'Durante', 'recusada')
+    check(len(idas()), n, 'nada sai durante a partida')
+    jogar.mesa.travado = solta
+    # Preferências.
+    p.click('settings')
+    p.until("!!$('cloudKind')")
+    time.sleep(.6)
+    check(p.js("$('cloudKind').value"), '1')
+    p.shot('v46-preferencias')
+    check(p.js("[...$('dialogBody').querySelectorAll('.seg')].filter(s=>s.scrollWidth>s.clientWidth+1).map(s=>s.textContent)"), [], 'nenhuma opção sai da caixa')
+    p.cdp('Emulation.setDeviceMetricsOverride', width=390, height=844, deviceScaleFactor=1, mobile=False)
+    time.sleep(.4)
+    p.shot('v46-preferencias-390')
+    check(p.js("[...$('dialogBody').querySelectorAll('.seg')].filter(s=>s.scrollWidth>s.clientWidth+1).map(s=>s.textContent)"), [], 'nem na tela estreita')
+    p.cdp('Emulation.setDeviceMetricsOverride', width=1360, height=813, deviceScaleFactor=1, mobile=False)
+    p.js("choose('cloudKind',0);$('apply').click()")
+    check((p.js('cfg.cloud'), p.js("menuTree().flatMap(x=>x[1]).find(x=>x?.t==='Análises prontas do Lichess').on")), (False, False))
+    return p
+
+
+def avisos_lichess():
+    """Suspensão, outra partida em curso, desafios que não dá para jogar aqui e o registro local, sem nomes nem conversa."""
+    fake = FalsaMesa()
+    Path(DADOS.name, 'conta.json').write_text(json.dumps(dict(token='teste-sem-valor', nome='Aluno_X', ratings=[], jogar=True)))
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    p.js("openLobby()")
+    p.until("!!$('findGame')&&room?.ligada")
+    check(p.js("[...document.querySelectorAll('[data-for=livePace]')].map(b=>b.textContent).join()"), '5 + 5,8 + 0,10 + 0,10 + 5,15 + 10,20 + 0,30 + 0,30 + 20')
+    p.js("choose('livePace',1)")
+    p.shot('v46-sala')
+    for motivo, texto in (('Banned from playing for 35 minutes. Reason: Too many aborts, unplayed games, or rage quits.', 'por mais 35 min.'), ('Banned from playing for 4300 minutes. Reason: x', 'por mais 3 dias.'),
+            ('You are already playing Fulano_Secreto', 'já tem uma partida em andamento no Lichess'), ('Missing scope: board:play', 'Autorize de novo')):
+        fake.barra = motivo
+        p.click('findGame')
+        p.until("$('lobbyErr').textContent.includes(%s)" % json.dumps(texto))
+    p.shot('v46-suspensa')
+    fake.barra = ''
+    # Correspondência e variantes aparecem, com o caminho para o site e o botão de recusar.
+    desafio = lambda i, **k: fake.tell(type='challenge', challenge=dict(dict(id=i, challenger=dict(id='fulano_secreto', name='Fulano_Secreto'), variant=dict(key='standard', name='Standard'), rated=False,
+        speed='correspondence', timeControl=dict(type='correspondence', daysPerTurn=3), color='random'), **k), compat=dict(board=True, bot=False))
+    desafio('carta001')
+    p.until("$('lobbyNews').textContent.includes('3 dias por lance')")
+    check((p.js("$('lobbyNews').querySelectorAll('[data-accept]').length"), p.js("$('lobbyNews').querySelector('a').href")), (0, 'https://lichess.org/carta001'))
+    p.shot('v46-desafio')
+    p.cdp('Emulation.setDeviceMetricsOverride', width=390, height=844, deviceScaleFactor=1, mobile=False)
+    time.sleep(.4)
+    p.shot('v46-desafio-390')
+    p.cdp('Emulation.setDeviceMetricsOverride', width=1360, height=813, deviceScaleFactor=1, mobile=False)
+    check(p.js("act('responder',{id:'carta001',aceitar:true}).catch(e=>e.message)"), 'Este tipo de partida só abre no site do Lichess.')
+    p.js("$('lobbyNews').querySelector('[data-decline]').click()")
+    p.until("!room.desafios.length")
+    p.js('closeModal()')
+    # Com a sala fechada, o desafio avisa uma vez.
+    desafio('atomica1', variant=dict(key='atomic', name='Atomic'), timeControl=dict(type='clock', show='5+3'))
+    p.until("$('toast').textContent.includes('Fulano_Secreto desafiou você')")
+    p.click('toastGo')
+    p.until("$('lobbyNews')?.textContent.includes('Atomic · 5+3')")
+    p.js('closeModal()')
+    # Uma partida com conversa e saída, para ver o que fica no registro.
+    p.js("openLobby()")
+    p.until("!!$('findGame')")
+    p.click('findGame')
+    Page.wait(lambda: fake.seeking, 5, 'procura')
+    check([a[1] for a in fake.asked if a[0] == 'POST /api/board/seek'][-1]['time'], '8')
+    fake.begin('segredo1', 'white')
+    p.until("live&&room.jogo?.pronta", 10)
+    p.play('e2e4')
+    Page.wait(lambda: fake.game['moves'], 5, 'lance')
+    fake.dizer('Rival', 'mensagem particular')
+    time.sleep(.4)
+    fake.sumir(90)
+    p.until("$('liveWait')&&!$('liveWait').hidden")
+    fake.end('resign', 'white')
+    p.until("live?.over", 10)
+    time.sleep(.5)
+    f = Path(DADOS.name, 'lichess-partidas.log')
+    t = f.read_text()
+    check(oct(f.stat().st_mode & 0o777), '0o600')
+    check([x for x in ('segredo1', 'Rival', 'rival', 'Aluno', 'aluno', 'Secreto', 'secreto', 'particular', 'teste-sem-valor', 'carta001') if x in t], [], 'nada pessoal no registro')
+    check([x for x in ('"pedido":"move/e2e4","resposta":"ok"', '"claimWinInSeconds":90', '"status":"resign"', 'anned from playing for 35', '"daysPerTurn":3', '"ultimo":"e2e4"', '"pedido":"procura"') if x not in t], [], 'o que serve para entender está lá')
+    p.js('health()')
+    p.until("$('dialogBody').textContent.includes('lichess-partidas.log')")
     return p
 
 
@@ -1265,6 +1421,9 @@ class FalsaMesa:
         self.streams = 0
         self.chat, self.mudo, self.desafio, self.vencido = [], False, None, False
         self.variante = 'standard'
+        # surdo: responde que sim e não faz nada. fora: o adversário já perdeu o prazo.
+        self.surdo = self.fora = False
+        self.barra = ''
         # Presença do adversário depois do fim, e as partidas que a conta já publicou.
         self.rival, self.publicadas = dict(online=True), []
         me = self
@@ -1326,6 +1485,7 @@ class FalsaMesa:
                 q = {k: v[0] for k, v in parse_qs(self.rfile.read(int(self.headers.get('Content-Length') or 0)).decode()).items()}
                 me.asked.append(('POST ' + self.path, q))
                 if self.path == '/api/token':return self.say(dict(access_token='teste-sem-valor'))
+                if self.path == '/api/board/seek' and me.barra:return self.say(dict(error=me.barra), 403)
                 if self.path == '/api/board/seek':
                     def run():
                         me.seeking += 1
@@ -1364,6 +1524,16 @@ class FalsaMesa:
                     elif what == 'resign':me.end('resign', 'white' if g['mine'] == 'black' else 'black')
                     elif what == 'abort':me.end('aborted')
                     elif what == 'draw/yes' and g.get('offer'):me.end('draw')
+                    elif what in ('draw/yes', 'takeback/yes') and not me.surdo:
+                        g['pedi'] = what.split('/')[0]
+                        me.change()
+                    elif what == 'takeback/no':
+                        g['pedi'] = ''
+                        me.change()
+                    elif what.startswith('claim'):
+                        # Como lá: só na vez do adversário e com o prazo vencido.
+                        if (len(g['moves']) % 2 == 0) == (g['mine'] == 'white') or not me.fora:return self.say(dict(error='This is not the time to claim victory'), 400)
+                        me.end('timeout', g['mine'] if what == 'claim-victory' else '')
                     elif what == 'draw/no':
                         g['offer'] = False
                         me.change()
@@ -1411,12 +1581,20 @@ class FalsaMesa:
     def state(self):
         g = self.game
         other = 'b' if g['mine'] == 'white' else 'w'
-        return dict(type='gameState', moves=' '.join(g['moves']), wtime=g['w'], btime=g['b'], winc=0, binc=0, status=g['status'], **(dict(winner=g['winner']) if g.get('winner') else {}), **({other + 'draw': True} if g.get('offer') else {}))
+        meu = g['mine'][0]
+        return dict(type='gameState', moves=' '.join(g['moves']), wtime=g['w'], btime=g['b'], winc=0, binc=0, status=g['status'], **{meu + k: True for k in ('draw', 'takeback') if g.get('pedi') == k}, **(dict(expiration=g['prazo']) if g.get('prazo') and len(g['moves']) < 2 else {}), **(dict(winner=g['winner']) if g.get('winner') else {}), **({other + 'draw': True} if g.get('offer') else {}))
 
     def move(self, m):
         g = self.game
         g['w' if len(g['moves']) % 2 == 0 else 'b'] -= 4000
         g['moves'].append(m)
+        g['pedi'] = ''
+        self.change()
+
+    def sumir(self, falta=None):
+        while 'extra' in self.game:time.sleep(.01)
+        self.fora = falta == 0
+        self.game['extra'] = dict(type='opponentGone', gone=False) if falta is None else dict(type='opponentGone', gone=True, claimWinInSeconds=falta)
         self.change()
 
     def end(self, status, winner=''):
@@ -2235,7 +2413,7 @@ def aovivo_casa():
     p.click('allowPlay')
     p.until("typeof account==='object'&&!!$('findGame')&&room?.ligada", 15)
     ritmos = "[...document.querySelectorAll('[data-for=livePace]')].map(b=>b.textContent)"
-    check(p.js(ritmos)[0], '10 + 0')
+    check(p.js("$('livePace').value"), '2', 'começa em 10 + 0')
     p.js("choose('liveKind',1)")
     check(p.js(ritmos)[0], '5 + 5')
     p.js("choose('livePace',0)")
@@ -2456,6 +2634,7 @@ def amigo():
     a.until("document.getElementById('newsText').textContent===''")
     p.play('a4a5')
     a.diz('Sua vez')
+    p.until("!$('liveDraw').hidden&&!live.sending")
     p.click('liveDraw')
     a.diz('propõe empate')
     a.shot('v34-amigo-empate')
@@ -2978,6 +3157,140 @@ def aovivo():
     p.until("live?.over&&!locked", 10)
     p.click('overReview')
     p.until("!live&&!reviewing&&!!report()", 30)
+    check(p.errors, [], 'erros')
+    return p
+
+
+def aovivo_saida():
+    """O adversário some: contagem, vitória, empate, volta calada. E o que mais o Lichess aceita: primeiro lance com prazo, voltar o lance, posição repetida e motivo da recusa."""
+    fake = FalsaMesa()
+    import jogar
+    calado, jogar.CALADO = jogar.CALADO, 3
+    app, url = serve()
+    app.publicar(url[7:-1])
+    p = Page(url, (1360, 900))
+    p.until(READY)
+    p.click('play')
+    p.click('toLichess')
+    p.until("!!$('allowPlay')")
+    p.click('allowPlay')
+    p.until("typeof account==='object'&&!!$('findGame')&&room?.ligada", 15)
+    vejo = lambda i: p.js("!$('%s').hidden" % i)
+    espera = "$('liveWait').textContent"
+    def eles(m):
+        n = p.js('path.length')
+        fake.move(m)
+        p.until('path.length===%d' % (n + 1))
+    def eu(m):
+        n = p.js('path.length')
+        p.play(m)
+        p.until('path.length===%d&&!live.sending' % (n + 1))
+    def comeca(ident):
+        p.js("$('modal').open||openLobby()")
+        p.until("!!$('findGame')")
+        fake.fora = False
+        fake.begin(ident, 'white')
+        p.until("!!document.querySelector('[data-resume]')", 10)
+        p.js("document.querySelector('[data-resume]').click()")
+        p.until("liveOn()&&live.id==='%s'&&human==='w'" % ident, 10)
+    # Sem o primeiro lance, o Lichess cancela. O prazo aparece.
+    comeca('sair0001')
+    fake.game['prazo'] = dict(idleMillis=5000, millisToMove=30000)
+    fake.change()
+    p.until(espera + ".startsWith('Faça o seu primeiro lance em 0:2')")
+    p.shot('v45-primeiro')
+    eu('e2e4')
+    p.until(espera + ".startsWith('Se o adversário não jogar em 0:2')")
+    eles('e7e5')
+    p.until("$('liveWait').hidden")
+    eu('g1f3')
+    # Sumiu: a tela conta, e meu lance não apaga o aviso.
+    fake.sumir(95)
+    p.until(espera + "==='Se não voltar, você poderá reivindicar a vitória em 1:35.'||" + espera + ".includes(' em 1:34')")
+    check((vejo('liveClaim'), vejo('liveHalf')), (False, False), 'antes do prazo não se reivindica')
+    p.shot('v45-contagem')
+    fake.sumir(None)
+    p.until("$('liveWait').hidden&&!$('liveText').textContent.includes('saiu')")
+    eles('b8c6')
+    fake.sumir(0)
+    p.until(espera + ".includes('Faça o seu lance')")
+    check((vejo('liveClaim'), vejo('liveHalf')), (False, False), 'na própria vez não se reivindica')
+    eu('f1c4')
+    check(p.js("$('liveText').textContent.includes('saiu')&&!$('liveClaim').hidden&&!$('liveHalf').hidden"), True, 'o próprio lance não apaga o aviso')
+    check(p.js("$('toast').textContent.includes('já pode reivindicar')"), True)
+    p.shot('v45-reivindicar')
+    # Calado por um tempo, o Lichess está dizendo que ele voltou.
+    p.until("$('liveClaim').hidden&&!$('liveText').textContent.includes('saiu')", 8)
+    fake.sumir(0)
+    p.until("!$('liveClaim').hidden")
+    p.click('liveClaim')
+    p.until("live?.over&&!locked", 10)
+    check(p.js("[ended,path[0].headers.Result]"), ['Brancas vencem por saída do adversário', '1-0'])
+    # Empate no lugar da vitória.
+    comeca('sair0002')
+    eu('e2e4');eles('e7e5');eu('g1f3')
+    fake.sumir(0)
+    p.until("!$('liveHalf').hidden")
+    p.click('liveHalf')
+    p.until("live?.over&&!locked", 10)
+    check(p.js("[ended,path[0].headers.Result]"), ['Empate por saída do adversário', '1/2-1/2'])
+    # Pedir para voltar, desistir do pedido, e o Lichess que diz sim e não faz.
+    comeca('sair0003')
+    eu('g1f3')
+    check(vejo('liveBack'), False)
+    eles('g8f6')
+    p.click('liveBack')
+    p.until("$('liveText').textContent==='Você pediu para voltar o lance.'&&$('liveBack').textContent==='Cancelar o pedido'&&!$('liveBack').disabled")
+    p.shot('v45-voltar')
+    p.click('liveBack')
+    p.until("$('liveBack').textContent==='Pedir para voltar'&&!$('liveBack').disabled")
+    fake.surdo = True
+    p.click('liveBack')
+    p.until("$('toast').textContent.includes('desligado a volta de lances')", 6)
+    fake.surdo = False
+    # Setas feitas à mão durante a partida saem de uma vez, e o aviso traz de volta.
+    p.js("setDrawing('e2','e4','R');setDrawing('d2','d4','G')")
+    check(p.js("!$('clearBtn').hidden"), True)
+    p.click('clearBtn')
+    check(p.js("[drawnNodes().length,$('clearBtn').hidden]"), [0, True])
+    p.js("$('toast').querySelector('button').click()")
+    check(p.js("drawnAt(path[at])"), 2)
+    p.click('clearBtn')
+    # Proposta de empate: outra, só depois de vinte lances.
+    p.click('liveDraw')
+    p.until("$('liveText').textContent==='Você propôs empate.'&&$('liveDraw').disabled")
+    eu('f3g1');eles('f6g8');eu('g1f3')
+    check(p.js("$('liveDraw').disabled&&$('liveDraw').title.includes('dez jogadas')"), True)
+    eles('g8f6');eu('f3g1');eles('f6g8')
+    # Posição repetida três vezes: o Lichess segue, e o Seadevil também.
+    p.until("$('liveDraw').textContent==='Reivindicar empate'&&!$('liveDraw').disabled")
+    check(p.js('ended'), '', 'a repetição não encerra a partida do Lichess')
+    p.shot('v45-repetida')
+    eu('e2e4')
+    p.until("$('liveDraw').textContent==='Propor empate'")
+    fake.end('resign', 'white')
+    p.until("live?.over&&!locked", 10)
+    # Desafio recusado com motivo, venha ele antes ou depois da outra conexão.
+    p.click('overReview')
+    p.js("dropLive()")
+    fake.game = None
+    for antes in (True, False):
+        fake.desafio = None
+        p.js("openLobby()")
+        p.until("!!$('findGame')")
+        p.js("choose('foe',1);$('friend').value='rival'")
+        p.click('findGame')
+        Page.wait(lambda: fake.desafio, 5, 'desafio enviado')
+        p.until("!!room.busca")
+        time.sleep(.4)
+        d = fake.desafio
+        aviso = lambda: fake.tell(type='challengeDeclined', challenge=dict(id=d['id'], declineReasonKey='toofast'))
+        if antes:aviso();time.sleep(.3)
+        d['resposta'] = 'declined'
+        if not antes:time.sleep(.5);aviso()
+        p.until("$('lobbyNews').textContent==='O desafio foi recusado. Prefere um ritmo mais lento.'", 6)
+        p.js('closeModal()')
+    jogar.CALADO = calado
     check(p.errors, [], 'erros')
     return p
 
@@ -4015,6 +4328,20 @@ def barra():
     p.js('closeModal()')
     p.js("newGame(3);closeModal();setup(start,['e4']);")
     p.until(READY)
+    # Setas desenhadas em várias posições: a lixeira pergunta se é só esta ou a partida toda, e desfazer traz tudo.
+    p.js("closeModal();setup(start,['e4','e5','Nf3','Nc6']);power=false;go(2);setDrawing('g1','f3','G');go(4);setDrawing('f1','c4','R');setDrawing('e4','e4','B')")
+    p.click('clearBtn')
+    p.until("document.querySelectorAll('#menu [role^=menuitem],#pop [role^=menuitem],[role=menu] [role^=menuitem]').length>=2")
+    p.shot('v45-setas')
+    p.js("[...document.querySelectorAll('[role^=menuitem]')].find(b=>b.textContent.includes('desta posição')).click()")
+    check(p.js("[drawnAt(path[4]),drawnAt(path[2]),$('clearBtn').hidden]"), [0, 1, False])
+    p.click('clearBtn')
+    check(p.js("[drawnNodes().length,$('clearBtn').hidden]"), [0, True], 'as de outra posição saem com um clique')
+    p.js("undo();undo()")
+    check(p.js("drawnNodes().length"), 2)
+    p.click('clearBtn')
+    p.js("[...document.querySelectorAll('[role^=menuitem]')].find(b=>b.textContent.includes('toda a partida')).click()")
+    check(p.js("drawnNodes().length"), 0)
     return p
 
 
@@ -5081,6 +5408,8 @@ def tres():
     check(p.js("[in3d(),$('men').children.length,$('grid').querySelectorAll('svg').length].join()"), 'false,0,7', 'plano aplicado')
     p.key('d')
     check(p.js('in3d()'), True, 'liga de novo')
+    # O navegador leva um instante para gravar a escolha.
+    time.sleep(.5)
     p.open(url);p.until(READY)
     check(p.js("[in3d(),$('board').classList.contains('tres')].join()"), 'true,true', 'a escolha fica guardada')
     # Troca de lance: não pode pesar. Mede só a tela, sem o motor.
@@ -5340,7 +5669,7 @@ def idiomas():
     return p
 
 
-SCENES = dict(idiomas=idiomas, fim_lichess=fim_lichess, amigo=amigo, amigo_queda=amigo_queda, amigo_silencio=amigo_silencio, correspondencia=correspondencia, giro=giro, tres=tres, seguranca=seguranca, variantes=variantes, corrida=corrida, procurar=procurar, leveza=leveza, estudos=estudos, memoria=memoria, comandos=comandos, espaco=espaco, grafico=grafico, roda=roda, aovivo_casa=aovivo_casa, revanche=revanche, antecipado=antecipado, antecipado_lichess=antecipado_lichess, casa_partidas=casa_partidas, bolso=bolso, tentativa=tentativa, gente=gente, editor=editor, arquivo=arquivo, torneio=torneio, barra=barra, atualizacao=atualizacao, analise=analise, rapidez=rapidez, relogio=relogio, maquina=maquina, aparencia=aparencia, treino=treino, relatorio=relatorio, fim=fim, partidas=partidas, motores=motores, erros=erros, finais=finais, ajustes=ajustes, maia=maia, aovivo=aovivo, professor=professor, percorrer=percorrer, tutor=tutor, professores=professores, teclas=teclas, som=som, duas_barras=duas_barras, paginas=paginas, guiada=guiada, repertorio=repertorio, taticas=taticas, encerrar=encerrar)
+SCENES = dict(prontas=prontas, avisos_lichess=avisos_lichess, idiomas=idiomas, fim_lichess=fim_lichess, amigo=amigo, amigo_queda=amigo_queda, amigo_silencio=amigo_silencio, correspondencia=correspondencia, giro=giro, tres=tres, seguranca=seguranca, variantes=variantes, corrida=corrida, procurar=procurar, leveza=leveza, estudos=estudos, memoria=memoria, comandos=comandos, espaco=espaco, grafico=grafico, roda=roda, aovivo_casa=aovivo_casa, revanche=revanche, antecipado=antecipado, antecipado_lichess=antecipado_lichess, casa_partidas=casa_partidas, bolso=bolso, tentativa=tentativa, gente=gente, editor=editor, arquivo=arquivo, torneio=torneio, barra=barra, atualizacao=atualizacao, analise=analise, rapidez=rapidez, relogio=relogio, maquina=maquina, aparencia=aparencia, treino=treino, relatorio=relatorio, fim=fim, partidas=partidas, motores=motores, erros=erros, finais=finais, ajustes=ajustes, maia=maia, aovivo=aovivo, aovivo_saida=aovivo_saida, professor=professor, percorrer=percorrer, tutor=tutor, professores=professores, teclas=teclas, som=som, duas_barras=duas_barras, paginas=paginas, guiada=guiada, repertorio=repertorio, taticas=taticas, encerrar=encerrar)
 
 
 def main():

@@ -23,6 +23,20 @@ let exWait,exShown=''
 // Uma posição de crazyhouse só existe nas bases da variante. O Lichess não tem partidas de mestres dela.
 const sameKind=b=>!!b.variante===isCasa(base)
 const exSource=()=>sources[cfg.source]&&!(isCasa(base)&&cfg.source==='masters')||baseList.some(b=>b.id===cfg.source&&sameKind(b))?cfg.source:'todas'
+// O que jogam as pessoas de cada faixa. O Lichess separa as partidas pelo rating de quem joga.
+const bands=[['','Todos os níveis'],['0,1000','Até 1199'],['1200,1400','1200 a 1599'],['1600,1800','1600 a 1999'],['2000,2200,2500','2000 ou mais']]
+const bandSteps=[0,1000,1200,1400,1600,1800,2000,2200,2500]
+function myBand(){
+ const r=account?.ratings||[],mine=['Rápida','Clássica','Blitz','Bullet'].map(n=>r.find(x=>x[0]===n)).find(Boolean)
+ return mine?String(bandSteps.findLast(s=>s<=mine[1])):''
+}
+const bandOf=()=>cfg.band==='meu'?myBand():bands.some(b=>b[0]===cfg.band)?cfg.band:''
+function drawBands(){
+ const mine=myBand(),i=bandSteps.indexOf(+mine),top=bandSteps[i+1]
+ $('exLevel').hidden=exSource()!=='lichess'||!account
+ $('exLevel').innerHTML=(mine?'<option value="meu">Meu nível: '+(i===0?'até 999':top?mine+' a '+(top-1):mine+' ou mais')+'</option>':'')+bands.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')
+ $('exLevel').value=cfg.band==='meu'&&mine?'meu':bandOf()
+}
 let exKind=false
 function explorerUI(){
  const free=!puzzle&&!drill&&!quiz&&!trial&&!duel&&mode==='analysis'&&!matchClock&&!locked,on=!!cfg.explorer&&free
@@ -31,14 +45,14 @@ function explorerUI(){
  if(exKind!==isCasa(base))drawSources()
  const fen=g.fen(),few=!isCasa(fen)&&fewPieces(fen)
  if(!few)askTable=false
- const source=few&&(askTable||sources[exSource()])?'finais':exSource(),key=source+'|'+fen.split(' ').slice(0,4).join(' ')
+ const source=few&&(askTable||sources[exSource()])?'finais':exSource(),key=source+(source==='lichess'?bandOf():'')+'|'+fen.split(' ').slice(0,4).join(' ')
  if(key===exShown)return
  clearTimeout(exWait);exShown=key;$('exAll').hidden=true
  if(explored.has(key))return drawExplorer(explored.get(key))
  // Quem passa depressa pelos lances não dispara uma consulta por lance.
  exWait=setTimeout(async()=>{
   let d
-  try{d=await(source==='finais'?ask('finais',{fen}):ask('posicao',{base:source,fen}))}catch(e){d={erro:e.message}}
+  try{d=await(source==='finais'?ask('finais',{fen}):ask('posicao',{base:source,fen,...(source==='lichess'&&bandOf()?{niveis:bandOf().split(',')}:{})}))}catch(e){d={erro:e.message}}
   if(!d.erro){if(explored.size>=300)explored.delete(explored.keys().next().value);explored.set(key,d)}
   if(exShown===key)drawExplorer(d)
  },sources[source]||source==='finais'?350:40)
@@ -49,6 +63,7 @@ function drawSources(){
  $('exSource').innerHTML=(fit.length?'<optgroup label="No computador"><option value="todas">Todas as minhas bases'+(exKind?' de crazyhouse':'')+'</option>'+fit.map(b=>'<option value="'+b.id+'">'+esc(b.nome)+'</option>').join('')+'</optgroup>':'<option value="todas">Minhas bases</option>')+
   '<optgroup label="Pela internet">'+Object.entries(sources).filter(([k])=>!exKind||k!=='masters').map(([k,v])=>'<option value="'+k+'">'+v+(k==='lichess'&&!account?' (precisa entrar na conta)':'')+'</option>').join('')+'</optgroup>'
  $('exSource').value=s
+ drawBands()
 }
 const resultText=r=>['1-0','½-½','0-1','*'][r]
 function gameRow(p,i){
@@ -68,8 +83,7 @@ function drawExplorer(d){
  const b=new Chess(g.fen()),all=d.lances.reduce((a,m)=>a+m.n,0),rows=[]
  for(const m of d.lances){
   // O Lichess escreve o roque como rei toma torre.
-  let u=m.uci
-  if(b.get(u.slice(0,2))?.type==='k')u={e1h1:'e1g1',e1a1:'e1c1',e8h8:'e8g8',e8a8:'e8c8'}[u]||u
+  const u=plainCastle(b,m.uci)
   const made=b.move(obj(u));if(!made)continue
   b.undo()
   const pc=x=>Math.round(x*100/m.n),part=(c,x)=>'<i class="'+c+'" style="flex:'+x+'">'+(pc(x)>14?pc(x)+'%':'')+'</i>'
@@ -88,7 +102,8 @@ $('explore').onclick=async()=>{
  if(cfg.explorer&&!baseList.length)await loadBases().catch(()=>{})
  drawSources();explorerUI()
 }
-$('exSource').onchange=()=>{cfg.source=$('exSource').value;put('cfg',cfg);exShown='';explorerUI()}
+$('exSource').onchange=()=>{cfg.source=$('exSource').value;put('cfg',cfg);drawBands();exShown='';explorerUI()}
+$('exLevel').onchange=()=>{cfg.band=$('exLevel').value;put('cfg',cfg);exShown='';explorerUI()}
 $('exAll').onclick=()=>searchBase(baseList.find(b=>b.id===exSource())||baseList.find(sameKind),true)
 // Abre a partida na posição que estava no tabuleiro, se ela passar por ali.
 let gameRequest=0

@@ -261,7 +261,12 @@ def dados(req,endereco):
         return {}
     if acao=='posicao':
         validate(req['fen'],True)
-        return lichess.explorar(fonte,req['fen']) if internet else bases.posicao(fonte,req['fen'])
+        return lichess.explorar(fonte,req['fen'],req.get('niveis') or ()) if internet else bases.posicao(fonte,req['fen'])
+    if acao=='nuvem':
+        validate(req['fen'])
+        # A mesma trava do motor: nem a posição de uma partida combinada sem ajuda sai daqui.
+        if correio.protegida(req['fen']):return {'linhas':[]}
+        return lichess.nuvem(req['fen'],max(1,min(5,int(req.get('n') or 1))))
     if acao=='procurar':
         if req.get('fen'):validate(req['fen'],True)
         abertura=str(req.get('abertura') or '')[:200]

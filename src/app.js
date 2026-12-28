@@ -123,7 +123,7 @@ function go(idx){
   say(trial?'A tentativa continua sem relógio.':'Histórico aberto em análise livre.')
  }
  const hand=handAhead&&idx===at+1?selected:'',held=drag
- seek(idx);at=idx;ended=matchClock?.flag||live?.over||result(g)||(trial&&path[idx].timeResult?'Tempo esgotado':idx===path.length-1?closing(path[idx]):'');selected='';legal=[];rows=[];drag=null
+ seek(idx);at=idx;ended=matchClock?.flag||(live?live.over:result(g))||(trial&&path[idx].timeResult?'Tempo esgotado':idx===path.length-1?closing(path[idx]):'');selected='';legal=[];rows=[];drag=null
  keepHand(hand,held);followPre();followPromotion()
  if(ended&&g.in_checkmate())path[at].ev=g.turn()==='w'?-30000:30000
  else if(ended&&!matchClock?.flag)path[at].ev=0

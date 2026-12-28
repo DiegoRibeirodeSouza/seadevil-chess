@@ -83,6 +83,7 @@ const editItems=()=>[
  {t:canRedo()?'Refazer: '+redone.at(-1).name:'Refazer',k:'Ctrl Y',off:!canRedo(),run:redo},null,
  ...nodeItems(path[at]),
  {t:'Apagar todas as variantes',off:!editable()||!hasBranches(),bad:true,run:trimBranches},
+ {t:'Apagar todas as setas desenhadas',off:!drawnNodes(true).length,run:()=>wipeDrawings(drawnNodes())},
  {t:'Apagar todas as anotações',off:!editable()||!hasNotes(),bad:true,run:trimNotes}]
 const hasBranches=()=>{for(let p=path[0];p;p=p.kids[0])if(p.kids.length>1)return true;return false}
 // Botão direito num lance da notação.

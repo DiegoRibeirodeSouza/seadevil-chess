@@ -33,6 +33,7 @@ const menuTree=()=>[
   {t:'Rever com perguntas',run:onDesk(()=>guide(mySide())),off:locked||reviewing||!!duel||path.length<9||!!puzzle||!!drill||!!quiz||!!trial||!!ending||mode==='play'||!native},
   {t:'Treinar esta posição…',run:press('trainHere'),off:cannot('trainHere')},null,
   {t:'Análise ligada',on:power,run:press('power'),off:cannot('power')},
+  ...(dados?[{t:'Análises prontas do Lichess',on:!!cfg.cloud,run:()=>toggleCloud(),off:locked}]:[]),
   {t:'Seguir só a melhor linha',k:'S',on:!!cfg.sequence,run:press('sequence')},
   {t:'Mostrar setas',k:'A',on:!!cfg.arrows,run:()=>{cfg.arrows=!cfg.arrows;put('cfg',cfg);arrowsUI();arrows()}},
   {t:'Setas enquanto os motores jogam',on:cfg.duelArrows!==false,run:()=>{cfg.duelArrows=cfg.duelArrows===false;put('cfg',cfg);arrowsUI();arrows()}},
@@ -125,7 +126,7 @@ async function copyText(text,box){
 async function health(){
  let d
  try{d=await ask('saude')}catch(e){return say(e.message)}
- modal('Diagnóstico do programa','<p>Se algo falhar, copie este texto e cole na conversa com quem cuida do Seadevil. Ele não traz partidas, conta nem senhas, e nada é enviado sozinho.</p><textarea readonly id="healthText" class="log">'+esc(d.texto)+'</textarea><div class="pairButtons"><button class="primary" id="healthCopy" data-i="Copy">Copiar</button><button class="secondary" id="healthDir" data-i="FolderOpen">Abrir a pasta dos dados</button></div>')
+ modal('Diagnóstico do programa','<p>Se algo falhar, copie este texto e cole na conversa com quem cuida do Seadevil. Ele não traz partidas, conta nem senhas, e nada é enviado sozinho.</p><p>Foi numa partida do Lichess? Mande também o arquivo <b>lichess-partidas.log</b>, da pasta dos dados. Ele guarda lances, relógios e avisos do Lichess, sem nomes nem conversa.</p><textarea readonly id="healthText" class="log">'+esc(d.texto)+'</textarea><div class="pairButtons"><button class="primary" id="healthCopy" data-i="Copy">Copiar</button><button class="secondary" id="healthDir" data-i="FolderOpen">Abrir a pasta dos dados</button></div>')
  $('healthCopy').onclick=async()=>{if(await copyText(d.texto,$('healthText'))&&$('healthCopy'))$('healthCopy').textContent='Copiado'}
  $('healthDir').onclick=()=>ask('pasta').catch(e=>say(e.message))
 }

@@ -20,7 +20,18 @@ function onRoom(state){
  if(state.revanche?.de==='dele'&&rematchHeard!==state.revanche.id){rematchHeard=state.revanche.id;sound('talk')}
  liveUI();inviteUI();mailUI();overUI();drawClocks()
  if($('modal').open&&$('lobby'))drawLobby()
+ newChallenge(state.desafios)
 }
+// Um desafio que chega com a sala fechada avisa uma vez. Durante uma partida, espera por ela.
+const challenged=new Set()
+function newChallenge(list=[]){
+ if(liveOn())return
+ const fresh=list.filter(d=>!d.revanche&&!challenged.has(d.id))
+ for(const d of fresh)challenged.add(d.id)
+ if(!fresh.length||$('modal').open&&$('lobby'))return
+ sound('talk');say(fresh.at(-1).rival+' desafiou você no Lichess.','Ver o desafio',openLobby)
+}
+const termsOf=d=>[d.variante||d.casa&&'crazyhouse',d.ritmo,d.vale?'valendo rating':'amistosa',d.cor&&'você de '+cnl(d.cor)].filter(Boolean).join(' · ')
 function openLive(j){
  if(deck)endDeck()
  if(ending)quitEnding()
@@ -162,21 +173,40 @@ function liveUI(){
  liveUI.timer=setInterval(()=>{drawLiveClocks();claimUI()},100)
  const moved=j.lances.length>1,theirs=j.empate==='dele'||j.volta==='dele'
  $('liveTitle').textContent=j.amigo?(j.carta?j.ritmo+' · '+(j.ajuda?'com motor liberado':'sem motor'):'Com um amigo · '+j.ritmo):'Lichess · '+(j.casa?'Crazyhouse · ':'')+j.ritmo+' · '+(j.vale?'valendo rating':'amistosa')
- $('liveText').textContent=!j.conectado?'Sem conexão com '+(j.amigo?'o servidor de convites':'o Lichess')+'. Tentando de novo…':j.empate==='dele'?'Seu adversário propõe empate.':j.volta==='dele'?'Seu adversário pede para voltar o lance.':j.empate==='seu'?'Você propôs empate.':j.sumiu?'Seu adversário saiu da partida.':computer()?j.carta?'Vez de '+rivalName(j)+'. Pode guardar a partida: o Seadevil avisa quando for a sua.':'Vez do adversário.':j.carta?'Sua vez.':moved?'Sua vez.':'Sua vez. O relógio começa depois do primeiro lance de cada um.'
+ $('liveText').textContent=!j.conectado?'Sem conexão com '+(j.amigo?'o servidor de convites':'o Lichess')+'. Tentando de novo…':j.empate==='dele'?'Seu adversário propõe empate.':j.volta==='dele'?'Seu adversário pede para voltar o lance.':j.sumiu?'Seu adversário saiu da partida.':j.empate==='seu'?'Você propôs empate.':j.volta==='seu'?'Você pediu para voltar o lance.':computer()?j.carta?'Vez de '+rivalName(j)+'. Pode guardar a partida: o Seadevil avisa quando for a sua.':'Vez do adversário.':j.carta?'Sua vez.':moved?'Sua vez.':'Sua vez. O relógio começa depois do primeiro lance de cada um.'
  $('liveYes').hidden=$('liveNo').hidden=!theirs
  $('liveYes').textContent=j.empate==='dele'?'Aceitar empate':'Deixar voltar'
- $('liveDraw').hidden=!moved||theirs;$('liveDraw').disabled=j.empate==='seu'
+ // Posição repetida três vezes: o Lichess só encerra se alguém pedir. Entre amigos, o servidor encerra sozinho.
+ const thrice=!j.amigo&&moved&&at===path.length-1&&g.in_threefold_repetition(),soon=!j.amigo&&j.propos!=null&&j.lances.length-j.propos<=20
+ $('liveDraw').hidden=!moved||theirs||j.contra_maquina&&!thrice;$('liveDraw').disabled=!thrice&&(j.empate==='seu'||soon)
+ $('liveDraw').textContent=thrice?'Reivindicar empate':'Propor empate'
+ $('liveDraw').title=thrice?'A posição se repetiu três vezes':soon&&j.empate!=='seu'?'O Lichess só aceita outra proposta dez jogadas depois da anterior':''
+ $('liveBack').hidden=!moved||theirs||j.amigo
+ $('liveBack').textContent=j.volta==='seu'?'Cancelar o pedido':j.contra_maquina?'Voltar o lance':'Pedir para voltar'
  $('liveAbort').hidden=moved;$('liveResign').hidden=!moved
  $('liveStudy').hidden=!j.carta||!j.ajuda||path.length<2;$('liveNote').hidden=$('liveLater').hidden=!j.carta
  claimUI()
 }
-function claimUI(){const j=room?.jogo;$('liveClaim').hidden=!(j?.sumiu&&j.sumiu*1000<=Date.now()&&(!j.amigo||computer()))}
+// Só dá para reivindicar na vez do adversário e depois do prazo. Até lá, a tela conta o tempo que falta.
+function claimUI(){
+ const j=room?.jogo,first=base.split(' ')[1],his=!!j?.pronta&&(j.lances.length%2?opp(first):first)!==j.cor,left=t=>Math.ceil(t-Date.now()/1000),time=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
+ const wait=j?.sumiu?left(j.sumiu):0,can=!!j?.sumiu&&wait<=0&&his,begin=j?.comeco?left(j.comeco):0
+ $('liveClaim').hidden=!can;$('liveHalf').hidden=!can||j.amigo;$('liveBar').classList.toggle('alone',can)
+ const text=!j?.conectado?'':j.sumiu?wait>0?'Se não voltar, você poderá reivindicar a vitória em '+time(wait)+'.':his?'O prazo para voltar acabou. Você também pode continuar esperando.':'O prazo para voltar acabou. Faça o seu lance: só dá para reivindicar na vez do adversário.':
+  begin>0?his?'Se o adversário não jogar em '+time(begin)+', o Lichess cancela a partida.':'Faça o seu primeiro lance em '+time(begin)+', ou o Lichess cancela a partida.':''
+ if($('liveWait').textContent!==text)$('liveWait').textContent=text
+ $('liveWait').hidden=!text
+ if(can&&live&&!live.told){live.told=true;say('Seu adversário não voltou. Você já pode reivindicar a vitória.')}
+ if(live&&!j?.sumiu)live.told=false
+}
 const tell=(what)=>act(what).catch(e=>say(e.message))
 $('liveYes').onclick=()=>tell(room.jogo.empate==='dele'?'empate':'devolver')
 $('liveNo').onclick=()=>tell(room.jogo.empate==='dele'?'recusar':'manter')
 $('liveDraw').onclick=()=>tell('empate')
 $('liveAbort').onclick=()=>tell('cancelar')
 $('liveClaim').onclick=()=>tell('reivindicar')
+$('liveHalf').onclick=()=>tell('repartir')
+$('liveBack').onclick=async()=>{const b=$('liveBack');b.disabled=true;await tell(room.jogo.volta==='seu'?'manter':'devolver');b.disabled=false}
 // Abandonar pede um segundo clique.
 $('liveResign').onclick=()=>{
  const b=$('liveResign')
@@ -218,7 +248,7 @@ function rematchUI(){
  if(!r)return
  const his=r.de==='dele'
  $('rematchTitle').textContent=his?r.rival+' quer revanche':'Revanche pedida a '+r.rival
- $('rematchText').textContent=his?[r.casa&&'crazyhouse',r.ritmo,r.vale?'valendo rating':'amistosa',r.cor&&'você de '+cnl(r.cor)].filter(Boolean).join(' · '):[whoText(room.jogo)||'Esperando a resposta.',goneText(room.jogo)||'Você pode rever a partida enquanto isso.'].join(' ')
+ $('rematchText').textContent=his?termsOf(r):[whoText(room.jogo)||'Esperando a resposta.',goneText(room.jogo)||'Você pode rever a partida enquanto isso.'].join(' ')
  $('rematchYes').hidden=!his;$('rematchNo').textContent=his?'Recusar':'Desistir do pedido'
 }
 const answerRematch=async yes=>{
@@ -285,10 +315,8 @@ document.addEventListener('click',e=>{
  e.preventDefault();e.stopPropagation();say('Termine a partida ou abandone antes de sair dela.')
 },true)
 // Sala de espera.
-const paces={pessoa:[[10,0],[10,5],[15,10],[30,0],[30,20]],amigo:[[3,2],[5,0],[5,3],[10,0],[15,10],[30,0]]}
+const paces={pessoa:[[5,5],[8,0],[10,0],[10,5],[15,10],[20,0],[30,0],[30,20]],amigo:[[3,2],[5,0],[5,3],[10,0],[10,5],[15,10],[30,0],[30,20]]}
 paces.maquina=paces.amigo
-// Na procura aberta de crazyhouse entra a rápida mais curta que o Lichess aceita.
-const pacesFor=(kind,crazy)=>crazy&&kind==='pessoa'?[[5,5],...paces.pessoa]:paces[kind]
 const foes=['pessoa','amigo','maquina']
 async function openLobby(){
  let d
@@ -310,15 +338,15 @@ async function openLobby(){
   '<button class="primary" id="findGame"></button></div>'+
   '<small>Até a partida acabar, o Seadevil desliga os motores, as bases, as tabelas de finais e o professor. O Lichess proíbe qualquer ajuda durante o jogo.</small></div>')
  const drawPace=()=>{
-  const kind=foes[+$('foe').value],crazy=!!+$('liveKind').value,list=pacesFor(kind,crazy),i=Math.max(0,list.findIndex(p=>p.join()===(c.pace||'10,0')))
-  $('paceBox').innerHTML=options('livePace','Ritmo',list.map(p=>p.join(' + ')),i)+(crazy&&kind==='pessoa'?'<small>Há menos gente jogando crazyhouse, e a procura pode demorar. Desafiar alguém pelo nome é mais rápido e aceita ritmos curtos.</small>':'')
+  const kind=foes[+$('foe').value],crazy=!!+$('liveKind').value,list=paces[kind],i=Math.max(0,list.findIndex(p=>p.join()===(c.pace||'10,0')))
+  $('paceBox').innerHTML=options('livePace','Ritmo',list.map(p=>p.join(' + ')),i)+(crazy&&kind==='pessoa'?'<small>Há menos gente jogando crazyhouse, e a procura pode demorar. Desafiar alguém pelo nome é mais rápido e aceita ritmos curtos.</small>':kind==='pessoa'?'<small>10 + 0, 10 + 5, 15 + 10 e 30 + 0 costumam achar adversário mais depressa.</small>':'')
   $('friendBox').hidden=kind!=='amigo';$('aiLevel').parentElement.hidden=kind!=='maquina'
   $('liveSide').parentElement.hidden=kind==='pessoa';$('rated').parentElement.hidden=kind==='maquina'
   $('findGame').textContent={pessoa:'Procurar adversário',amigo:'Desafiar',maquina:'Começar'}[kind]
  }
  $('foe').onchange=$('liveKind').onchange=drawPace;drawPace()
  $('findGame').onclick=async()=>{
-  const kind=foes[+$('foe').value],crazy=!!+$('liveKind').value,[minutos,incremento]=pacesFor(kind,crazy)[+$('livePace').value]
+  const kind=foes[+$('foe').value],crazy=!!+$('liveKind').value,[minutos,incremento]=paces[kind][+$('livePace').value]
   $('lobbyErr').textContent='';$('findGame').disabled=true
   Object.assign(c,{kind:+crazy,foe:+$('foe').value,friend:$('friend').value.trim(),pace:minutos+','+incremento,rated:+$('rated').value,ai:+$('aiLevel').value})
   cfg.lichess=c;put('cfg',cfg)
@@ -335,7 +363,7 @@ function drawLobby(){
  $('lobbyNews').innerHTML=(r.aviso&&!r.busca?'<p role="status">'+esc(r.aviso)+'</p>':'')+
   (r.busca?'<div class="waiting" role="status"><b>'+esc(r.busca)+'</b><progress aria-label="Esperando"></progress><button class="secondary" id="stopSearch">Desistir</button></div>':'')+
   r.andamento.map((p,i)=>'<p><b>Partida contra '+esc(p.rival)+' em andamento.</b> '+(p.serve?'':'Este tipo de partida só abre no site do Lichess.')+'</p>'+(p.serve?'<button class="primary" data-resume="'+i+'">Continuar a partida</button>':'')).join('')+
-  (r.desafios.length?'<h3>Desafios para você</h3><div class="bases">'+r.desafios.map((d,i)=>'<div><span><b>'+esc(d.rival)+'</b><small>'+esc([d.casa&&'crazyhouse',d.ritmo,d.vale?'valendo rating':'amistosa',d.cor&&'você de '+cnl(d.cor)].filter(Boolean).join(' · '))+'</small></span><button data-accept="'+i+'">Aceitar</button><button data-decline="'+i+'">Recusar</button></div>').join('')+'</div>':'')
+  (r.desafios.length?'<h3>Desafios para você</h3><div class="bases">'+r.desafios.map((d,i)=>'<div><span><b>'+esc(d.rival)+'</b><small>'+esc(termsOf(d))+(d.serve?'':'<br>Este tipo de partida só abre no site do Lichess.')+'</small></span>'+(d.serve?'<button data-accept="'+i+'">Aceitar</button>':'<a href="https://lichess.org/'+esc(d.id)+'" target="_blank" rel="noopener noreferrer">Abrir no site</a>')+'<button data-decline="'+i+'">Recusar</button></div>').join('')+'</div>':'')
  const go=(what,extra)=>async()=>{$('lobbyErr').textContent='';try{await act(what,extra)}catch(e){fail(e,'lobbyErr')}}
  if($('stopSearch'))$('stopSearch').onclick=go('desistir')
  for(const b of $('lobbyNews').querySelectorAll('[data-resume]'))b.onclick=go('continuar',{id:r.andamento[+b.dataset.resume].id})

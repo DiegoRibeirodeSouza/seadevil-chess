@@ -13,7 +13,7 @@ In English, moves are written with K, Q, R, B and N, openings use the names of t
 ## Install and update
 
 ```sh
-sudo apt install ./seadevil-chess_0.44_all.deb
+sudo apt install ./seadevil-chess_0.46.1_all.deb
 ```
 
 - The same command installs and updates. You may install a new version while the program is open: it offers **Update now** and the game goes on.
@@ -45,7 +45,7 @@ Click or drag on the graph to walk through the game. **X** shows the threat. **H
 ## Playing
 
 - **Against the computer**: four levels, or Maia, which plays like a person. You can take back a move, ask for a hint, offer a draw or resign. Finished games go to your own database.
-- **Play on Lichess**: log in on their website; the program never sees your password. Lichess only lets programs like this one look for opponents at 10 minutes or slower. **While you play a person, engines, databases, tables and the teacher are off in every tab.**
+- **Play on Lichess**: log in on their website; the program never sees your password. Lichess only lets programs like this one look for opponents at 5 + 5, 8 + 0 or slower. **While you play a person, engines, databases, tables and the teacher are off in every tab.**
 - **Invite a friend**: creates a link; your friend plays in the browser with no account. It needs an invite server to work over the internet. You can host your own: see [CONVITES.md](CONVITES.md), in Portuguese. **By correspondence**, each side has 1 to 14 days per move.
 - **Crazyhouse**: against the computer, a friend on the same device, or Lichess, with analysis by Fairy-Stockfish or CrazyAra. The program offers the engine the first time.
 - **Premove**: make your move while the opponent thinks. A right-click or **Esc** cancels it.
@@ -60,7 +60,8 @@ Click or drag on the graph to walk through the game. **X** shows the threat. **H
 
 ## Databases, engines and tables
 
-- **Games** downloads Lichess broadcasts by month and all the public games of any Lichess or Chess.com player, and imports PGN files of any size. **B** shows what has been played in the position on the board.
+- **Games** downloads Lichess broadcasts by month and all the public games of any Lichess or Chess.com player, and imports PGN files of any size. **B** shows what has been played in the position on the board. With **Players · Lichess**, a second list picks the rating range, including your own level.
+- **Analysis → Lichess cloud analysis** shows the evaluation Lichess already has for known positions, mostly openings, while your engine keeps working. It is off at first, because the position on the board is sent to Lichess, without your account.
 - Click the engine's name to download others. Each file is checked against its published fingerprint. The same window has the Syzygy tables up to five pieces (984 MB), and accepts any UCI engine you already have.
 - **Engine vs engine** plays matches; **Play → Engine tournament** runs round robins in the background.
 

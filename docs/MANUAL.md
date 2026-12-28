@@ -1,4 +1,4 @@
-# Seadevil Chess 0.44
+# Seadevil Chess 0.46.1
 
 **Autor:** Diego Ribeiro de Souza
 
@@ -9,7 +9,7 @@ Estúdio de xadrez em português, com versão em inglês ([guide in English](MAN
 Baixe o pacote `.deb` mais novo em [Releases](https://github.com/DiegoRibeirodeSouza/seadevil-chess/releases). O mesmo comando instala e atualiza:
 
 ```sh
-sudo apt install ./seadevil-chess_0.44_all.deb
+sudo apt install ./seadevil-chess_0.46.1_all.deb
 ```
 
 - Abra pelo ícone **Seadevil Chess**, no menu de aplicativos. Com o Chrome como navegador padrão, ele abre em janela própria. Em outro navegador, abre numa aba.
@@ -164,6 +164,8 @@ Precisa do Seadevil aberto pelo iniciador (`python3 gambito.py`). Aberto direto 
 - **Partidas**, na coluna à esquerda, baixa os torneios transmitidos pelo Lichess, mês a mês, baixa as partidas de qualquer jogador do Lichess e aceita um PGN de qualquer tamanho do seu computador. Procure por jogador, torneio, abertura ou ano. Nas suas partidas há filtros de cor, resultado, ritmo, erro grave e derrota no tempo. O tabuleiro ao lado mostra a posição final da partida sob o ponteiro.
 - **O cilindro ao lado do nome da abertura**, ou a tecla **B**, mostra o que já foi jogado na posição do tabuleiro, com vitórias, empates e derrotas. Clique num lance para jogá-lo ou numa partida para abri-la no mesmo ponto. As bases são consultadas até o lance 20.
 - **Mestres · Lichess** consulta mais de um milhão de partidas de mestres pela internet, sem conta. **Jogadores · Lichess** exige conta. Enquanto uma delas estiver escolhida, a posição do tabuleiro é enviada ao Lichess.
+- Em **Jogadores · Lichess**, a segunda lista escolhe o nível: todos, uma faixa ou **Meu nível**, tirado do rating da sua conta. Assim você vê o que gente da sua força joga ali.
+- **Análises prontas do Lichess**, em **Análise** ou em **Preferências**: o Lichess guarda milhões de posições já analisadas, principalmente de aberturas. Quando ele tem a posição, com o número de variantes que você pediu, a avaliação aparece quase na hora, marcada **Lichess** e com a profundidade. O seu motor continua e assume se for mais fundo. Vem desligado, porque a posição do tabuleiro é enviada ao Lichess, sem a sua conta. Não vale no crazyhouse nem durante partidas contra outra pessoa.
 - **Entrar com Lichess** abre o site deles. O Seadevil não vê a senha. Para baixar partidas, não pede permissão extra. Para jogar, pede uma: a de jogar partidas. Depois, um botão busca suas partidas novas. **Sair** cancela a autorização.
 
 As bases e a autorização ficam em `~/.local/share/gambito`, fora da cópia de segurança dos estudos. A cópia completa leva as bases, mas nunca a autorização. O arquivo `conta.json` não deve ser compartilhado. Bases em formato .duckdb, do En Croissant, não são lidas.
@@ -199,11 +201,17 @@ Na mesma janela, troque **Agora** por **Por correspondência**: cada lado tem de
 
 Precisa do iniciador e de uma conta no Lichess. Clique em **Jogar** e em **Jogar no Lichess**. Na primeira vez, autorize no site deles, mesmo que já tenha entrado para baixar partidas.
 
-- **Alguém do meu nível** procura um adversário. O Lichess só aceita ritmos de 10 minutos ou mais em programas como este. **Um amigo** manda um desafio pelo nome da conta. **Computador** joga contra a máquina do próprio Lichess.
+- **Alguém do meu nível** procura um adversário. O Lichess não aceita ritmos mais curtos que 5 + 5 ou 8 + 0 na procura feita por programas como este. **Um amigo** manda um desafio pelo nome da conta. **Computador** joga contra a máquina do próprio Lichess.
 - A partida é amistosa, a não ser que você escolha **Valendo rating**.
-- Os desafios que você receber aparecem na mesma janela enquanto o Seadevil estiver ligado ao Lichess.
+- Os desafios que você receber aparecem na mesma janela enquanto o Seadevil estiver ligado ao Lichess. Se ela estiver fechada, um aviso leva até lá. Desafios por correspondência ou de variantes que o Seadevil não joga também aparecem, com **Abrir no site** e **Recusar**.
+- **Conta suspensa:** o Lichess impede de jogar por um tempo quem cancela, não começa ou abandona partidas. O Seadevil diz quanto falta.
 - **Durante a partida o Seadevil desliga os motores, o relatório, as bases, as tabelas de finais, os treinos e o professor, em todas as abas.** O nome da abertura também some. O Lichess proíbe qualquer ajuda e pode fechar a conta de quem usa. A trava vale no programa, não só na tela, e continua se você recarregar a página ou reabrir o Seadevil. Ela não alcança outros programas abertos no computador.
+- **O adversário saiu?** A tela avisa e conta o tempo que falta para você poder reivindicar. Vencido o prazo, na vez dele aparecem **Reivindicar vitória** e **Ficar com o empate**. Quem decide o prazo é o Lichess: 2 minutos nas partidas rápidas e 5 nas clássicas, menos se ele fechou a janela de propósito ou está perdendo por muito. Se for a sua vez, faça o lance primeiro.
+- **Primeiro lance**: contra alguém da procura aberta, o Lichess cancela a partida se um dos dois demorar cerca de meio minuto para começar. A tela mostra a contagem.
+- **Pedir para voltar** pede ao adversário que deixe refazer o lance. Contra o computador, volta na hora.
+- **Empate**: o Lichess só aceita outra proposta dez jogadas depois da anterior. Se a posição se repetir três vezes, o botão vira **Reivindicar empate**. Sem isso, a partida continua.
 - Se a internet cair, o Seadevil tenta reconectar sozinho. O relógio do Lichess continua andando.
+- **Algo estranho numa partida?** O arquivo `lichess-partidas.log`, na pasta dos dados (**Ajuda → Diagnóstico do programa → Abrir a pasta dos dados**), guarda lances, relógios, avisos do Lichess e respostas aos seus pedidos. Não guarda nomes, conversa nem o endereço da partida, e não sai do computador sozinho.
 - No fim, a análise volta. Basta voltar um lance, mexer numa peça ou ligar o motor: setas, avaliação e variantes já funcionam. **Analisar desde o início** examina a partida toda.
 - **A partida entra sozinha em Partidas**, na base da sua conta, alguns segundos depois de terminar. O Lichess leva um instante para publicá-la; se demorar mais de um minuto, o Seadevil avisa, e **Buscar partidas novas** resolve.
 
@@ -221,7 +229,7 @@ Precisa do iniciador e de uma conta no Lichess. Clique em **Jogar** e em **Jogar
 
 Na mesma janela, escolha **Crazyhouse**. Valem a procura, o desafio a um amigo, o computador do Lichess, a revanche e os desafios recebidos. As peças do bolso também aceitam lance antecipado.
 
-- Na procura aberta, 5 + 5 é o ritmo mais curto que o Lichess aceita de programas de fora. Há pouca gente nesses ritmos, então pode demorar.
+- Na procura aberta valem os mesmos ritmos do xadrez comum. Há pouca gente nesses ritmos, então pode demorar.
 - Desafiando alguém pelo nome, valem também 3 + 2, 5 + 0 e 5 + 3.
 
 Partidas por correspondência e as outras variantes só abrem no site.
@@ -437,7 +445,7 @@ Para apagar um estudo, use a lixeira no cartão dele. **Selecionar** apaga vári
 
 - Clique na peça e no destino ou arraste. Mova as peças das duas cores no modo Análise. Na partida contra o computador as sugestões começam desligadas. Em partidas sem relógio, use o interruptor do motor para habilitar a assistência.
 - Escolha de 1 a 5 variantes. A cor da avaliação corresponde à da seta, com a melhor linha em verde. Pode haver menos setas distintas se houver poucos lances legais ou promoções para o mesmo destino. Clique em uma linha para fazer o primeiro lance. O ícone de ramificação ao lado abre um segundo tabuleiro. Você pode avançar, voltar e guardar a linha inteira. **S** alterna entre alternativas e a sequência numerada da melhor linha. A quantidade de setas nessa sequência depende da extensão calculada e do número de variantes selecionado.
-- A oculta ou exibe as setas. F vira o tabuleiro. Arraste com o botão direito para marcar uma ideia ou clique com ele para circular uma casa. As marcações ficam vinculadas a essa posição. Use Shift para verde, Ctrl para azul e Alt para amarelo. A cor padrão é vermelha. Repita o gesto para apagar ou use a lixeira. O ícone de folha, à esquerda dos botões de avançar, permite guardar um comentário e classificar o lance.
+- A oculta ou exibe as setas. F vira o tabuleiro. Arraste com o botão direito para marcar uma ideia ou clique com ele para circular uma casa. As marcações ficam vinculadas a essa posição. Use Shift para verde, Ctrl para azul e Alt para amarelo. A cor padrão é vermelha. Repita o gesto para apagar um desenho. A **lixeira**, à esquerda dos botões de avançar, apaga todos de uma vez, também durante uma partida; se houver desenhos em outras posições, ela pergunta se é só esta ou a partida toda. O ícone de folha, à esquerda dos botões de avançar, permite guardar um comentário e classificar o lance.
 - Use ←, →, Home e End para percorrer a partida. Volte e faça outro lance para criar uma ramificação. Para voltar à sequência original, clique em um lance dela na notação. O marcador ao lado do nome da abertura salva as variantes em Estudos.
 - As letras brasileiras R, D, T, B e C representam rei, dama, torre, bispo e cavalo. A importação e a exportação PGN usam a notação internacional K, Q, R, B e N. O botão de importar abre um PGN por vez ou uma FEN completa. A importação e a exportação preservam variantes, comentários, símbolos NAG e marcações gráficas cal e csl nas quatro cores suportadas. A exportação inclui toda a árvore, mantendo a linha principal original. Cada partida pode ter até 300 mil caracteres, 4.000 lances no total, 800 por sequência e 40 níveis de variação. Relógios e avaliações de sites (%clk e %eval) são lidos e mantidos na exportação. As avaliações feitas aqui não são gravadas no PGN.
 - **Analisar partida** avalia a linha selecionada, encerra o modo contra o computador e mostra um gráfico navegável. Valores positivos favorecem as brancas. M indica mate. As marcas ?!, ? e ?? são estimativas pela chance de vitória. A revisão rápida pode divergir de uma análise mais longa. Use o Stockfish para conferir.

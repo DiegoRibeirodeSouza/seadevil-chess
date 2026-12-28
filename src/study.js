@@ -12,11 +12,26 @@ function studyBar(){
  const n=path[at],busy=!!drill||!!puzzle||mode==='play'||!!duel||!!matchClock||!!trial||!!ending||!!quiz||locked
  $('noteBtn').disabled=busy
  $('trainHere').disabled=busy||!!ended||reviewing
- $('clearBtn').hidden=busy||!Object.keys(n.drawings||{}).length
+ $('clearBtn').hidden=!drawnAt(n)&&!drawnNodes(true).length
+}
+const drawnAt=n=>Object.keys(n.drawings||{}).length
+// As posições com setas ou círculos feitos à mão, em toda a árvore. Num treino, só a que está na tela: as outras são da lição.
+function drawnNodes(one){
+ if(drill||puzzle||trial||ending||quiz||deck)return drawnAt(path[at])?[path[at]]:[]
+ const list=[],stack=[path[0]]
+ while(stack.length){const n=stack.pop();if(drawnAt(n)){list.push(n);if(one)break}stack.push(...n.kids)}
+ return list
+}
+function wipeDrawings(list){
+ const old=list.map(n=>[n,n.drawings]),after=()=>{remember();arrows();studyBar()},again=()=>{for(const [n] of old)delete n.drawings;after()},back=()=>{for(const [n,was] of old)n.drawings=was;after()}
+ if(!old.length)return
+ // Durante uma partida não há lista de desfazer: o próprio aviso traz de volta.
+ if(editable())edit('apagar desenhos',again,back,'Desenhos apagados.');else{again();say('Desenhos apagados.','Desfazer',back)}
 }
 $('clearBtn').onclick=()=>{
- const n=path[at],was=n.drawings,after=()=>{remember();arrows();studyBar()}
- edit('apagar desenhos',()=>{delete n.drawings;after()},()=>{n.drawings=was;after()},'Desenhos apagados.')
+ const n=path[at],all=drawnNodes(),here=drawnAt(n),r=$('clearBtn').getBoundingClientRect()
+ if(!here||all.length<2)return wipeDrawings(all)
+ popMenu([{t:'Apagar os desenhos desta posição',run:()=>wipeDrawings([n])},{t:'Apagar os desenhos de toda a partida',run:()=>wipeDrawings(all)}],r.left,r.top-8)
 }
 $('noteBtn').onclick=()=>{
  const n=path[at],mark=n.nags?.find(x=>x>0&&x<=6)||0

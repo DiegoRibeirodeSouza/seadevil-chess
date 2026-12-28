@@ -77,7 +77,36 @@ function restEngines(){
  clearTimeout(restTimer)
  if(native&&dados)restTimer=setTimeout(()=>{if(!engineWanted()&&!locked)ask('descansar').catch(()=>{})},2500)
 }
+// Análises prontas do Lichess: a posição do tabuleiro vai para lá e volta avaliada, se ele a tiver. O motor daqui continua.
+const cloud=new Map()
+let cloudWait=null,cloudRest=0
+const cloudOn=()=>!!cfg.cloud&&!!dados&&!isCasa(base)
+function askCloud(place,key,use){
+ const fen=g.fen(),n=Math.min(cfg.n,g.raw.moves().length),name=n+'|'+fen.split(' ').slice(0,4).join(' ')
+ const take=d=>{if(d.lines.length>=n&&path[at]===place&&key===searchKey()&&power&&!locked&&!threat&&!view)use(d)}
+ if(cloud.has(name))return void setTimeout(()=>take(cloud.get(name)),0)
+ if(performance.now()<cloudRest)return
+ // Quem passa depressa pelos lances não dispara uma consulta por lance.
+ cloudWait=setTimeout(async()=>{
+  let d
+  try{d=await ask('nuvem',{fen,n})}catch{return}
+  if(d.pausa){cloudRest=performance.now()+30000;return}
+  const b=new Chess(fen)
+  // O Lichess escreve o roque como rei toma torre.
+  const castle=pv=>{const c=new Chess(b.fen()),out=[];for(const u of pv){const m=c.move(obj(plainCastle(c,u)));if(!m)break;out.push(m.from+m.to+(m.promotion||''))}return out}
+  const got={lines:d.linhas.map(l=>({...l,pv:castle(l.pv)})).filter(l=>l.pv.length),depth:d.prof,cloud:true}
+  if(cloud.size>=300)cloud.delete(cloud.keys().next().value)
+  cloud.set(name,got);take(got)
+ },220)
+}
+const plainCastle=(b,u)=>b.get(u.slice(0,2))?.type==='k'&&{e1h1:'e1g1',e1a1:'e1c1',e8h8:'e8g8',e8a8:'e8c8'}[u]||u
+function toggleCloud(on=!cfg.cloud){
+ cfg.cloud=on;put('cfg',cfg);cloudRest=0;seen=new WeakMap()
+ say(on?'Análises prontas ligadas. A posição do tabuleiro é enviada ao Lichess.':'Análises prontas desligadas. Só os seus motores analisam.')
+ think()
+}
 function think(){
+ clearTimeout(cloudWait)
  restEngines()
  running?.();running=null;rows=[]
  const place=path[at],key=searchKey()
@@ -95,8 +124,11 @@ function think(){
   return
  }
  const began=performance.now()
+ let finished=false
  let bot=computer(),fen=g.fen(),n=bot?[5,3,1,1][level]:cfg.n
- running=request(fen,bot?(matchClock?level<3?Math.min(clockBudget(),[260,480,900][level]):clockBudget():ending?700:[260,480,900,2200][level]):cfg.ms,n,data=>{
+ running=request(fen,bot?(matchClock?level<3?Math.min(clockBudget(),[260,480,900][level]):clockBudget():ending?700:[260,480,900,2200][level]):cfg.ms,n,show,bot?level:-1)
+ if(!bot&&cloudOn())askCloud(place,key,data=>show({...data,done:finished}))
+ function show(data){
   if(!data.lines?.length){
    if(data.done&&bot){clearClocks();mode='analysis';remember();render();say('Motor indisponível. Partida aberta para análise.')}
    return
@@ -113,19 +145,21 @@ function think(){
    }
    return
   }
+  if(data.cloud){if(shown?.key===key&&data.depth<=shown.depth)return}
+  else finished=!!data.done
   // Uma busca nova começa rasa. Ela só substitui o que está na tela quando o alcança.
   if(shown&&key===searchKey()&&data.depth<shown.depth){
    if(!data.done)return
    data={...shown,done:true}
   }
-  seen.set(place,shown={key:searchKey(),lines:data.lines,depth:data.depth})
+  seen.set(place,shown={key:searchKey(),lines:data.lines,depth:data.depth,cloud:!!data.cloud})
   rows=data.lines
   // Busca rasa muda de ideia a cada instante. A avaliação só troca quando a nova alcança a que já estava.
   const enough=evDepth.get(place)??(place.ev==null?12:18)
   if(rows[0].score!=null&&(data.done||data.depth>=enough)){place.ev=rows[0].score*(g.turn()==='w'?1:-1);place.by=undefined;evDepth.set(place,Math.min(data.depth||0,40))}
   if(data.done){remember();historyUI()}
   lines(data.depth,data.done);arrows();meter();graph()
- },bot?level:-1)
+ }
 }
 function scoreText(v){
  if(v==null)return '—'
@@ -164,7 +198,9 @@ function lines(d,done){
  $('engineName').textContent=puzzle?'Treino tático':native?duel?duelName(g.turn()):computer()?foeName():analystName():isCasa(base)?'Crazyhouse':'Motor local'
  const judge='Avaliação de '+(puzzle?'Seadevil':$('engineName').textContent)
  if($('eval').title!==judge){$('eval').title=judge;$('score').title=judge+'. Valores positivos favorecem as brancas.'}
- $('depth').textContent=d?d>99?'Mate forçado':'Prof. '+d+(done?'':'…'):''
+ const far=!!d&&!!shown.length&&cloudOn()&&!!seen.get(path[at])?.cloud&&seen.get(path[at]).lines===shown
+ $('depth').textContent=d?d>99?'Mate forçado':(far?'Lichess · ':'Prof. ')+d+(done?'':'…'):''
+ $('depth').title=far?'Análise pronta do Lichess, com esta profundidade. O seu motor continua, e assume se for mais fundo.':''
  $('lines').style.setProperty('--n',duel?1:power?cfg.n:1)
  $('threat').disabled=locked||!power||!!ended||!!duel||!!drill||!!quiz||!!puzzle||reviewing||computer()
  $('threat').setAttribute('aria-pressed',!!threat)

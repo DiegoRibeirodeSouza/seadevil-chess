@@ -5,15 +5,19 @@ O servidor de convites (clube.py) fala a mesma língua. Numa partida com um amig
 Enquanto houver partida, travado() é verdadeiro e o Seadevil não analisa nada, em nenhuma aba.
 """
 import http.client, json, os, re, socket, sys, threading, time, urllib.error, urllib.parse
-import convite as convites, correio, lichess, ponte
+import caixa, convite as convites, correio, lichess, ponte
 from bases import pasta, pedir
 from convite import Pausa
 
-RITMOS = {'pessoa': ((10, 0), (10, 5), (15, 10), (30, 0), (30, 20)), 'amigo': ((3, 2), (5, 0), (5, 3), (10, 0), (15, 10), (30, 0))}
+# Na procura aberta, o Lichess só aceita de rápidas para cima: minutos vezes 60, mais 40 vezes o acréscimo, a partir de 480 segundos.
+RITMOS = {'pessoa': ((5, 5), (8, 0), (10, 0), (10, 5), (15, 10), (20, 0), (30, 0), (30, 20)), 'amigo': ((3, 2), (5, 0), (5, 3), (10, 0), (10, 5), (15, 10), (30, 0), (30, 20))}
 RITMOS['maquina'] = RITMOS['amigo']
-# Na procura aberta, o Lichess só aceita de rápidas para cima. 5+5 é a mais curta delas, e no crazyhouse quase ninguém joga mais devagar.
-RITMOS['pessoa casa'] = ((5, 5), *RITMOS['pessoa'])
 VARIANTES = ('standard', 'crazyhouse')
+# O Lichess repete a cada 5 segundos que o adversário está fora. Calado por este tempo, ele voltou: a volta de quem usa um programa não é avisada.
+CALADO = 16
+# A chave do motivo com que alguém recusa um desafio.
+MOTIVOS = dict(later='Agora não dá. Tente mais tarde.', toofast='Prefere um ritmo mais lento.', tooslow='Prefere um ritmo mais rápido.', timecontrol='Não quer este ritmo.', rated='Prefere valendo rating.',
+    casual='Prefere amistosa.', standard='Prefere xadrez comum.', variant='Não quer esta variante.')
 FINAIS = dict(mate='Mate', resign='abandono', stalemate='Empate por afogamento', timeout='saída do adversário', draw='Empate', outoftime='tempo',
     cheat='uso de ajuda proibida', noStart='falta do primeiro lance', aborted='Partida cancelada', insufficientMaterialClaim='Empate por material insuficiente')
 # Sem notícia do Lichess, a trava solta quando a partida com certeza já acabou: este tempo e, no mínimo, a soma dos dois
@@ -25,7 +29,8 @@ DESPEDIDA = 600
 # E a presença do adversário, por este. O pedido de revanche só faz sentido se ele ainda estiver por lá.
 PRESENCA = 1800
 # O que não sai para a tela: chaves e controle interno.
-RESERVADO = ('recebido', 'contato', 'convite', 'fluxo')
+RESERVADO = ('recebido', 'contato', 'convite', 'fluxo', 'visto')
+def tempo(t):return passo(t['daysPerTurn']) if t.get('daysPerTurn') else t.get('show') or 'Sem relógio'
 def passo(dias):return '1 dia por lance' if dias == 1 else '%d dias por lance' % dias
 trava = threading.RLock()
 
@@ -55,21 +60,39 @@ class Conexao:
 def chamar(caminho, dados=None, prazo=15, convite=None):
     """Pedido ao Lichess ou, com convite, ao servidor de convites. As recusas viram um texto para a tela."""
     if convite:return convites.chamar(convite, caminho, dados, prazo)
-    try:return pedir(lichess.SITE + caminho, lichess.cabecalho(), None if dados is None else urllib.parse.urlencode(dados).encode(), None if dados is None else 'POST', prazo)
-    except urllib.error.HTTPError as e:
-        if e.code in (401, 403):raise ValueError('O Lichess não reconheceu a autorização para jogar. Autorize de novo.')
-        if e.code == 429:raise Pausa('O Lichess pediu uma pausa. Tente de novo em um minuto.')
-        if e.code not in (400, 404):raise
+    que = caixa.pedido(caminho) if dados is not None else ''
+    try:
+        r = pedir(lichess.SITE + caminho, lichess.cabecalho(), None if dados is None else urllib.parse.urlencode(dados).encode(), None if dados is None else 'POST', prazo)
+        if que:caixa.anotar(pedido=que, resposta='ok')
+        return r
+    except OSError as e:
+        if not isinstance(e, urllib.error.HTTPError):
+            if que:caixa.anotar(pedido=que, resposta='sem rede')
+            raise
         try:motivo = json.loads(e.read())['error']
         except (ValueError, KeyError, TypeError, OSError):motivo = ''
         if not isinstance(motivo, str):motivo = json.dumps(motivo, ensure_ascii=False)
+        if que or e.code in (401, 403, 429):caixa.anotar(pedido=que or 'consulta', resposta=e.code, motivo=caixa.resposta(motivo))
+        # O 403 também é a resposta a quem está suspenso ou já joga outra partida. Autorizar de novo não resolveria.
+        if e.code == 401 or e.code == 403 and (not motivo or 'scope' in motivo.lower()):raise ValueError('O Lichess não reconheceu a autorização para jogar. Autorize de novo.')
+        if e.code == 429:raise Pausa('O Lichess pediu uma pausa. Tente de novo em um minuto.')
+        if e.code not in (400, 403, 404):raise
         raise ValueError(traduzir(motivo) or ('Não encontrado no Lichess.' if e.code == 404 else 'O Lichess não aceitou o pedido.'))
 
 
+def suspenso(minutos):
+    if minutos < 120:return 'O Lichess suspendeu a sua conta de jogar por mais %d min. Isso acontece com quem cancela, não começa ou abandona partidas. A suspensão acaba sozinha.' % minutos
+    if minutos < 2880:return 'O Lichess suspendeu a sua conta de jogar por mais %d h. Isso acontece com quem cancela, não começa ou abandona partidas. A suspensão acaba sozinha.' % round(minutos / 60)
+    return 'O Lichess suspendeu a sua conta de jogar por mais %d dias. Isso acontece com quem cancela, não começa ou abandona partidas. A suspensão acaba sozinha.' % round(minutos / 1440)
+
+
 def traduzir(m):
+    preso = re.search(r'anned from playing for (\d+) minutes', m)
+    if preso:return suspenso(int(preso[1]))
     for trecho, texto in (('No such user', 'Não existe jogador com esse nome no Lichess.'), ('does not accept challenges', 'Este jogador não aceita desafios seus.'),
             ('Not your game', 'Esta partida não é sua.'), ('Not your turn', 'Ainda não é a sua vez.'), ('already playing', 'Você já tem uma partida em andamento no Lichess.'), ('Invalid time control', 'O Lichess não aceita este ritmo fora do site.'),
-            ('This game cannot be played with the Board API', 'O Lichess não deixa jogar esta partida fora do site.')):
+            ('not the time to claim', 'Só dá para reivindicar na vez do adversário, depois do prazo.'), ('cannot claim', 'O Lichess não aceitou. Seu adversário pode ter voltado.'),
+            ('no longer be aborted', 'A partida já começou. Agora só dá para abandonar.'), ('This game cannot be played with the Board API', 'O Lichess não deixa jogar esta partida fora do site.')):
         if trecho.lower() in m.lower():return texto
     return 'O Lichess respondeu: ' + m[:200] if m else ''
 
@@ -79,7 +102,7 @@ class Mesa:
         # amigo: a última partida por convite, enquanto a conexão dela está de pé. Por ali vem a revanche.
         self.eventos = self.busca = self.fluxo = self.jogo = self.amigo = None
         self.ligada = self.vigiando = False
-        self.desafios, self.andamento, self.aviso = {}, {}, ''
+        self.desafios, self.andamento, self.aviso, self.recusado = {}, {}, '', ''
         # As últimas partidas terminadas: um aviso atrasado delas não trava a análise.
         self.acabadas = []
 
@@ -146,6 +169,7 @@ class Mesa:
 
     def evento(self, e):
         tipo, eu = e.get('type'), lichess.conta().get('nome', '').lower()
+        caixa.anotar(conta=caixa.limpar(e))
         with trava:
             if tipo == 'gameStart':
                 p = e['game']
@@ -166,18 +190,23 @@ class Mesa:
                 if self.jogo and self.jogo['id'] == p['gameId'] and p.get('ratingDiff') is not None:self.jogo['variacao'] = p['ratingDiff']
             elif tipo == 'challenge':
                 d = e['challenge']
-                if d.get('challenger') and d['challenger']['id'] != eu and e.get('compat', d.get('compat', {})).get('board') and d['variant']['key'] in VARIANTES and d['timeControl'].get('type') == 'clock':
-                    if d.get('rematchOf'):
+                if d.get('challenger') and d['challenger']['id'] != eu:
+                    # O que não dá para jogar aqui também aparece, para ser recusado ou aceito no site.
+                    serve = bool(e.get('compat', d.get('compat', {})).get('board') and d['variant']['key'] in VARIANTES and d['timeControl'].get('type') == 'clock')
+                    if d.get('rematchOf') and serve:
                         # Só o pedido mais novo de cada um vale. Se os dois pediram, a partida começa.
                         for v in [v for v in self.desafios.values() if v['revanche']]:del self.desafios[v['id']]
-                    self.desafios[d['id']] = dict(id=d['id'], revanche=bool(d.get('rematchOf')), casa=d['variant']['key'] == 'crazyhouse', rival=nome(d['challenger']), ritmo=d['timeControl'].get('show', ''), vale=d.get('rated', False), cor=d.get('finalColor') and ('w' if d['finalColor'] == 'black' else 'b') if d.get('color') != 'random' else '')
-                    if d.get('rematchOf') and self.busca and self.busca.get('partida') == d['rematchOf']:threading.Thread(target=self.combinar, args=(d['id'],), daemon=True).start()
+                    self.desafios[d['id']] = dict(id=d['id'], serve=serve, revanche=bool(d.get('rematchOf')) and serve, casa=d['variant']['key'] == 'crazyhouse', variante='' if d['variant']['key'] in VARIANTES else d['variant'].get('name') or d['variant']['key'], rival=nome(d['challenger']), ritmo=tempo(d['timeControl']), vale=d.get('rated', False), cor=d.get('finalColor') and ('w' if d['finalColor'] == 'black' else 'b') if d.get('color') != 'random' else '')
+                    if serve and d.get('rematchOf') and self.busca and self.busca.get('partida') == d['rematchOf']:threading.Thread(target=self.combinar, args=(d['id'],), daemon=True).start()
             elif tipo in ('challengeCanceled', 'challengeDeclined'):
                 d = e['challenge']
                 self.desafios.pop(d['id'], None)
+                motivo = MOTIVOS.get(str(d.get('declineReasonKey')).lower(), '')
                 if self.busca and self.busca.get('id') == d['id']:
-                    self.aviso = self.recusa() if tipo == 'challengeDeclined' else 'O desafio foi cancelado.'
+                    self.aviso = (self.recusa() + ' ' + motivo).strip() if tipo == 'challengeDeclined' else 'O desafio foi cancelado.'
                     self.busca = None
+                # A recusa pode chegar antes pela conexão do desafio, que não traz o motivo.
+                elif motivo and self.recusado == d['id'] and not self.busca:self.aviso, self.recusado = self.aviso + ' ' + motivo, ''
         self.mostrar()
 
     def recusa(self):
@@ -209,6 +238,9 @@ class Mesa:
             if ausente > 40 and self.ligada and not self.jogando():self.desligar()
             if ausente > 60 and self.amigo and not self.amigo['carta'] and not self.jogando():self.soltar()
             j = self.jogo
+            if self.jogando() and not j['convite'] and j.get('sumiu') and time.monotonic() - j['visto'] > CALADO:
+                j['sumiu'] = None
+                self.mostrar()
             if self.jogando() and time.monotonic() - j['contato'] > limite(j):self.terminar(j, 'Sem contato com o ' + ('servidor de convites' if j['convite'] else 'Lichess'))
 
     def desligar(self):
@@ -218,7 +250,7 @@ class Mesa:
 
     # --- Procurar adversário ---
     def procurar(self, tipo, minutos, incremento, vale, cor='random', nome_='', nivel=1, casa=False):
-        if tipo not in ('pessoa', 'amigo', 'maquina') or (minutos, incremento) not in RITMOS['pessoa casa' if casa and tipo == 'pessoa' else tipo] or cor not in ('random', 'white', 'black'):raise ValueError('Pedido inválido.')
+        if tipo not in ('pessoa', 'amigo', 'maquina') or (minutos, incremento) not in RITMOS[tipo] or cor not in ('random', 'white', 'black'):raise ValueError('Pedido inválido.')
         if tipo == 'amigo' and not re.fullmatch(r'[\w-]{2,30}', nome_):raise ValueError('Escreva o nome de usuário do seu amigo no Lichess.')
         self.ligar()
         with trava:
@@ -261,7 +293,7 @@ class Mesa:
         while self.busca is b and time.monotonic() < limite:time.sleep(.1)
         with trava:
             if self.busca is not b:return
-            aviso, self.busca = self.recusa(), None
+            aviso, self.busca, self.recusado = self.recusa(), None, b['id'] if fim == 'declined' else ''
         self.mostrar(aviso if fim == 'declined' else 'Ninguém aceitou desta vez. Tente de novo ou mude o ritmo.')
 
     def cancelar(self):
@@ -362,6 +394,7 @@ class Mesa:
             if aceitar:self.cancelar()
             return self.pedir(j, 'rematch/yes' if aceitar else 'rematch/no')
         if ident not in self.desafios:raise ValueError('Este desafio não vale mais.')
+        if aceitar and not self.desafios[ident]['serve']:raise ValueError('Este tipo de partida só abre no site do Lichess.')
         if aceitar and self.travado():raise ValueError('Você já tem uma partida em andamento.')
         if aceitar:
             self.cancelar()
@@ -476,7 +509,7 @@ class Mesa:
             self.soltar()
             self.aviso, self.desafios = '', {k: v for k, v in self.desafios.items() if not v['revanche']}
             agora = time.monotonic()
-            j = self.jogo = dict(id=ident, pronta=False, fim='', lances=[], conversa=[], contra_maquina=False, recebido=agora, contato=agora, conectado=False, convite=convite, amigo=bool(convite), carta=carta, ajuda=bool(carta and correio.todas().get(ident, {}).get('ajuda')), dias=0, pedido='', presenca='')
+            j = self.jogo = dict(id=ident, pronta=False, fim='', lances=[], conversa=[], contra_maquina=False, recebido=agora, contato=agora, conectado=False, convite=convite, amigo=bool(convite), carta=carta, ajuda=bool(carta and correio.todas().get(ident, {}).get('ajuda')), dias=0, pedido='', presenca='', sumiu=None, visto=agora, comeco=None, propos=None, empate='', volta='')
             if convite:self.amigo = j
             # A de correspondência volta pela lista, e não sozinha.
             if not carta:
@@ -506,12 +539,14 @@ class Mesa:
             if not segue():return
             if j['conectado']:
                 j['conectado'] = False
+                if not j['convite']:caixa.anotar(partida='conexão caiu')
                 self.mostrar()
             time.sleep(espera)
             espera = min(10, espera * 2)
 
     def lance_novo(self, j, e):
         fim = None
+        if not j['convite']:caixa.anotar(partida=caixa.limpar(e))
         if e['type'] == 'next':
             with trava:
                 j['pedido'] = ''
@@ -537,9 +572,16 @@ class Mesa:
             j['conectado'] = True
             if e['type'] == 'gameState':
                 outro = 'b' if j['cor'] == 'w' else 'w'
-                j.update(lances=e['moves'].split(), w=e['wtime'], b=e['btime'], inc=e['winc'], recebido=time.monotonic(),
-                    # O servidor de convites só avisa quando a presença muda. O Lichess repete.
-                    sumiu=j.get('sumiu') if j['convite'] and not inteira else None,
+                lances, comeca, prazo = e['moves'].split(), j['inicial'].split()[1] if j['inicial'] else 'w', e.get('expiration')
+                # Quem acabou de jogar está de volta.
+                jogou = len(lances) > len(j['lances']) and (len(lances) % 2 == 1) == (comeca == outro)
+                # O Lichess só aceita outra proposta de empate depois de vinte lances, somando os dois lados.
+                if e.get(j['cor'] + 'draw') and j['empate'] != 'seu':j['propos'] = len(lances)
+                j.update(lances=lances, w=e['wtime'], b=e['btime'], inc=e['winc'], recebido=time.monotonic(),
+                    # O servidor de convites só avisa quando a presença muda.
+                    sumiu=None if inteira or jogou and not j['convite'] else j['sumiu'],
+                    # Sem o primeiro lance até aqui, o Lichess cancela a partida.
+                    comeco=time.time() + max(0, prazo['millisToMove'] - prazo['idleMillis']) / 1000 if prazo else None,
                     empate='seu' if e.get(j['cor'] + 'draw') else 'dele' if e.get(outro + 'draw') else '', volta='seu' if e.get(j['cor'] + 'takeback') else 'dele' if e.get(outro + 'takeback') else '')
                 if e['status'] not in ('created', 'started'):fim = desfecho(e['status'], e.get('winner')), e.get('winner', '')
             elif e['type'] == 'chatLine' and e.get('room') == 'player':
@@ -549,7 +591,11 @@ class Mesa:
                 if not e['offer'] and j['pedido'] == 'sua' and e['color'] != minha:self.aviso = 'Seu adversário não quis a revanche.'
                 j['pedido'] = ('sua' if e['color'] == minha else 'dele') if e['offer'] else ''
             elif e['type'] == 'opponentGone':
-                j['sumiu'] = time.time() + e.get('claimWinInSeconds', 0) if e.get('gone') else None
+                falta, antes = e.get('claimWinInSeconds', 0), j['sumiu']
+                novo = time.time() + falta if e.get('gone') else None
+                # O prazo vem em segundos inteiros e repetido: sem isto, a contagem na tela tremeria.
+                if novo and antes and (abs(novo - antes) < 4 or not falta and antes < novo):novo = antes
+                j.update(sumiu=novo, visto=time.monotonic())
         if j['carta']:
             correio.ler(j['id'], sum(x['de'] == 'rival' for x in j['conversa']), fim or j['fim'])
             correio.acorda.set()
@@ -559,6 +605,7 @@ class Mesa:
     def terminar(self, j, texto, vencedor=''):
         with trava:
             if j['fim']:return
+            if not j['convite']:caixa.anotar(partida='fim na tela', texto=texto)
             j.update(fim=texto, venceu={'white': 'w', 'black': 'b'}.get(vencedor, ''))
             self.andamento.pop(j['id'], None)
             self.acabadas = [*self.acabadas[-20:], j['id']]
@@ -596,7 +643,21 @@ class Mesa:
 
     def comando(self, caminho):
         if not self.jogo or self.jogo['fim']:raise ValueError('A partida já terminou.')
-        chamar('/api/board/game/%s/%s' % (self.jogo['id'], caminho), {}, convite=self.jogo['convite']).close()
+        j = self.jogo
+        antes = j['empate'], j['volta'], len(j['lances'])
+        try:chamar('/api/board/game/%s/%s' % (j['id'], caminho), {}, convite=j['convite']).close()
+        except ValueError:
+            # Reivindicada a vitória sem peças para dar mate, o Lichess dá empate e responde que não.
+            if caminho.startswith('claim') and self.mudou(lambda: j['fim'], 1):return
+            raise
+        # A estes pedidos o Lichess responde que sim até quando não faz nada.
+        if j['convite'] or caminho not in ('draw/yes', 'takeback/yes') or self.mudou(lambda: j['fim'] or (j['empate'], j['volta'], len(j['lances'])) != antes):return
+        raise ValueError('O Lichess não aceitou a proposta de empate agora.' if caminho == 'draw/yes' else 'O Lichess não aceitou. Um de vocês pode ter desligado a volta de lances nas preferências do site.')
+
+    def mudou(self, sinal, prazo=2.5):
+        ate = time.monotonic() + prazo
+        while not sinal() and time.monotonic() < ate:time.sleep(.05)
+        return bool(sinal())
 
     def lance(self, m):
         if not re.fullmatch(r'[a-h][1-8][a-h][1-8][qrbn]?|[PNBRQ]@[a-h][1-8]', m):raise ValueError('Lance inválido.')
@@ -631,7 +692,7 @@ class Mesa:
         except (OSError, ValueError, KeyError, TypeError):guardada().unlink(missing_ok=True)
 
 
-COMANDOS = dict(abandonar='resign', cancelar='abort', empate='draw/yes', recusar='draw/no', devolver='takeback/yes', manter='takeback/no', reivindicar='claim-victory')
+COMANDOS = dict(abandonar='resign', cancelar='abort', empate='draw/yes', recusar='draw/no', devolver='takeback/yes', manter='takeback/no', reivindicar='claim-victory', repartir='claim-draw')
 ao_travar = lambda: None
 ao_chegar = lambda: None
 mesa = Mesa()
@@ -666,7 +727,7 @@ def fala(quem, texto):
 
 def desfecho(status, vencedor):
     if status == 'aborted':return FINAIS[status]
-    if not vencedor:return 'Empate por tempo sem material' if status == 'outoftime' else FINAIS[status] if FINAIS.get(status, '').startswith('Empate') else 'Partida encerrada'
+    if not vencedor:return 'Empate por tempo sem material' if status == 'outoftime' else 'Empate por saída do adversário' if status == 'timeout' else FINAIS[status] if FINAIS.get(status, '').startswith('Empate') else 'Partida encerrada'
     lado = 'Brancas' if vencedor == 'white' else 'Pretas'
     return 'Mate · %s vencem' % lado if status == 'mate' else lado + ' vencem' + (' por ' + FINAIS[status] if status in FINAIS else '')
 

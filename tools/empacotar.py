@@ -14,7 +14,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 from versao import VERSAO
 
-PROGRAMA = 'gambito aula bases casa chaves clube convite copias correio diagnostico diario equipe estudo idioma jogar lichess motores ponte professor programa regras sites tabelas torneio treino uci versao'.split()
+PROGRAMA = 'gambito aula bases caixa casa chaves clube convite copias correio diagnostico diario equipe estudo idioma jogar lichess motores ponte professor programa regras sites tabelas torneio treino uci versao'.split()
 DADOS = ['Gambito.html', 'Gambito.en.html', 'amigo.html', 'idiomas/servidor.en.json', 'vendor/aberturas.json', 'vendor/aberturas.en.json', 'vendor/syzygy.json', 'vendor/livro.json', 'vendor/livro-crazyhouse.json']
 # As peças de madeira e o tabuleiro 3D. Faltando uma imagem, o pacote não sai.
 DADOS += ['arte/%s/%s/%s%s.webp' % (v, c, cor, t) for v, cs in (('2d', ('staunton', 'entalhe', 'catenaria', 'nautilus', 'buril', 'vapor', 'marmore', 'bronze', 'vivo', 'barroco', 'egito', 'porcelana', 'fossa', 'sertao')), ('3d', ('staunton', 'entalhe'))) for c in cs for cor in 'wb' for t in 'KQRBNP'] + ['arte/3d/casas.webp', 'arte/3d/moldura.webp']

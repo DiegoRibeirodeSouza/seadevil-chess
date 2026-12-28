@@ -90,11 +90,38 @@ def partidas(nome, maximo=None, casa=False, desde=None, ate=None):
                  {'Accept': 'application/x-chess-pgn', **cabecalho()}, prazo=60)
 
 
-def explorar(fonte, fen):
+NIVEIS = (0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500)
+descanso = 0
+
+
+def nuvem(fen, n):
+    """A análise que o Lichess já tem pronta desta posição, se tiver. Vai sem a conta: é uma consulta pública."""
+    global descanso
+    if time.monotonic() < descanso:return dict(linhas=[], pausa=True)
+    try:
+        with pedir(SITE + '/api/cloud-eval?' + urllib.parse.urlencode(dict(fen=fen, multiPv=n)), prazo=6) as r:d = json.load(r)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:return dict(linhas=[])
+        # São 3 mil consultas por dia. Passou disso, o motor daqui segue sozinho.
+        descanso = time.monotonic() + (600 if e.code == 429 else 60)
+        return dict(linhas=[], pausa=True)
+    except (OSError, ValueError):
+        descanso = time.monotonic() + 30
+        return dict(linhas=[], pausa=True)
+    # O Lichess conta sempre do lado das brancas. A tela espera do lado de quem joga.
+    vez = 1 if fen.split()[1] == 'w' else -1
+    nota = lambda v: v['cp'] if 'cp' in v else (30000 - 2 * abs(v['mate'])) * (1 if v['mate'] > 0 else -1)
+    return dict(prof=int(d['depth']), linhas=[dict(pv=[m for m in v['moves'].split() if re.fullmatch(r'[a-h][1-8][a-h][1-8][qrbn]?', m)], score=nota(v) * vez) for v in d['pvs'] if v.get('moves') and ('cp' in v or v.get('mate'))])
+
+
+def explorar(fonte, fen, niveis=()):
     if fonte not in ('masters', 'lichess'):raise ValueError('Fonte inválida.')
     if '[' in fen and fonte == 'masters':raise ValueError('Não há partidas de mestres de crazyhouse.')
     q = dict(fen=fen, moves=12, topGames=8, **(dict(variant='crazyhouse') if '[' in fen else {}))
-    if fonte == 'lichess':q.update(recentGames=0, speeds='blitz,rapid,classical')
+    if fonte == 'lichess':
+        q.update(recentGames=0, speeds='blitz,rapid,classical')
+        niveis = [int(n) for n in niveis if int(n) in NIVEIS]
+        if niveis:q['ratings'] = ','.join(map(str, niveis))
     with pedir(MESTRES + '/' + fonte + '?' + urllib.parse.urlencode(q), cabecalho()) as r:d = json.load(r)
     soma = lambda m: dict(b=m['white'], e=m['draws'], p=m['black'], n=m['white'] + m['draws'] + m['black'])
     return dict(lances=[dict(uci=m['uci'], **soma(m)) for m in d['moves']],

@@ -351,7 +351,7 @@ dialog::backdrop{animation:veil .16s}@keyframes veil{from{opacity:0}}
 #explorer{flex:1.25 1 0;min-height:190px;display:flex;flex-direction:column;border-top:1px solid var(--line)}
 #explorer[hidden]{display:none}
 .exHead{display:flex;align-items:center;gap:8px;padding:8px 14px 6px 20px}
-.exHead select{flex:1;padding:5px 8px;font-size:14.5px}.exHead button{font-size:14px}
+.exHead select{flex:1;min-width:0;padding:5px 8px;font-size:14.5px}.exHead button{font-size:14px}
 #exBody{flex:1;min-height:0;overflow-y:auto;padding:0 20px 8px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #exBody>small{display:block;padding-top:6px}
 .exMoves{display:grid;margin:0 -10px 6px}
@@ -410,7 +410,7 @@ dialog::backdrop{animation:veil .16s}@keyframes veil{from{opacity:0}}
 #modal:has(.tune){width:min(560px,94vw)}
 dialog a{color:var(--text)}
 .foe{display:grid;gap:17px}.foe>div{display:grid;gap:8px}
-#lobby,#lobbyForm,#lobbyNews,.waiting{display:grid;gap:17px}#lobbyNews:empty,#lobbyErr:empty,#lobbyForm[hidden]{display:none}#liveText,#lessonText{width:100%;margin:0}#lessonText{white-space:pre-line;max-height:34vh;overflow:auto}#lessonBar button{flex-grow:0;padding-inline:14px}
+#lobby,#lobbyForm,#lobbyNews,.waiting{display:grid;gap:17px}#lobbyNews:empty,#lobbyErr:empty,#lobbyForm[hidden]{display:none}#liveText,#liveWait,#lessonText{width:100%;margin:0}#liveBar.alone :is(#liveDraw,#liveBack){display:none}#liveWait{color:var(--muted);font-variant-numeric:tabular-nums}#lessonText{white-space:pre-line;max-height:34vh;overflow:auto}#lessonBar button{flex-grow:0;padding-inline:14px}
 /* Cor nas telas de jogar */
 :root{--blue:#5aa6f2;--amber:#f0a63a;--green:#6fbf4a;--violet:#b48af5;--go:#4c8527}
 :root[data-tone=light]{--blue:#1f6fbf;--amber:#a05e00;--green:#3f7d1d;--violet:#7a45c9}
@@ -553,8 +553,9 @@ kbd{font:inherit;font-size:13px;color:var(--muted)}
 #cupLive{grid-template-columns:minmax(0,1fr)}.cupSide .pocket.still{margin:0 0 0 auto;padding:0 2px;gap:0}.cupSide .pocket.still>span{width:26px;height:25px}.cupSide .pocket svg{width:22px;height:22px}
 #pageBody .mirrorHead label{display:flex;align-items:center;gap:9px;margin:0;white-space:nowrap}.mirrorHead select{width:auto;padding-block:6px;font-size:14px}
 @media(max-height:780px){#rematchBar:not([hidden])~#overBar :is(#overStart,#overAgain){display:none}}
-#dialogBody:has(>#apply)>:is(.pairButtons,small,#apply){grid-column:1/-1}
-@media(max-width:520px){#dialogBody:has(>#apply){grid-template-columns:minmax(0,1fr)}.seg{grid-template-columns:repeat(var(--cols,3),minmax(0,1fr))}.seg button{white-space:normal;line-height:1.2}}
+#dialogBody:has(>#apply){grid-template-columns:repeat(2,minmax(0,1fr))}
+#dialogBody:has(>#apply)>:is(.pairButtons,.langRow,small,#apply){grid-column:1/-1}
+@media(max-width:520px){#dialogBody:has(>#apply){grid-template-columns:minmax(0,1fr)}.seg{grid-template-columns:repeat(var(--cols,3),minmax(0,1fr))}.seg button{white-space:normal;line-height:1.2}#paceBox .seg{grid-template-columns:repeat(4,minmax(0,1fr))}.langRow .choice:has(#cloudKind){display:block}.langRow:has(#cloudKind) legend{float:none}}
 /* Convite */
 #modal:has(#invite,#inviteReady){width:min(560px,94vw)}#invite,#inviteReady,#judgeBox>div{display:grid;gap:16px}#judgeBox>div{padding-top:14px}#invite p,#inviteReady p{margin:0}#inviteErr:empty{display:none}#invite>small{padding-top:15px;border-top:1px solid var(--line);line-height:1.45}#invite .seg button{padding:10px 8px}#makeInvite{padding:13px;font-size:16px}
 .linkRow{display:grid;grid-template-columns:1fr auto;gap:8px}.linkRow input{min-width:0}#inviteText{width:100%;margin:0}

@@ -81,7 +81,7 @@ As conhecidas peças Cburnett, no plano e numa versão 3D feita para este progra
 No Debian, no Ubuntu e em sistemas parecidos, baixe o `.deb` da [versão mais nova](https://github.com/DiegoRibeirodeSouza/seadevil-chess/releases/latest) e rode:
 
 ```sh
-sudo apt install ./seadevil-chess_0.44_all.deb
+sudo apt install ./seadevil-chess_0.46.1_all.deb
 ```
 
 Precisa do Python 3.11 ou mais novo e de um navegador atual. Com o Chrome ou o Chromium, ele abre em janela própria. O Stockfish é recomendado, e versões mais fortes podem ser baixadas por dentro do programa.
