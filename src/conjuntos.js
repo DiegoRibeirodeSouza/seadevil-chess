@@ -1,6 +1,6 @@
 // Conjuntos em SVG reunidos por tools/pecas.py: os de outros autores e os desenhados à parte para o Seadevil.
 // O texto só é lido quando alguém escolhe um deles ou abre a Aparência.
-const plainName=n=>n.toLowerCase().replace('ó','o').replace('á','a').replace('ã','a')
+const plainName=n=>n.toLowerCase().replace('ó','o').replace('á','a').replace('ã','a').replace('é','e')
 const drawnSets=[
  ['Merida','merida','Armando Hernandez Marroquin · GPL 2 ou posterior'],['Chessnut','chessnut','Alexis Luengas · Apache 2.0'],
  ['Céltico','celtic','Maurizio Monge · MIT'],['Fantasia','fantasy','Maurizio Monge · MIT'],['Espacial','spatial','Maurizio Monge · MIT'],
@@ -16,11 +16,13 @@ const drawnSets=[
  ['Mármore','marmore','Esculpido pelo Claude para o Seadevil, a partir de um relevo gerado por inteligência artificial',true],
  ['Bronze','bronze','Esculpido no Blender pelo Codex para o Seadevil',true],
  ...['Vivo','Barroco'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial e corpo em 3D esculpido pelo Claude para o Seadevil',true]),
- ...['Egito','Porcelana','Fossa','Sertão'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial para o Seadevil',true])
+ ...['Egito','Porcelana','Fossa','Sertão'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial para o Seadevil',true]),
+ ['Buxo','buxo','Desenhado pelo Claude e pelo Codex e torneado no Blender para o Seadevil',true],
+ ...['Ébano','Jacarandá','Brasa','Lápis'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial para o Seadevil',true])
 ]
 // Peças esculpidas: imagens na pasta arte/, uma de frente (2d) e outra para o tabuleiro inclinado (3d).
 // Entram como fundo de um SVG vazio: o navegador guarda a imagem pronta, e redesenhar o tabuleiro não pisca.
-const photoSets=['staunton','entalhe','catenaria','nautilus','buril','vapor','marmore','bronze','vivo','barroco','egito','porcelana','fossa','sertao']
+const photoSets=['staunton','entalhe','catenaria','nautilus','buril','vapor','marmore','bronze','vivo','barroco','egito','porcelana','fossa','sertao','buxo','ebano','jacaranda','brasa','lapis']
 // Os que também têm imagem para o tabuleiro inclinado, usada quando não há placa de vídeo.
 const photos3=['staunton','entalhe']
 const photoFile=(set,type,color,view='2d')=>'arte/'+view+'/'+set+'/'+color+type.toUpperCase()+'.webp?v='+versao

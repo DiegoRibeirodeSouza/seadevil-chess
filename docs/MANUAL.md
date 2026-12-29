@@ -1,4 +1,4 @@
-# Seadevil Chess 0.46.1
+# Seadevil Chess 0.48
 
 **Autor:** Diego Ribeiro de Souza
 
@@ -9,7 +9,7 @@ Estúdio de xadrez em português, com versão em inglês ([guide in English](MAN
 Baixe o pacote `.deb` mais novo em [Releases](https://github.com/DiegoRibeirodeSouza/seadevil-chess/releases). O mesmo comando instala e atualiza:
 
 ```sh
-sudo apt install ./seadevil-chess_0.46.1_all.deb
+sudo apt install ./seadevil-chess_0.48_all.deb
 ```
 
 - Abra pelo ícone **Seadevil Chess**, no menu de aplicativos. Com o Chrome como navegador padrão, ele abre em janela própria. Em outro navegador, abre numa aba.
@@ -131,7 +131,7 @@ Durante a partida, as sugestões do motor somem da tela. Voltam quando ela termi
 
 A partida terminada, com pelo menos seis lances de cada lado, é guardada sozinha em **Partidas**, na base **Contra a máquina**. De lá, ela entra no Início e no treino dos seus erros.
 
-No fim, **Jogar de novo** troca as cores. Com relógio, os três primeiros níveis respondem em até um segundo; só o mais forte administra o próprio tempo.
+No fim, **Jogar de novo** troca as cores. A **força do adversário** é uma régua, de 400 a 3200 pontos, de 50 em 50. De 1320 para cima, quem imita a força é o próprio Stockfish. Abaixo disso, o Seadevil faz o motor pensar raso e às vezes escolher um lance pior; os degraus foram medidos em partidas entre eles. Os pontos seguem a escala dos motores e servem de comparação, não valem como rating do Lichess. Com relógio, só a **força máxima** administra o próprio tempo; as outras respondem em até um segundo.
 
 ## Crazyhouse
 
@@ -143,7 +143,7 @@ No crazyhouse, a peça que você captura muda de cor, vai para o seu **bolso** e
 
 Nas sugestões, uma peça dentro de um anel colorido significa "solte esta peça aqui". Na notação, `C@f3` é cavalo solto em f3 e `P@e6` é peão solto em e6.
 
-- **Fairy-Stockfish** responde na hora e tem os quatro níveis para jogar contra você. **CrazyAra** pensa por rede neural e leva cerca de um segundo para a primeira sugestão. Num duelo curto neste computador, com um segundo por lance, venceu as seis partidas. Para trocar quem analisa, clique no nome do motor.
+- **Fairy-Stockfish** responde na hora e aceita a régua de força para jogar contra você. **CrazyAra** pensa por rede neural e leva cerca de um segundo para a primeira sugestão. Num duelo curto neste computador, com um segundo por lance, venceu as seis partidas. Para trocar quem analisa, clique no nome do motor.
 - Funcionam como no xadrez comum: análise, setas, ameaça, relatório, treino dos erros da partida aberta, treinar posição, jogar contra o computador, dois motores, montar posição, estudos, PGN e o professor.
 - As marcas de erro usam a mesma conta do xadrez comum. No crazyhouse a avaliação sobe e desce muito mais, então confie mais nos `??` do que nos `?!`.
 - As suas partidas de crazyhouse ficam em bases próprias, com explorador, busca, treino dos erros e números. Em **Início**, a caixa **Partidas de** troca entre xadrez comum e crazyhouse. Ali as fases são contadas em lances (1 a 10, 11 a 25, 26 em diante), porque no crazyhouse não há final.
@@ -193,7 +193,8 @@ Em **Jogar**, clique em **Convidar um amigo**, escolha o ritmo, as cores e o nom
 Na mesma janela, troque **Agora** por **Por correspondência**: cada lado tem de 1 a 14 dias por lance e ninguém precisa ficar com o programa aberto. Também não há conta: o amigo guarda o próprio link de volta, que abre a partida em qualquer aparelho dele.
 
 - A lista fica em **Jogar › Partidas por correspondência**, com de quem é a vez e quanto tempo resta. O Seadevil avisa quando o amigo joga, se estiver aberto.
-- Você combina antes se o motor pode ser usado. **Sem motor**, a análise continua livre para todo o resto, mas se recusa a calcular as posições daquela partida. É uma trava do Seadevil: ela não vê outros programas.
+- É sempre **sem motor**. A análise continua livre para todo o resto, mas se recusa a calcular as posições daquela partida até ela acabar. É uma trava do Seadevil: ela não vê outros programas.
+- **Tabuleiro ao lado** abre um segundo tabuleiro na coluna, para você experimentar lances e respostas sem mexer na partida. Cada ramo vira uma linha guardada. Quando o adversário joga o que você previu, a linha continua dali; as outras saem. Nenhum motor é consultado e nada vai para o adversário. Ele também aparece nas partidas contra o computador, e não abre em partidas ao vivo contra outra pessoa.
 - Fechar a partida só a guarda. Quem deixa o prazo passar perde por tempo.
 - O servidor de convites precisa estar na versão que aceita correspondência. Se não estiver, a janela avisa.
 
@@ -219,7 +220,8 @@ Precisa do iniciador e de uma conta no Lichess. Clique em **Jogar** e em **Jogar
 
 - A **Conversa** aparece ao lado do tabuleiro durante a partida e continua depois dela. Há frases prontas em inglês, com a tradução ao parar o mouse em cima. Durante a partida, **Esconder** vale também para as próximas, e o botão conta as mensagens novas. Depois dela, vale só para aquela.
 - Se vocês estavam conversando, a conversa segue aberta quando você começa a analisar.
-- O Lichess recusa mensagens quase iguais às duas anteriores (até "oi" e "ok") e muitas em poucos segundos. O Seadevil avisa e devolve o texto para você mudar.
+- O Lichess descarta, sem avisar, mensagens quase iguais às suas duas últimas (até "oi" e "ok", e mesmo que a anterior tenha sido em outra partida) e mais de cinco em dez segundos. O Seadevil avisa antes de enviar, com o tempo de espera, e devolve o texto. As frases prontas podem repetir.
+- Se aparecer "não disse por quê", o Lichess recebeu a mensagem e não a publicou. Tente escrever pelo site: se lá também não sair, a restrição é da conta.
 - No fim, **Pedir revanche** envia o mesmo ritmo com as cores trocadas. O botão de revanche do Lichess é reservado ao site e ao aplicativo deles, então o seu adversário recebe um desafio comum. Se foi ele quem pediu, aparece **Jogar revanche**, mesmo que você já esteja analisando.
 
 - **O adversário ainda está lá?** Ao lado do botão de revanche aparece se ele está online no Lichess, se já joga outra partida ou se saiu. O Lichess não conta que página a pessoa está vendo: "online" não garante que ela ainda olhe a sua partida. Com um amigo por convite, o aviso é exato: diz se ele ainda está na partida.
@@ -234,6 +236,10 @@ Na mesma janela, escolha **Crazyhouse**. Valem a procura, o desafio a um amigo, 
 
 Partidas por correspondência e as outras variantes só abrem no site.
 
+## Roque
+
+Leve o rei duas casas, como sempre, ou clique no rei e depois na torre, ou na torre e depois no rei. Arrastar uma até a outra também vale. Em **Preferências**, **Roque clicando no rei e na torre** desliga essa forma.
+
 ## Professor
 
 O botão **Professor**, embaixo da notação, abre uma conversa ao lado do tabuleiro. O professor vê a posição, confere os cálculos com o motor, desenha setas, põe perguntas na tela e espera o seu lance. Escreva a pergunta ou use uma das sugestões. Dá para mexer no tabuleiro enquanto ele responde.
@@ -243,6 +249,8 @@ O botão **Professor**, embaixo da notação, abre uma conversa ao lado do tabul
 - Prefere uma **chave de API**? Clique no botão ao lado da escolha (ou em Configurações, **Professor: conta e chave**), cole e guarde. A chave é cobrada por uso, direto na conta em que foi criada. Ela fica no chaveiro do sistema, junto das outras senhas da sessão. O Seadevil não a grava em arquivo e não a mostra de novo. **Apagar a chave** volta à conta. O programa do serviço continua necessário.
 - Ele só recebe as ferramentas de xadrez do Seadevil. Não lê os seus arquivos, não roda comandos e não carrega as suas configurações do Claude nem do Codex.
 - Enquanto o cursor está na conversa, todas as teclas escrevem. Esc sai do campo e devolve os atalhos.
+- **Apresentação da partida.** Peça "apresente esta partida inteira no tabuleiro". O professor analisa, monta um roteiro em cenas e a tela toca sozinha: os lances andam, aparecem setas, casas fortes em verde e fracas em vermelho, e variantes. Use pausar, voltar, avançar e **Ritmo**. **Perguntar** pausa e abre a conversa. Quando a cena é uma pergunta, jogue a resposta no tabuleiro: o motor confere na hora. No fim, **Guardar na partida** transforma as explicações em anotações; sem isso, nada muda na sua notação.
+- Todos os lances do roteiro são conferidos antes de aparecer. As explicações são da IA e podem errar; as contas são do motor.
 - Dez minutos sem conversa, e o programa do professor sai da memória. A pergunta seguinte o reabre com o fio da conversa. A conversa não fica gravada depois que o Seadevil fecha.
 - Durante uma partida contra outra pessoa, o professor não responde.
 - Sem o Claude ou o Codex no computador, o painel oferece um texto com a posição para copiar em outra IA.
@@ -275,11 +283,12 @@ Depois, abra o Seadevil, comece uma conversa nova no Claude ou no Codex e peça,
 Também precisa do iniciador. Clique no **nome do motor**, no alto do painel à direita, ou em **Preferências**, Motores de análise.
 
 - **Baixar**: Stockfish, Triumviratus, PlentyChess, Reckless, Coda, Hobbes, Pawnocchio, Viridithas, Stormphrax, JustBot e Lynx. O número ao lado do nome é a força na lista CCRL Blitz de dezembro de 2026. Só aparecem os que servem para o seu processador. Hobbes, Pawnocchio, Viridithas, JustBot e Lynx mostram só a melhor linha, sem alternativas. O arquivo é comparado com a impressão digital publicada, testado e só então entra na lista. Ficam em `~/.local/share/gambito/motores`.
-- **Usar na análise** troca o motor das sugestões e do relatório. Contra você joga sempre o motor padrão, que tem níveis.
+- **Usar na análise** troca o motor das sugestões e do relatório. Contra você joga sempre o motor padrão, com a força da régua.
 - **Maia** é outra coisa: uma rede treinada com partidas de pessoas, que tenta fazer o lance que um jogador daquele nível faria, inclusive os erros. São nove níveis, de 1100 a 1900, num download só (59 MB). Ela não serve para analisar. Escolha-a em **Nova partida**, em **Treinar posição** ou numa disputa entre motores. Nos primeiros lances ela varia, para as partidas não se repetirem.
 - **Ajustes**, o botão com dois controles ao lado de cada motor, muda núcleos, memória, limite de força e as outras opções que o motor oferece. O Seadevil testa os valores antes de guardar. **Restaurar padrões** desfaz. Limitar a força do motor padrão também enfraquece a análise.
 - **Tabelas de finais** baixa as Syzygy de três a cinco peças (984 MB). Com elas o motor sabe o resultado exato desses finais. Se o download parar no meio, baixar de novo continua de onde parou.
 - **Outro motor UCI** aceita o caminho de um motor que já esteja no computador.
+- **Setas no duelo**: o botão das setas, acima da notação, escolhe entre nada, só o lance, o **raciocínio** (os próximos lances que o motor espera, numerados) e as **alternativas** que ele compara. As duas primeiras formas não custam nada. As alternativas enfraquecem os dois motores: com três, o Stockfish fez 17 pontos em 60 contra ele mesmo sem elas, uns 160 pontos de rating a menos.
 - **Disputa**: em **Jogar**, escolha **Máquina × máquina**, os dois motores e o número de partidas. Com duas ou mais, cada abertura é jogada duas vezes, com as cores trocadas. A partida decidida é encerrada quando os dois motores concordam por seis lances. O placar aparece acima da notação e as partidas ficam na base **Duelos entre motores**. Poucas partidas não provam qual motor é melhor.
 - **Duas barras**: quando jogam dois motores diferentes, aparecem duas barras de avaliação. A da esquerda é do motor das brancas, a da direita é do motor das pretas. O número de cada um fica ao lado do nome. Cada motor avalia só na sua vez, então o número é o da última posição em que ele pensou. Com o mesmo motor dos dois lados, ou na análise comum, a barra é uma só: pare o ponteiro sobre ela para ver de quem é a avaliação.
 - **Conversa com os motores**, no menu **Análise**: tudo o que o Seadevil pede aos motores e o que eles respondem, com hora, filtro por motor e opção de ver os cálculos. Pare o ponteiro sobre uma linha para ler o que ela quer dizer. Serve para descobrir por que um motor falhou.
@@ -357,7 +366,7 @@ Aparecem quatro botões: **Analisar desde o início**, **Rever com perguntas**, 
 Clique em **Aparência**, no pé da coluna à esquerda, ou pressione **T**. O mesmo painel fica em **Preferências**. A prévia acompanha a orientação do tabuleiro. Use **Posição inicial** para ver as 32 peças, inclusive em estudos de finais.
 
 - Escolha uma das 12 paletas ou clique nas amostras **Claras** e **Escuras** para criar uma combinação. **Inverter** troca as cores entre as casas. **Personalizado** recupera a última combinação personalizada salva.
-- Em **Vista**, escolha **Plano** ou **3D**. No 3D o tabuleiro é de madeira, e as peças são as do **Staunton**, do **Entalhe**, do **Catenária**, do **Nautilus**, da **Áurea**, do **Fibonacci**, da **Cburnett**, do **Vapor**, do **Mármore**, do **Bronze**, do **Vivo** ou do **Barroco**. A tecla **D** troca de vista a qualquer momento. Clicar em qualquer parte visível de uma peça vale por ela.
+- Em **Vista**, escolha **Plano** ou **3D**. No 3D o tabuleiro é de madeira, e as peças são as do **Staunton**, do **Entalhe**, do **Catenária**, do **Nautilus**, da **Áurea**, do **Fibonacci**, da **Cburnett**, do **Vapor**, do **Mármore**, do **Bronze**, do **Vivo**, do **Barroco** ou do **Buxo**. A tecla **D** troca de vista a qualquer momento. Clicar em qualquer parte visível de uma peça vale por ela.
 - O **tabuleiro 3D** se move como um modelo no FreeCAD (estilo CAD), com os mesmos gestos, a mesma velocidade e o mesmo cubo:
   - **Botão do meio** move. **Meio + esquerdo** (ou direito) gira em torno do ponto em que está o mouse, marcado por uma bolinha vermelha. **Um clique do meio** centraliza aquele ponto.
   - Com o meio apertado, **um toque rápido no esquerdo** passa para o zoom: subir aproxima, descer afasta.
@@ -367,7 +376,7 @@ Clique em **Aparência**, no pé da coluna à esquerda, ou pressione **T**. O me
   - Teclas: **0** isométrica, **1** frente, **2** cima, **3** direita, **4** trás, **5** baixo, **6** esquerda.
   - Em **Configurações**, desligue **Giro livre** se preferir que o tabuleiro nunca tombe, ou ligue a **Perspectiva**. A vista fica guardada.
 - Quem desenha as peças em 3D é a placa de vídeo, e só quando algo muda: com o tabuleiro parado, o processador fica livre para a análise. Sem placa de vídeo, aparecem fotos das peças de madeira e o tabuleiro não gira.
-- São 41 conjuntos de peças. Do Seadevil: **Seadevil**, **Imperial**, **Bauhaus**, **Gravura**, **Medalhão**, **Pixel**, **Corcel**, **Cordel**, **Nanquim**, **Marchetaria**, **Fórum**, **Forja**, **Batalha**, **Abissal**, **Staunton**, **Entalhe**, **Catenária**, **Nautilus**, **Áurea**, **Fibonacci**, **Buril**, **Vapor**, **Mármore**, **Bronze**, **Vivo**, **Barroco**, **Egito**, **Porcelana**, **Fossa** e **Sertão**. Mármore, Bronze, Vivo e Barroco são realistas, com cavalo de verdade, e têm corpo em 3D. Egito tem faraó e hieróglifos; Porcelana é pintada de azul; Fossa são bichos do fundo do mar, em madrepérola e obsidiana; Sertão é barro pintado. Esses quatro são imagens, só para o tabuleiro plano, e no 3D aparece o Staunton. O Buril é uma gravura antiga, feita só de linhas. O Vapor são máquinas de cobre, latão e aço, com engrenagens à vista. Catenária, Nautilus, Áurea e Fibonacci nascem de fórmulas matemáticas e têm um cavalo-marinho no lugar do cavalo. Staunton, Entalhe, Vapor e esses quatro também têm corpo em 3D. De outros autores: **Cburnett** (também em 3D, esculpida a partir do desenho original), **Merida**, **Chessnut**, **Céltico**, **Fantasia**, **Espacial**, **RhosGFX**, **Pagode**, **Kiwen-suwi**, **Totoy** e **Papel**. Ajuste o tamanho entre 75% e 100% da casa e experimente com ou sem sombras.
+- São 46 conjuntos de peças. Do Seadevil: **Seadevil**, **Imperial**, **Bauhaus**, **Gravura**, **Medalhão**, **Pixel**, **Corcel**, **Cordel**, **Nanquim**, **Marchetaria**, **Fórum**, **Forja**, **Batalha**, **Abissal**, **Staunton**, **Entalhe**, **Catenária**, **Nautilus**, **Áurea**, **Fibonacci**, **Buril**, **Vapor**, **Mármore**, **Bronze**, **Vivo**, **Barroco**, **Egito**, **Porcelana**, **Fossa**, **Sertão**, **Buxo**, **Ébano**, **Jacarandá**, **Brasa** e **Lápis**. Mármore, Bronze, Vivo e Barroco são realistas, com cavalo de verdade, e têm corpo em 3D. Egito tem faraó e hieróglifos; Porcelana é pintada de azul; Fossa são bichos do fundo do mar, em madrepérola e obsidiana; Sertão é barro pintado. Esses quatro são imagens, só para o tabuleiro plano, e no 3D aparece o Staunton. Ébano, Jacarandá, Brasa e Lápis são quatro cavalos esculpidos com o jogo inteiro no mesmo estilo: folhas de acanto em prata e ouro, madeira avermelhada com latão, laca escura com ramos de cobre, e lápis-lazúli com manto dourado. Por enquanto também são só para o tabuleiro plano. O Buril é uma gravura antiga, feita só de linhas. O Vapor são máquinas de cobre, latão e aço, com engrenagens à vista. Catenária, Nautilus, Áurea e Fibonacci nascem de fórmulas matemáticas e têm um cavalo-marinho no lugar do cavalo. Staunton, Entalhe, Vapor e esses quatro também têm corpo em 3D. De outros autores: **Cburnett** (também em 3D, esculpida a partir do desenho original), **Merida**, **Chessnut**, **Céltico**, **Fantasia**, **Espacial**, **RhosGFX**, **Pagode**, **Kiwen-suwi**, **Totoy** e **Papel**. Ajuste o tamanho entre 75% e 100% da casa e experimente com ou sem sombras.
 - **Aplicar** salva a escolha. **Esc** ou o botão de fechar descarta a prévia. **Restaurar padrão** seguido de **Aplicar** volta ao tabuleiro Jade, com peças Seadevil em 91% e sombras.
 - A partida permanece na mesma posição. Se a máquina estiver jogando dos dois lados ou houver relógio ativo, retome a partida pelo controle de continuação depois de fechar o painel.
 
@@ -410,7 +419,7 @@ O estudo de origem não é alterado durante o treino. Se você fechar a janela n
 - Use **Pausar relógio**, **Pausar máquina** ou Esc para parar. A retomada mantém os saldos. Abrir uma janela de opções pausa a partida cronometrada. A escolha da promoção faz parte do lance e consome tempo. Ao voltar no histórico para outra posição, o jogo passa à análise livre. Se quiser preservar o relógio em andamento, salve o estudo antes.
 - Uma continuação nova começa com os tempos configurados na posição exibida. Para seguir com o saldo de uma continuação pausada, escolha **Continuar máquina**. O botão **Tempo** permite reconfigurar os dois relógios. Não são reconstruídos tempos antigos de um PGN importado.
 - O saldo é registrado em comentários PGN, em segundos. O salvamento local da sessão guarda os saldos no último lance ou pausa. Para evitar perda de tempo ou atraso de exibição, pause antes de deixar a janela em segundo plano.
-- Contra o Stockfish com relógio, só o nível mais forte administra o próprio tempo. No primeiro lance de uma partida 3+2 ou 5+0 ele pode pensar mais de 15 segundos. Os outros níveis respondem em até um segundo.
+- Contra o Stockfish com relógio, só a força máxima administra o próprio tempo. No primeiro lance de uma partida 3+2 ou 5+0 ele pode pensar mais de 15 segundos. As outras respondem em até um segundo.
 - Quando o tempo se esgota, a versão atual considera empate contra rei sozinho ou em posição classificada pela biblioteca como material insuficiente. Essa regra simplificada não cobre todos os casos de impossibilidade de mate.
 
 ## Para usar Stockfish no Debian

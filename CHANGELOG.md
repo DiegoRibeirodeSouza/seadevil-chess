@@ -1,5 +1,25 @@
 # Novidades · Changelog
 
+## 0.48
+
+- Quatro conjuntos novos: **Ébano, Jacarandá, Brasa e Lápis**, para o tabuleiro plano. *Four new sets, for the flat board.*
+- **Força do adversário numa régua**, de 400 a 3200, no lugar dos quatro níveis. *Opponent strength is now a slider, from 400 to 3200.*
+- **Professor que apresenta a partida**: cenas no tabuleiro, com lances, setas, casas fortes e fracas, variantes e perguntas; dá para pausar, voltar, perguntar e guardar. *The AI teacher can present a whole game on the board, scene by scene.*
+- **Tabuleiro ao lado** na correspondência e contra o computador, para experimentar lances sem mexer na partida. *A side board to try moves in correspondence and computer games.*
+- **Correspondência sempre sem motor**: saiu a opção de liberar o motor para os dois. *Correspondence games are now always played without an engine.*
+- **Roque clicando no rei e na torre**, em qualquer ordem. Pode ser desligado. *Castle by clicking king and rook, in either order. Can be turned off.*
+- **Setas no duelo de motores**: só o lance, a linha de raciocínio ou as alternativas, com aviso de que estas enfraquecem os motores. *Engine duel arrows: the move, the line of thought, or the alternatives, with a warning that the last one weakens the engines.*
+
+## 0.47
+
+- Conjunto novo, **Buxo**: peças torneadas em buxo e ébano, no tabuleiro plano e em 3D. *New set, Buxo: turned boxwood and ebony pieces, flat and in 3D.*
+
+## 0.46.2
+
+- **Conversa no Lichess**: as frases prontas usam agora o texto exato do site, que o Lichess deixa repetir. Com o ponto de exclamação, a mesma frase em duas partidas seguidas era descartada. *Quick phrases now match the Lichess site exactly, so they can be repeated.*
+- Mensagem quase igual às duas últimas, mesmo de outra partida, é avisada antes do envio, com o tempo de espera. *Near-duplicate messages are caught before sending, with the remaining wait.*
+- Quando o Lichess não publica e não diz por quê, o programa conta isso, em vez de supor um motivo. *When Lichess silently drops a message, the app says so instead of guessing.*
+
 ## 0.46.1
 
 - **Análises prontas do Lichess**, opcionais: posições conhecidas aparecem já avaliadas, muitas vezes em profundidade maior que a do seu motor. *Optional Lichess cloud analysis for known positions.*

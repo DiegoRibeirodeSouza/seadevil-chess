@@ -26,7 +26,7 @@ function fail(e,id){
  else say(e.message)
 }
 let cfg={arrows:true,n:3,ms:1250,theme:0,coords:true,...get('cfg',{})}, native=false
-let g=new Chess(),base=start,path=[],at=0,flip=false,mode='analysis',power=true,human='w',level=2,ended='',rival='',puzzle=null,gameName='',currentId='',auto=null
+let g=new Chess(),base=start,path=[],at=0,flip=false,mode='analysis',power=true,human='w',level=1500,ended='',rival='',puzzle=null,gameName='',currentId='',auto=null
 let selected='',legal=[],drag=null,pre=null,handAhead=false,rows=[],running=null,reviewing=false,reviewToken=0
 // Reconhece a abertura pela posição. A ordem dos lances não importa.
 const openingAt=new Map(),openingSeen=new WeakMap()
@@ -160,13 +160,13 @@ function move(m,bot=false){
  if(puzzle&&ended){put('solved',[...new Set([...get('solved',[]),puzzle.name])]);say('Mate! Exercício concluído.')}
 }
 function chooseBranch(i,node){
- stopAuto();cancelReview();path.length=i;path.push(node)
+ showPause();stopAuto();cancelReview();path.length=i;path.push(node)
  while(path.at(-1).kids.length)path.push(path.at(-1).kids[0])
  const was=at
  go(i);stepSound(was)
 }
 function stopAuto(){clearInterval(auto);auto=null;$('auto').innerHTML=icon('Play')}
-function nav(i){if(held())return;if(i<0||i>=path.length)return;const was=at;haltDuel();stopAuto();go(i);stepSound(was)}
+function nav(i){if(held())return;showPause();if(i<0||i>=path.length)return;const was=at;haltDuel();stopAuto();go(i);stepSound(was)}
 $('first').onclick=()=>nav(0);$('prev').onclick=()=>nav(at-1);$('next').onclick=()=>nav(at+1);$('last').onclick=()=>nav(path.length-1)
 $('auto').onclick=()=>{if(held())return;if(duel)pauseDuel();if(matchClock){clearClocks();if(!trial)mode='analysis';pausedDuel=false}if(auto)return stopAuto();if(at===path.length-1)go(0);$('auto').innerHTML=icon('Pause');auto=setInterval(()=>{if(at<path.length-1){go(at+1);stepSound(at-1)}if(at===path.length-1)stopAuto()},1200)}
 function turn(){flip=!flip;remember();draw();strips();meter()}
@@ -235,7 +235,7 @@ function draw(){
  const b=tried?.b||g
  let html='',recent=tried?.m||path[at].m,check=b.in_check()
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
-  let s=sq(x,y),p=b.get(s),target=legal.some(m=>m.to===s)
+  let s=sq(x,y),p=b.get(s),target=legal.some(m=>m.to===s)||!!castling(s)
   html+='<div data-s="'+s+'" class="sq '+((x+y)%2?'dark ':'')+(recent.includes(s)?tried?.bad?'wrong ':'recent ':'')+(selected===s?'selected ':'')+(target?p?'take ':'dot ':'')+(check&&p?.type==='k'&&p.color===b.turn()?'check':'')+'">'+(cfg.coords&&x===0?'<span>'+s[1]+'</span>':'')+(cfg.coords&&y===7?'<span class="file">'+s[0]+'</span>':'')+(p&&!in3d()?piece(p.type,p.color):'')+'</div>'
  }
  $('grid').innerHTML=html;stand(b);preMarks();arrows();slide();sealUI()
@@ -274,8 +274,8 @@ function arrow(a,b,col,i,c){
  let w=i===0?8:6,h=w*2.6
  return '<g transform="translate('+x+' '+y+') rotate('+angle+')" fill="'+col+'" stroke="#10232a" stroke-width="1.6" stroke-opacity=".45" stroke-linejoin="round" opacity="'+(i===0?.94:.84)+'"><path d="M11 '+(-w)+'H'+(d-38)+'V'+(-h)+'L'+(d-4)+' 0 '+(d-38)+' '+h+'V'+w+'H11a'+w+' '+w+' 0 0 1 0 -'+(2*w)+'Z"/></g>'
 }
-function sequenceArrows(pv){
- const moves=pv.slice(0,Math.min(5,cfg.n))
+function sequenceArrows(pv,n=cfg.n){
+ const moves=pv.slice(0,Math.min(5,n))
  const labels=moves.map((m,i)=>{
   const [x,y]=xy(m.slice(2,4))
   const atSquare=moves.slice(0,i).filter(a=>a.slice(2,4)===m.slice(2,4)).length
@@ -284,6 +284,7 @@ function sequenceArrows(pv){
  return moves.map((m,i)=>arrow(m.slice(0,2),m.slice(2,4),colors[i],i,i%2?opp(g.turn()):g.turn())).reverse().join('')+labels.join('')
 }
 $('sequence').onclick=()=>{
+ if(duel){cfg.duelArrows=true;cfg.duelKind=duelKind()===1?0:1;put('cfg',cfg);arrowsUI();arrows();return}
  cfg.sequence=!cfg.sequence
  if(!wantArrows())$('showArrows').onclick()
  put('cfg',cfg);arrows();lines(lastDepth,lastDone)
@@ -295,10 +296,29 @@ function arrows(){
  $('sequence').setAttribute('aria-pressed',!!cfg.sequence)
  $('sequence').innerHTML=icon(cfg.sequence?'ArrowRight':'List')
  if(tried?.walk){const w=tried.walk,next=w.moves[w.n];$('arrows').innerHTML=next?arrow(coord(next).slice(0,2),coord(next).slice(2,4),colors[0],0,next.color):'';return}
- const shown=!threat&&wantArrows()&&power&&!selected&&!computer()?rows.slice(0,cfg.n):[]
- $('arrows').innerHTML=(threat?.pv?arrow(threat.pv[0].slice(0,2),threat.pv[0].slice(2,4),'#ff6b5c',0,opp(g.turn())):'')+(cfg.sequence&&shown.length?sequenceArrows(shown[0].pv):shown.map((l,i)=>arrow(l.pv[0].slice(0,2),l.pv[0].slice(2,4),colors[i],i)).reverse().join(''))+lessonUI()+Object.entries(path[at].drawings||{}).map(([m,c])=>arrow(m.slice(0,2),m.slice(2),paint[c],0)).join('')
+ const shown=!threat&&!showOn()&&wantArrows()&&power&&!selected&&!computer()?rows.slice(0,duel?duelN():cfg.n):[]
+ const chain=duel?duelKind()===1:cfg.sequence
+ $('arrows').innerHTML=(threat?.pv?arrow(threat.pv[0].slice(0,2),threat.pv[0].slice(2,4),'#ff6b5c',0,opp(g.turn())):'')+(chain&&shown.length?sequenceArrows(shown[0].pv,duel?duelN():cfg.n):shown.map((l,i)=>arrow(l.pv[0].slice(0,2),l.pv[0].slice(2,4),colors[i],i)).reverse().join(''))+lessonUI()+Object.entries(path[at].drawings||{}).map(([m,c])=>arrow(m.slice(0,2),m.slice(2),paint[c],0)).join('')
 }
 function select(s){selected=s;handAhead=!!s&&canPre();legal=s?handAhead?preMoves(s):g.moves({square:s,verbose:true}):[];draw()}
+// Roque pelas duas peças: rei e depois torre, ou torre e depois rei. É uma opção a mais: levar o rei duas casas continua valendo.
+function castling(s){
+ return s&&selected?castlingOn(g,selected,s,mover(),k=>canPre()?preMoves(k):g.moves({square:k,verbose:true})):null
+}
+function castlingOn(b,from,to,c,moves){
+ if(cfg.rock===false||from[1]==='@'||from===to)return null
+ const x=b.get(from),y=b.get(to)
+ if(x?.color!==c||y?.color!==c||!['kr','rk'].includes(x.type+y.type))return null
+ const [k,r]=x.type==='k'?[from,to]:[to,from]
+ if(k!==(c==='w'?'e1':'e8')||r[1]!==k[1]||!'ah'.includes(r[0]))return null
+ return moves(k).find(m=>m.to===(r[0]==='h'?'g':'c')+k[1])||null
+}
+function castleBy(s){
+ const m=castling(s)
+ if(!m)return false
+ canPre()?setPre(m):move(m)
+ return true
+}
 function tryMove(s,ctrl=false){
  let m=legal.find(m=>m.to===s)
  if(!m)return
@@ -314,6 +334,7 @@ board.onpointerdown=e=>{
  if(!e.isPrimary||matchClock?.paused)return
  if(duel){pauseDuel('Máquina pausada.');return}
  let s=targetSquare(e);if(!s)return
+ if(film&&!film.waiting)showPause()
  // Mexer no tabuleiro depois do fim já é análise. Um clique apressado no último lance, não.
  if(live?.over){if(performance.now()-live.done<1200)return;freeLive();go(at)}
  dropTry()
@@ -326,6 +347,8 @@ board.onpointerdown=e=>{
  if(ended||computer()&&!ahead){arrows();return}
  if(liveOn()&&at!==path.length-1){nav(path.length-1);return}
  if(mode==='play'&&!ahead&&g.turn()!==human){say('Volte à sua vez ou abra Análise.');return}
+ // Antes dos outros: no lance antecipado, a torre alcançaria a casa do próprio rei.
+ if(castleBy(s))return
  if(legal.some(m=>m.to===s)){tryMove(s,e.ctrlKey);return}
  const p=g.get(s);if(p?.color!==mover()){select('');return}
  drag={s,x:e.clientX,y:e.clientY,was:s===selected};select(s)
@@ -341,6 +364,6 @@ board.onpointerup=e=>{
  let d=drag;drag=null;scene.carry=null;$('ghost').style.display='none';if(!d)return
  let s=targetSquare(e)
  if(d.right){if(s)setDrawing(d.s,s,d.colour);return}
- if(d.moved){still=true;draw();still=true;tryMove(s,e.ctrlKey);still=false}else if(d.was)select('')
+ if(d.moved){still=true;draw();still=true;castleBy(s)||tryMove(s,e.ctrlKey);still=false}else if(d.was)select('')
 }
 board.onpointercancel=()=>{drag=null;scene.carry=null;$('ghost').style.display='none';select('')}

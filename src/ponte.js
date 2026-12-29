@@ -67,8 +67,8 @@ function backToGame(i){
 function lessonUI(){
  const away=!live&&(inAula()||!!lesson&&strayed())
  $('lessonBar').hidden=!(lesson||away)||!!live
- $('lessonText').textContent=lesson?.text||'';$('lessonEnd').hidden=!lesson;$('lessonBack').hidden=!away
- return lesson?.arrows&&path[at]===lesson.node&&!live?lesson.arrows.map((m,i)=>arrow(m.slice(0,2),m.slice(2,4)||m.slice(0,2),colors[i%colors.length],i)).join(''):''
+ $('lessonText').textContent=lesson?.text||'';$('lessonEnd').hidden=!lesson||showOn();$('lessonBack').hidden=!away||showOn();showUI()
+ return lesson?.arrows&&path[at]===lesson.node&&!live?[['strong','#4fb286'],['weak','#ff6b5c']].flatMap(([k,c])=>(lesson[k]||[]).map(s=>{const [x,y]=xy(s);return '<rect x="'+(x*100+3)+'" y="'+(y*100+3)+'" width="94" height="94" rx="8" fill="'+c+'" fill-opacity=".34" stroke="'+c+'" stroke-width="5"/>'})).join('')+lesson.arrows.map((m,i)=>arrow(m.slice(0,2),m.slice(2,4)||m.slice(0,2),colors[i%colors.length],i)).join(''):''
 }
 function endLesson(){const quiet=lesson?.quiet;lesson=asked=null;if(quiet&&mode==='analysis')power=true}
 $('lessonEnd').onclick=()=>{endLesson();remember();render();think()}
@@ -146,7 +146,7 @@ const lessons={
    jogadores:{brancas:tags.White||null,pretas:tags.Black||null,resultado:tags.Result||null},lado_da_pessoa:mode==='play'?cnl(human):flip?'provavelmente pretas (tabuleiro virado)':'provavelmente brancas',
    lances:moveList(line,0,!inAula()),...(off?{variante_na_tela:moveList(path,lastCommon(),false)}:{}),
    ...(busy||inAula()?{}:onGame(()=>report()&&path.some(n=>n.best))?{momentos_criticos:onGame(()=>moments(2))}:{partida_analisada:false}),...(ended?{fim:ended}:{}),...(busy?{exercicio_em_andamento:busy}:{sugestoes_na_tela:power?rows.map(l=>({avaliacao:evalText(l.score==null?null:l.score*(g.turn()==='w'?1:-1)),linha:sanLine(g,l.pv)})):[],motor_ligado:power}),
-   ...(lesson?{seu_recado_na_tela:lesson.text}:{})}
+   ...(showOn()?{apresentacao:showState()}:lesson?{seu_recado_na_tela:lesson.text}:{})}
  },
  async avaliar(d){
   if(locked)throw Error(lockText)
@@ -172,7 +172,7 @@ const lessons={
   return {brancas:side('w'),pretas:side('b'),momentos:moments(1)}
  },
  mostrar(d){
-  free();cancelReview();closeModal();closePage()
+  free();endShow(false);cancelReview();closeModal();closePage()
   if(d.fen){
    const {b,made}=place({fen:d.fen})
    const home=inAula()?aula.home:snapshot()
@@ -226,7 +226,7 @@ const lessons={
    gravidade:drop>=15?'ameaça séria':drop>=5?'ameaça moderada':'nenhuma ameaça importante'}
  },
  voltar(d){
-  free();const i=d.meio_lance==null?undefined:plyOf(d)
+  free();endShow(false);const i=d.meio_lance==null?undefined:plyOf(d)
   closeModal();closePage();endLesson();backToGame(i);power=true;remember();render();think()
   return {posicao:g.fen(),vez:cnl(g.turn()),...whereNow(),tabuleiro:picture(g)}
  },

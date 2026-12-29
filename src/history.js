@@ -184,5 +184,5 @@ function render(){
  // Jogando, o painel da máquina não ajuda: a notação, os comandos e a conversa ficam com o espaço.
  $('desk').classList.toggle('playing',mode==='play'&&!ended&&!trial)
  $('save').disabled=$('lesson').disabled=!!puzzle||!!ending||!!quiz
- draw();strips();meter();historyUI();lines()
+ draw();strips();meter();historyUI();lines();if(pane==='sketch')sketchDraw()
 }

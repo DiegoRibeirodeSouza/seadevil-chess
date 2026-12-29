@@ -112,7 +112,7 @@ def analyse(fen,ms,limit,skill,initial=None,moves=None,clocks=None,cancelled=lam
     if rival:raise Guardada(rival)
     if casa:motor=motores.para_casa(motor)
     elif motor and motores.registro().get(motor,{}).get('variante'):raise ValueError('Este motor é só de crazyhouse.')
-    if not (1<=limit<=5 and -1<=skill<=3):
+    if not (1<=limit<=5 and (-1<=skill<=3 or 400<=skill<=3200)):
         raise ValueError()
     quem,exe=sessao(motor)
     return quem.search(exe,fen,ms,limit,skill,initial,moves,clocks,cancelled,emit,**motores.preparo(exe))
@@ -396,7 +396,8 @@ def minha():
     return next((b['id'] for b in dele if b['jogador'].lower()==eu),dele[0]['id'] if dele else '')
 
 # Pedidos que a tela atende: nome na página e segundos de espera.
-NA_TELA={'ver_tabuleiro':('tabuleiro',8),'avaliar_posicao':('avaliar',25),'analisar_partida':('analisar',170),'mostrar_no_tabuleiro':('mostrar',8),'esperar_lance':('esperar',72),'ver_ameaca':('ameaca',22),'voltar_a_partida':('voltar',8),'abrir_partida':('abrir',15)}
+NA_TELA={'ver_tabuleiro':('tabuleiro',8),'avaliar_posicao':('avaliar',25),'analisar_partida':('analisar',170),'mostrar_no_tabuleiro':('mostrar',8),'esperar_lance':('esperar',72),'ver_ameaca':('ameaca',22),'voltar_a_partida':('voltar',8),'abrir_partida':('abrir',15),
+    'examinar_posicao':('examinar',8),'roteiro_da_partida':('roteiro',15),'apresentar_partida':('apresentar',15),'controlar_apresentacao':('controlar',62)}
 
 def professor(nome,d):
     if jogar.mesa.travado():raise ValueError('Há uma partida em andamento contra outra pessoa. Ajuda externa é proibida, e o professor volta quando ela terminar.')
@@ -436,7 +437,7 @@ REGRAS=("default-src 'none'; script-src 'nonce-%s'; worker-src blob:; style-src 
     "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 # As únicas imagens servidas: as peças de madeira e o tabuleiro 3D.
-ARTE=re.compile(r'/arte/(?:(?:2d/(?:staunton|entalhe|catenaria|nautilus|buril|vapor|marmore|bronze|vivo|barroco|egito|porcelana|fossa|sertao)|3d/(?:staunton|entalhe))/[wb][KQRBNP]\.webp|textura/(?:vivo|barroco)/[wb][KQRBNP]\.webp|3d/(?:casas|moldura)\.webp|malhas/(?:staunton|entalhe|catenaria|nautilus|aurea|fibonacci|cburnett|vapor|marmore|bronze|vivo|barroco)\.bin)')
+ARTE=re.compile(r'/arte/(?:(?:2d/(?:staunton|entalhe|catenaria|nautilus|buril|vapor|marmore|bronze|vivo|barroco|egito|porcelana|fossa|sertao|buxo|ebano|jacaranda|brasa|lapis)|3d/(?:staunton|entalhe))/[wb][KQRBNP]\.webp|textura/(?:vivo|barroco)/[wb][KQRBNP]\.webp|3d/(?:casas|moldura)\.webp|malhas/(?:staunton|entalhe|catenaria|nautilus|aurea|fibonacci|cburnett|vapor|marmore|bronze|vivo|barroco|buxo)\.bin)')
 
 class Servidor(ThreadingHTTPServer):
     def handle_error(self,request,client_address):

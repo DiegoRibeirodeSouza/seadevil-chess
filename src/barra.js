@@ -36,7 +36,7 @@ const menuTree=()=>[
   ...(dados?[{t:'Análises prontas do Lichess',on:!!cfg.cloud,run:()=>toggleCloud(),off:locked}]:[]),
   {t:'Seguir só a melhor linha',k:'S',on:!!cfg.sequence,run:press('sequence')},
   {t:'Mostrar setas',k:'A',on:!!cfg.arrows,run:()=>{cfg.arrows=!cfg.arrows;put('cfg',cfg);arrowsUI();arrows()}},
-  {t:'Setas enquanto os motores jogam',on:cfg.duelArrows!==false,run:()=>{cfg.duelArrows=cfg.duelArrows===false;put('cfg',cfg);arrowsUI();arrows()}},
+  {t:'Setas enquanto os motores jogam…',run:openDuelArrows},
   {t:'Selo do lance no tabuleiro',on:cfg.seal!==false,run:()=>{cfg.seal=cfg.seal===false;put('cfg',cfg);sealUI()}},
   {t:'Gráfico da partida',on:cfg.graph!==false,run:()=>{cfg.graph=cfg.graph===false;put('cfg',cfg);graph()}},
   {t:'Mostrar a ameaça',k:'X',on:!!threat,run:press('threat'),off:cannot('threat')},

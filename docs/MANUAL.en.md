@@ -13,7 +13,7 @@ In English, moves are written with K, Q, R, B and N, openings use the names of t
 ## Install and update
 
 ```sh
-sudo apt install ./seadevil-chess_0.46.1_all.deb
+sudo apt install ./seadevil-chess_0.48_all.deb
 ```
 
 - The same command installs and updates. You may install a new version while the program is open: it offers **Update now** and the game goes on.
@@ -44,9 +44,9 @@ Click or drag on the graph to walk through the game. **X** shows the threat. **H
 
 ## Playing
 
-- **Against the computer**: four levels, or Maia, which plays like a person. You can take back a move, ask for a hint, offer a draw or resign. Finished games go to your own database.
+- **Against the computer**: a strength slider from 400 to 3200, or Maia, which plays like a person. Castle by moving the king two squares, or by clicking king and rook in either order. You can take back a move, ask for a hint, offer a draw or resign. Finished games go to your own database.
 - **Play on Lichess**: log in on their website; the program never sees your password. Lichess only lets programs like this one look for opponents at 5 + 5, 8 + 0 or slower. **While you play a person, engines, databases, tables and the teacher are off in every tab.**
-- **Invite a friend**: creates a link; your friend plays in the browser with no account. It needs an invite server to work over the internet. You can host your own: see [CONVITES.md](CONVITES.md), in Portuguese. **By correspondence**, each side has 1 to 14 days per move.
+- **Invite a friend**: creates a link; your friend plays in the browser with no account. It needs an invite server to work over the internet. You can host your own: see [CONVITES.md](CONVITES.md), in Portuguese. **By correspondence**, each side has 1 to 14 days per move, always without an engine. **Side board** opens a second board to try moves; the game does not change.
 - **Crazyhouse**: against the computer, a friend on the same device, or Lichess, with analysis by Fairy-Stockfish or CrazyAra. The program offers the engine the first time.
 - **Premove**: make your move while the opponent thinks. A right-click or **Esc** cancels it.
 
@@ -67,7 +67,7 @@ Click or drag on the graph to walk through the game. **X** shows the threat. **H
 
 ## AI teacher
 
-The **Teacher** button opens a chat beside the board. It sees the position, checks its claims with the engine, draws arrows and asks you questions. It uses the Claude Code or Codex account already on this computer, or an API key kept in the system keyring. Your questions and the position go to that company. The teacher receives only the chess tools: it cannot read your files or run commands.
+The **Teacher** button opens a chat beside the board. It sees the position, checks its claims with the engine, draws arrows and asks you questions. Ask it to present a whole game: the board plays the explanation scene by scene, with arrows, painted squares, lines and questions. You can pause, go back, ask, and save the explanations in the game. It uses the Claude Code or Codex account already on this computer, or an API key kept in the system keyring. Your questions and the position go to that company. The teacher receives only the chess tools: it cannot read your files or run commands.
 
 It can also be used from Claude or Codex themselves:
 
@@ -78,7 +78,7 @@ codex mcp add gambito -- python3 -B "/usr/share/gambito/professor.py"
 
 ## Appearance
 
-Press **T** for boards and pieces: 41 sets, 12 of them also in 3D, and 12 board colours. **D** switches between flat and 3D. In 3D, drag outside the squares to turn the board, use the wheel to zoom, and click the cube for ready-made views. The gestures follow FreeCAD's CAD style.
+Press **T** for boards and pieces: 46 sets, 13 of them also in 3D, and 12 board colours. **D** switches between flat and 3D. In 3D, drag outside the squares to turn the board, use the wheel to zoom, and click the cube for ready-made views. The gestures follow FreeCAD's CAD style.
 
 ## Translating
 

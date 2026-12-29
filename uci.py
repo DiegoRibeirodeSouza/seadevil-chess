@@ -1,5 +1,6 @@
 """UCI session shared by sequential searches on the local chess board."""
 import collections
+import math
 import itertools
 import os
 import queue
@@ -75,6 +76,29 @@ def command(ms, clocks=None):
             raise ValueError(k)
     return 'go ' + ' '.join(f'{k} {clocks[k]}' for k in fields)
 
+
+# Força do adversário em pontos, como o rating. De 1320 para cima quem imita é o próprio Stockfish.
+# Abaixo, ele pensa raso e às vezes escolhe um lance pior: quanto menos pontos, mais descuido.
+MAXIMA=3200
+ANTIGOS=(1320,1950,2850,MAXIMA)  # os quatro níveis de até a 0.47, nas partidas já guardadas
+# Profundidade e descuido medidos em partidas entre degraus vizinhos e contra o 1320 do Stockfish (28/12/2026).
+FRACO=((400,3),(1049,3),(1050,4),(1259,4),(1260,5),(1319,5))
+DESCUIDO=((400,230),(500,150),(875,90),(1049,72),(1050,78),(1180,65),(1259,58),(1260,62),(1319,56))
+NIVEL=((1320,0),(1950,4),(2850,11),(3190,19))
+NOS=((400,1),(1320,1),(1950,40),(2850,250),(3190,2000))
+FUNDO=((400,1),(1320,1),(1950,3),(2850,6),(3190,12))
+def em_curva(x,curva):
+    for (a,u),(b,v) in zip(curva,curva[1:]):
+        if x<=b:return u+(v-u)*max(0,x-a)/(b-a)
+    return curva[-1][1]
+def pontuar(skill):return None if skill<0 else ANTIGOS[skill] if skill<=3 else skill
+def descuidar(r,descuido,nome):
+    """Sorteia entre os lances vistos: quem perde pouco sai muito, quem perde muito sai pouco."""
+    linhas=[l for l in r['lines'] if l['score'] is not None]
+    if not linhas:return dict(r,best=r['lines'][0]['pv'][0]) if r['lines'] else r
+    nota=[max(-1500,min(1500,l['score'])) for l in linhas]
+    l=random.choices(linhas,[math.exp((n-nota[0])/descuido) for n in nota])[0]
+    return dict(lines=[l],depth=l['depth'],best=l['pv'][0],engine=nome)
 
 class Engine:
     def __init__(self):
@@ -232,8 +256,10 @@ class Engine:
                 if self.last!=(position,skill):
                     self._send('ucinewgame')
                 self.last=(position,skill)
-                self._send('setoption name MultiPV value '+str(limit))
-                self._send('setoption name Skill Level value '+str([0,4,11,20][skill]))
+                # A força vem em pontos. Quem não tem ajuste de força pensa menos fundo.
+                pontos=pontuar(skill)
+                fraco,forte=self._ajustar(pontos)
+                self._send('setoption name MultiPV value '+str(16 if fraco else limit))
                 self._send('isready')
                 while self._receive()!='readyok':
                     pass
@@ -245,8 +271,9 @@ class Engine:
                     go=command(ms,clocks)
                     ms=clocks[key]
                 # Sem ajuste de força, o nível vem de pensar menos fundo.
-                if 0<=skill<3 and self.options and 'Skill Level' not in self.options:
-                    go=f'go nodes {[1,40,250][skill]}' if 'Centi_CPuct_Init' in self.options else f'go depth {[1,3,6][skill]}'
+                if fraco:go=f'go depth {fraco[0]}'
+                elif not forte:
+                    go=f"go nodes {round(em_curva(pontos,NOS))}" if 'Centi_CPuct_Init' in self.options else f"go depth {round(em_curva(pontos,FUNDO))}"
                 # A Maia imita gente pela primeira impressão da rede. Calcular a deixaria forte demais.
                 if humano:go='go nodes 1'
                 self.deadline=time.monotonic()+ms/1000+6
@@ -254,6 +281,7 @@ class Engine:
                 searching=True
                 self.cancelled=cancelled
                 if humano:return self._first_sight(fen)
+                if fraco:return descuidar(self._collect(16,-1),fraco[1],self.name)
                 return self._collect(limit,skill,emit)
             except InterruptedError:
                 if not (searching and self._stop()):
@@ -299,6 +327,25 @@ class Engine:
         opening=int((fen.split()+['1']*6)[5])<=8 and sum(c.isalpha() for c in fen.split()[0])>=26
         if opening and len(usual)>1:best=random.choices(usual,[chances[m] for m in usual])[0]
         return dict(lines=[dict(pv=[best],score=None)],depth=0,best=best,engine=self.name,chances=chances)
+
+    def _ajustar(self,pontos):
+        """Devolve ((profundidade, descuido), None) para força abaixo do que o motor sabe imitar, ou (None, se ele mesmo cuida da força)."""
+        elo=self.options.get('UCI_Elo')
+        inteiro=pontos is None or pontos>=MAXIMA
+        if elo and 'UCI_LimitStrength' in self.options:
+            menor,maior=int(elo.get('min') or 1320),int(elo.get('max') or 3190)
+            fraco=not inteiro and pontos<menor
+            # Na força inteira vale o que a pessoa escolheu nos ajustes do motor.
+            meu=self.ajustes or {}
+            limitar=str(meu.get('UCI_LimitStrength',False)).lower() if inteiro else 'false' if fraco else 'true'
+            self._send('setoption name UCI_LimitStrength value '+limitar)
+            if inteiro and 'UCI_Elo' in meu:self._send(f"setoption name UCI_Elo value {meu['UCI_Elo']}")
+            if not inteiro and not fraco:self._send(f'setoption name UCI_Elo value {min(maior,pontos)}')
+            return ((round(em_curva(pontos,FRACO)),em_curva(pontos,DESCUIDO)) if fraco else None),True
+        if not self.options or 'Skill Level' in self.options:
+            self._send('setoption name Skill Level value '+str(20 if inteiro else round(em_curva(pontos,NIVEL))))
+            return None,True
+        return None,inteiro
 
     def _collect(self,limit,skill,emit=None):
         batches={}

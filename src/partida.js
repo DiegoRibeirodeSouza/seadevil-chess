@@ -96,7 +96,7 @@ function keepGame(){
  const root=path[0]
  if(!dados||root.kept||!facing()||playFloor||!blank()||path.length<13)return
  root.kept=true;remember()
- const was=root.headers,now=new Date(),foe=isCasa(base)||rival?foeName():foeName()+' · '+['iniciante','casual','clube','forte'][level],me=human==='w'
+ const was=root.headers,now=new Date(),foe=isCasa(base)||rival?foeName():foeName()+' · '+(strength(level)>=TOP?'força máxima':strength(level)),me=human==='w'
  root.headers={Event:'Partida contra a máquina',Site:'Seadevil Chess',Date:now.getFullYear()+'.'+String(now.getMonth()+1).padStart(2,'0')+'.'+String(now.getDate()).padStart(2,'0'),White:me?'Você':foe,Black:me?foe:'Você',...(was?.TimeControl?{TimeControl:was.TimeControl}:{})}
  let text
  try{text=pgn()}finally{if(was)root.headers=was;else delete root.headers}

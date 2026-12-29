@@ -166,13 +166,14 @@ let resignWait
 function liveUI(){
  clearInterval(liveUI.timer)
  rematchUI();chatUI();pastUI()
+ if(pane==='sketch')sketchDraw()
  $('liveBar').hidden=!liveOn()
  if(!liveOn())return
  const j=room?.jogo
  if(!j)return
  liveUI.timer=setInterval(()=>{drawLiveClocks();claimUI()},100)
  const moved=j.lances.length>1,theirs=j.empate==='dele'||j.volta==='dele'
- $('liveTitle').textContent=j.amigo?(j.carta?j.ritmo+' · '+(j.ajuda?'com motor liberado':'sem motor'):'Com um amigo · '+j.ritmo):'Lichess · '+(j.casa?'Crazyhouse · ':'')+j.ritmo+' · '+(j.vale?'valendo rating':'amistosa')
+ $('liveTitle').textContent=j.amigo?(j.carta?j.ritmo+' · sem motor':'Com um amigo · '+j.ritmo):'Lichess · '+(j.casa?'Crazyhouse · ':'')+j.ritmo+' · '+(j.vale?'valendo rating':'amistosa')
  $('liveText').textContent=!j.conectado?'Sem conexão com '+(j.amigo?'o servidor de convites':'o Lichess')+'. Tentando de novo…':j.empate==='dele'?'Seu adversário propõe empate.':j.volta==='dele'?'Seu adversário pede para voltar o lance.':j.sumiu?'Seu adversário saiu da partida.':j.empate==='seu'?'Você propôs empate.':j.volta==='seu'?'Você pediu para voltar o lance.':computer()?j.carta?'Vez de '+rivalName(j)+'. Pode guardar a partida: o Seadevil avisa quando for a sua.':'Vez do adversário.':j.carta?'Sua vez.':moved?'Sua vez.':'Sua vez. O relógio começa depois do primeiro lance de cada um.'
  $('liveYes').hidden=$('liveNo').hidden=!theirs
  $('liveYes').textContent=j.empate==='dele'?'Aceitar empate':'Deixar voltar'
@@ -184,7 +185,7 @@ function liveUI(){
  $('liveBack').hidden=!moved||theirs||j.amigo
  $('liveBack').textContent=j.volta==='seu'?'Cancelar o pedido':j.contra_maquina?'Voltar o lance':'Pedir para voltar'
  $('liveAbort').hidden=moved;$('liveResign').hidden=!moved
- $('liveStudy').hidden=!j.carta||!j.ajuda||path.length<2;$('liveNote').hidden=$('liveLater').hidden=!j.carta
+ $('liveNote').hidden=$('liveLater').hidden=$('liveSketch').hidden=!j.carta
  claimUI()
 }
 // Só dá para reivindicar na vez do adversário e depois do prazo. Até lá, a tela conta o tempo que falta.
@@ -262,7 +263,7 @@ $('rematchYes').onclick=()=>answerRematch(true)
 $('rematchNo').onclick=()=>answerRematch(false)
 $('overRematch').onclick=async()=>{const b=$('overRematch');b.disabled=true;await tell('revanche');b.disabled=false}
 // Conversa com o adversário. O texto dele entra sempre como texto, nunca como página, e endereço nenhum vira link.
-const chatPhrases={start:[['Hello!','Olá!'],['Good luck!','Boa sorte!'],['Have fun!','Divirta-se!'],['You too!','Você também!']],end:[['Good game!','Bom jogo!'],['Well played!','Jogou bem!'],['Thank you!','Agradeço!'],['Bye!','Tchau!']]}
+const chatPhrases={start:[['Hello','Olá!'],['Good luck','Boa sorte!'],['Have fun!','Divirta-se!'],['You too!','Você também!']],end:[['Good game','Bom jogo!'],['Well played','Jogou bem!'],['Thank you','Agradeço!'],['Bye!','Tchau!']]}
 let chatDrawn=''
 function chatUI(){
  const here=live||past,j=here&&room?.jogo?.id===here.id?room.jogo:null,quiet=cfg.chat===false,his=j?.conversa.filter(x=>x.de!=='eu').length||0
@@ -291,7 +292,11 @@ function chatUI(){
 async function talk(text){
  if(!text.trim())return
  $('chatErr').textContent=''
- try{await act('falar',{texto:text});return true}catch(e){$('chatErr').textContent=e.message}
+ try{await act('falar',{texto:text});return true}catch(e){
+  $('chatErr').textContent=e.message
+  const g=room?.jogo
+  if(g&&!g.amigo&&/pelo site|on the website/.test(e.message))$('chatErr').insertAdjacentHTML('beforeend',' <a target="_blank" rel="noopener" href="https://lichess.org/'+esc(g.id)+'">Abrir a partida no site</a>')
+ }
 }
 // Depois da partida, esconder vale só para ela.
 $('chatMute').onclick=()=>{if(past&&cfg.chat!==false)past.chat=false;else{cfg.chat=cfg.chat===false;put('cfg',cfg)}liveUI()}
@@ -310,7 +315,7 @@ document.addEventListener('click',e=>{
  const id=e.target?.closest?.('button')?.id
  // Por correspondência, dá para sair a qualquer hora. A partida fica na lista.
  if(liveOn()&&live.mail&&['home','analysis','play','training','database','library','import'].includes(id)){void leaveMail();if(id==='home'||id==='analysis'){e.preventDefault();e.stopPropagation()}return}
- if(liveOn()&&live.mail&&['review','duel','trainHere','explore','power','threat','lesson'].includes(id)){e.preventDefault();e.stopPropagation();return say(room.jogo?.ajuda?'Use o botão Analisar, ao lado de Guardar.':'Vocês combinaram jogar sem motor.')}
+ if(liveOn()&&live.mail&&['review','duel','trainHere','explore','power','threat','lesson'].includes(id)){e.preventDefault();e.stopPropagation();return say('Os motores voltam quando a partida acabar. Para experimentar lances, use o tabuleiro ao lado.')}
  if(!liveOn()||!['home','analysis','play','training','database','library','import','export','save','lesson','review','duel','trainHere','explore','noteBtn','power','threat','auto','takeOver','pace'].includes(id))return
  e.preventDefault();e.stopPropagation();say('Termine a partida ou abandone antes de sair dela.')
 },true)

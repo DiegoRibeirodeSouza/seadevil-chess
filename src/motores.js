@@ -14,11 +14,13 @@ async function loadMotors(){
  if(news&&isCasa(base)&&path.length&&!view){strips();think()}
  return d
 }
-// Escolha do adversário: o motor, em quatro níveis, ou a Maia, que imita jogadores de 1100 a 1900.
+// Escolha do adversário: o motor, com a força na régua, ou a Maia, que imita jogadores de 1100 a 1900.
 const humans=()=>motorList.filter(m=>m.grupo==='maia')
+const forceSlider=(id,now)=>{const v=strength(now);return '<div class="ruler force"><label for="'+id+'">Força do adversário</label><output id="'+id+'Text" for="'+id+'">'+strengthText(v)+'</output><input type="range" id="'+id+'" data-force min="400" max="'+TOP+'" step="50" value="'+v+'" aria-valuetext="'+strengthText(v)+'"></div>'}
+document.addEventListener('input',e=>{const r=e.target;if(r?.dataset?.force==null)return;const t=strengthText(+r.value);$(r.id+'Text').textContent=t;r.setAttribute('aria-valuetext',t)})
 function foeFields(id,now,foe=''){
  const can=native&&dados
- return '<div class="foe" id="'+id+'Box">'+(can?options(id+'Kind','Adversário',['Motor','Maia, joga como gente'],+!!foe):'')+options(id,'Nível do adversário',['Iniciante','Casual','Clube','Forte'],now)+
+ return '<div class="foe" id="'+id+'Box">'+(can?options(id+'Kind','Adversário',['Motor','Maia, joga como gente'],+!!foe):'')+forceSlider(id,now)+
   (can?'<label id="'+id+'Maia" hidden>Nível da Maia<select id="'+id+'Rating">'+[1100,1200,1300,1400,1500,1600,1700,1800,1900].map(n=>'<option value="maia-'+n+'"'+('maia-'+n===(foe||cfg.maia||'maia-1500')?' selected':'')+'>'+n+'</option>').join('')+'</select></label><div id="'+id+'Get" hidden><small>A Maia ainda não está neste computador.</small><button type="button" id="'+id+'Load" class="secondary">Baixar a Maia</button></div>':'')+'</div>'
 }
 function bindFoe(id){

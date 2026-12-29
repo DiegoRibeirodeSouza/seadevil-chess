@@ -45,7 +45,7 @@ def retrato():
         saida = []
         for c in todas().values():
             e = c['estado']
-            saida.append(dict(id=c['id'], rival=e.get('opponent', ''), dias=c['dias'], ajuda=c['ajuda'], cor=e.get('color', '')[:1], ensaio=c['ensaio'], link=lugar(c)['site'] + '/c/' + c['codigo'],
+            saida.append(dict(id=c['id'], rival=e.get('opponent', ''), dias=c['dias'], cor=e.get('color', '')[:1], ensaio=c['ensaio'], link=lugar(c)['site'] + '/c/' + c['codigo'],
                 situacao=e['status'], minha=bool(e.get('isMyTurn')), venceu=e.get('winner', '')[:1], lances=e.get('moves', 0), falta=max(0, round(c['prazo'] - time.time())), empate=bool(e.get('draw')) and e['draw'] != e['color'],
                 revanche=bool(e.get('rematch')) and e['rematch'] != e['color'], novas=max(0, e.get('chat', 0) - c['lidas']), vista=c['vista'], sem_rede=c.get('sem_rede', False)))
         ordem = lambda c: (c['situacao'] == 'created', c['situacao'] != 'started', not c['minha'], c['falta'])
@@ -132,15 +132,15 @@ def vigiar():
 aberta = lambda: None
 
 
-def convidar(dias, ajuda, cor, nome):
+def convidar(dias, cor, nome):
     nome = ' '.join(nome.split())[:24]
     if dias not in DIAS or cor not in ('random', 'white', 'black'):raise ValueError('Pedido inválido.')
     if not nome:raise ValueError('Escreva o seu nome. É como o seu amigo vai ver você.')
     if len(todas()) >= 30:raise ValueError('Você já tem 30 partidas por correspondência. Termine alguma antes.')
     onde = convites.destino()
-    with convites.chamar(onde, '/api/challenge/open', {'days': dias, 'assist': str(ajuda).lower(), 'color': cor, 'name': nome}) as r:d = json.load(r)
+    with convites.chamar(onde, '/api/challenge/open', {'days': dias, 'assist': 'false', 'color': cor, 'name': nome}) as r:d = json.load(r)
     convites.anotar(nome=nome)
-    c = dict(id=d['id'], codigo=d['code'], site=onde['site'], chave=d['token'], ensaio=onde['ensaio'], dias=dias, ajuda=ajuda, prazo=0, lidas=0, vista=False, estado=dict(status='created', color='' if cor == 'random' else cor))
+    c = dict(id=d['id'], codigo=d['code'], site=onde['site'], chave=d['token'], ensaio=onde['ensaio'], dias=dias, prazo=0, lidas=0, vista=False, estado=dict(status='created', color='' if cor == 'random' else cor))
     with trava:
         todas()[c['id']] = c
         guardar()
@@ -188,7 +188,7 @@ def protegida(fen):
     with trava:
         for c in todas().values():
             e = c['estado']
-            if c['ajuda'] or e['status'] != 'started' or e.get('moves', 0) < LIVRE or not e.get('fen'):continue
+            if e['status'] != 'started' or e.get('moves', 0) < LIVRE or not e.get('fen'):continue
             if c.get('de') != e['fen']:
                 c['de'], perto = e['fen'], {' '.join(e['fen'].split()[:2])}
                 for m in Tabuleiro(e['fen']).legais():
@@ -203,7 +203,7 @@ def protegida(fen):
 def protegida_em(inicial, lances, indices):
     """A mesma pergunta para um exame de várias posições da mesma partida."""
     with trava:
-        if not any(not c['ajuda'] and c['estado']['status'] == 'started' and c['estado'].get('moves', 0) >= LIVRE for c in todas().values()):return ''
+        if not any(c['estado']['status'] == 'started' and c['estado'].get('moves', 0) >= LIVRE for c in todas().values()):return ''
     quais, t = set(indices), Tabuleiro(inicial)
     for i in range(len(lances) + 1):
         if i in quais:

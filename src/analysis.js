@@ -1,11 +1,16 @@
 const workerURL=URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'}))
 const recentAnalysis=new Map()
+// A força do adversário em pontos, de 400 a 3200. Até a 0.47 eram quatro níveis, de 0 a 3, que continuam nas partidas guardadas.
+const TOP=3200
+const strength=v=>v<4?[1320,1950,2850,TOP][v]:Math.max(400,Math.min(TOP,v))
+const strengthName=v=>v>=TOP?'Força máxima':v<700?'Aprendendo':v<1100?'Iniciante':v<1500?'Casual':v<1900?'Clube':v<2300?'Forte':v<2700?'Mestre':'Quase imbatível'
+const strengthText=v=>v>=TOP?strengthName(v):v+' · '+strengthName(v)
 // A posição que o programa se negou a analisar: é de uma partida por correspondência combinada sem motor.
 let guarded=null
 function request(fen,ms,limit,callback,skill=-1,idx=at,forDuel=false){
  guarded=null
  // Só o nível mais forte administra o próprio relógio. Nos outros a resposta é rápida, como sem relógio.
- const clocks=skill>=3?uciBalances():null
+ const clocks=skill>=0&&strength(skill)>=TOP?uciBalances():null
  // idx negativo: posição avulsa, sem o histórico da partida.
  const initial=idx<0?fen:base,moves=path.slice(1,idx+1).map(n=>n.m)
  limit=Math.min(limit,new Chess(fen).raw.moves().length)
@@ -33,7 +38,7 @@ function request(fen,ms,limit,callback,skill=-1,idx=at,forDuel=false){
   worker=new Worker(workerURL)
   worker.onmessage=e=>{if(!off)callback(e.data);if(e.data.done)worker.terminate()}
   worker.onerror=()=>{if(!off){say('Falha no motor local.');callback({done:true,lines:[]})}worker.terminate()}
-  worker.postMessage({fen,ms,limit,depth:skill===0?2:skill===1?3:7})
+  worker.postMessage({fen,ms,limit,depth:skill<0||strength(skill)>=2600?7:strength(skill)<800?1:strength(skill)<1500?2:strength(skill)<2100?3:5})
  }
  const receive=data=>{
   if(off)return
@@ -125,8 +130,9 @@ function think(){
  }
  const began=performance.now()
  let finished=false
- let bot=computer(),fen=g.fen(),n=bot?[5,3,1,1][level]:cfg.n
- running=request(fen,bot?(matchClock?level<3?Math.min(clockBudget(),[260,480,900][level]):clockBudget():ending?700:[260,480,900,2200][level]):cfg.ms,n,show,bot?level:-1)
+ const force=strength(level),brief=Math.round(260+(force-400)*.25)
+ let bot=computer(),fen=g.fen(),n=bot?force<1500?5:force<2100?3:1:cfg.n
+ running=request(fen,bot?(matchClock?force<TOP?Math.min(clockBudget(),brief):clockBudget():ending?700:force<TOP?brief:2200):cfg.ms,n,show,bot?level:-1)
  if(!bot&&cloudOn())askCloud(place,key,data=>show({...data,done:finished}))
  function show(data){
   if(!data.lines?.length){
@@ -136,7 +142,7 @@ function think(){
   if(bot){
    if(data.done&&computer()){
     if(ending)judgeEnding(data.lines[0].score)
-    let idx=native?0:Math.floor(Math.random()**(level===1?2:1)*data.lines.length)
+    let idx=native?0:Math.floor(Math.random()**(force<1500?1:2)*data.lines.length)
     const u=data.lines[idx].pv[0],here=path[at],wait=rival?650-(performance.now()-began):0
     if(wait<=0)return void move(obj(u),true)
     // A Maia responde na hora. Uma pausa curta deixa ver o lance.
@@ -240,9 +246,10 @@ $('threat').onclick=()=>{
 $('power').onclick=()=>{power=!power;remember();think();meter();historyUI()}
 function arrowsUI(){
  $('showArrows').setAttribute('aria-pressed',wantArrows());$('duelArrows').setAttribute('aria-pressed',wantArrows())
- $('duelArrows').hidden=!duel;$('duelArrows').innerHTML=icon('MoveUpRight')+(wantArrows()?'Ocultar setas':'Mostrar setas')
+ $('duelArrows').hidden=!duel;$('duelArrows').innerHTML=icon('MoveUpRight')+(wantArrows()?['Seta: o lance','Setas: raciocínio','Setas: alternativas'][duelKind()]:'Sem setas')
 }
-$('showArrows').onclick=$('duelArrows').onclick=()=>{
+$('duelArrows').onclick=openDuelArrows
+$('showArrows').onclick=()=>{
  if(duel)cfg.duelArrows=!wantArrows();else cfg.arrows=!cfg.arrows
  put('cfg',cfg);arrowsUI();arrows()
 }

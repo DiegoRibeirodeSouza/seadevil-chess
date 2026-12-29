@@ -26,6 +26,10 @@ PERDIDA = 600
 def limite(j):return max(PERDIDA, ((j.get('w') or 0) + (j.get('b') or 0)) / 1000 + 60)
 # Depois do fim, a conversa ainda é conferida por este tempo. A conexão da partida já fechou.
 DESPEDIDA = 600
+# As regras do Lichess contra repetição (lila, security/Flood.scala) valem para a conta, e não para a partida: contam as duas
+# últimas mensagens, mesmo de outra partida, até passar um minuto sem nenhuma tentativa. Estas frases escapam da regra.
+LIVRES = {'Hello', 'Good luck', 'Have fun!', 'You too!', 'Good game', 'Well played', 'Thank you', "I've got to go", 'Bye!'}
+ditas, tentou = [], 0  # (hora, texto) do que foi publicado, o mais novo primeiro; hora da última tentativa que chegou lá
 # E a presença do adversário, por este. O pedido de revanche só faz sentido se ele ainda estiver por lá.
 PRESENCA = 1800
 # O que não sai para a tela: chaves e controle interno.
@@ -127,7 +131,7 @@ class Mesa:
 
     def travado(self):
         # Por correspondência, só trava a partida combinada sem motor, e só enquanto ela está no tabuleiro.
-        with trava:return bool(self.andamento or self.jogo and not self.jogo['fim'] and not self.jogo['ajuda'])
+        with trava:return bool(self.andamento or self.jogo and not self.jogo['fim'])
 
     def mostrar(self, aviso=None):
         if aviso is not None:self.aviso = aviso
@@ -486,20 +490,38 @@ class Mesa:
         if not 0 < len(texto) <= 140:raise ValueError('A mensagem pode ter até 140 letras.')
         minhas = lambda: sum(x['de'] == 'eu' for x in j['conversa'])
         antes = minhas()
+        if not j['convite']:self.conferir_repeticao(texto)
         chamar('/api/board/game/%s/chat' % j['id'], dict(room='player', text=texto), convite=j['convite']).close()
         # O Lichess responde que sim até quando não publica. Só vale o que voltar escrito na conversa.
         limite = time.monotonic() + (0 if j['fim'] and not j['convite'] else 1.5)
         while minhas() == antes and time.monotonic() < limite:time.sleep(.05)
         # O servidor de convites só confirma o que publicou.
         if j['convite']:return
-        for _ in range(3):
-            if minhas() > antes:return
+        global tentou
+        tentou = time.monotonic()
+        for i in range(4):
+            if minhas() > antes:break
+            if i:time.sleep(.7)
             self.ler_conversa(j)
-            if minhas() == antes:time.sleep(.7)
-        if minhas() > antes:return
-        # As regras de repetição do site: https://github.com/lichess-org/lila, security/Flood.scala.
-        if any(parecidas(texto, x) for x in [x['texto'] for x in j['conversa'] if x['de'] == 'eu'][-2:]):raise ValueError('O Lichess não publica mensagens quase iguais em seguida. Escreva de outro jeito ou espere um minuto.')
-        raise ValueError('O Lichess não publicou esta mensagem. Ele barra muitas mensagens em poucos segundos e textos com cara de propaganda.')
+        if minhas() > antes:
+            ditas.insert(0, (tentou, texto))
+            del ditas[5:]
+            return
+        repetida = texto not in LIVRES and any(parecidas(texto, x) for x in [x['texto'] for x in j['conversa'] if x['de'] == 'eu'][-2:])
+        caixa.anotar(conversa='repetida' if repetida else 'calada', letras=len(texto), publicadas=antes)
+        if repetida:raise ValueError('O Lichess não publica mensagens quase iguais em seguida. Escreva de outro jeito ou espere um minuto.')
+        raise ValueError('O Lichess recebeu a mensagem, mas não a publicou, e não disse por quê. Tente pelo site: se lá também não sair, a restrição é da sua conta.')
+
+    def conferir_repeticao(self, texto):
+        """O que o Lichess descartaria calado nem é enviado: cada tentativa recusada faz o minuto de espera recomeçar."""
+        agora = time.monotonic()
+        if agora - tentou >= 60:ditas.clear()
+        if len(ditas) == 5 and agora - ditas[4][0] < 10:
+            caixa.anotar(conversa='depressa')
+            raise ValueError('Muitas mensagens seguidas. O Lichess aceita cinco a cada dez segundos.')
+        if texto not in LIVRES and any(parecidas(texto, t) for _, t in ditas[:2]):
+            caixa.anotar(conversa='repetida')
+            raise ValueError('Quase igual a uma das suas duas últimas mensagens, e o Lichess não publicaria. Escreva de outro jeito ou espere %d s.' % (61 - agora + tentou))
 
     # --- A partida ---
     def abrir(self, ident, convite=None, carta=False):
@@ -509,12 +531,12 @@ class Mesa:
             self.soltar()
             self.aviso, self.desafios = '', {k: v for k, v in self.desafios.items() if not v['revanche']}
             agora = time.monotonic()
-            j = self.jogo = dict(id=ident, pronta=False, fim='', lances=[], conversa=[], contra_maquina=False, recebido=agora, contato=agora, conectado=False, convite=convite, amigo=bool(convite), carta=carta, ajuda=bool(carta and correio.todas().get(ident, {}).get('ajuda')), dias=0, pedido='', presenca='', sumiu=None, visto=agora, comeco=None, propos=None, empate='', volta='')
+            j = self.jogo = dict(id=ident, pronta=False, fim='', lances=[], conversa=[], contra_maquina=False, recebido=agora, contato=agora, conectado=False, convite=convite, amigo=bool(convite), carta=carta, dias=0, pedido='', presenca='', sumiu=None, visto=agora, comeco=None, propos=None, empate='', volta='')
             if convite:self.amigo = j
             # A de correspondência volta pela lista, e não sozinha.
             if not carta:
                 with open(os.open(guardada(), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as f:json.dump(dict(id=ident, quando=time.time(), convite=convite), f)
-        if not j['ajuda']:ao_travar()
+        ao_travar()
         threading.Thread(target=self.acompanhar, args=(j,), daemon=True).start()
         self.vigiar()
         self.mostrar()
@@ -565,7 +587,7 @@ class Mesa:
                 j.update(pronta=True, brancas=lado(e['white']), pretas=lado(e['black']), cor=minha[0] if j['convite'] else 'b' if e['black'].get('id') == eu else 'w', vale=e.get('rated', False), casa=e.get('variant', {}).get('key') == 'crazyhouse',
                     inicial='' if e.get('initialFen', 'startpos') == 'startpos' else e['initialFen'], criada=e.get('createdAt', 0),
                     relogio=[e['clock']['initial'], e['clock']['increment']] if e.get('clock') else None, contra_maquina=bool(e['white'].get('aiLevel') or e['black'].get('aiLevel')),
-                    ritmo='%g+%g' % (e['clock']['initial'] / 60000, e['clock']['increment'] / 1000) if e.get('clock') else passo(e['daysPerTurn']) if e.get('daysPerTurn') else 'Sem relógio', dias=e.get('daysPerTurn') or 0, ajuda=bool(e.get('assist')))
+                    ritmo='%g+%g' % (e['clock']['initial'] / 60000, e['clock']['increment'] / 1000) if e.get('clock') else passo(e['daysPerTurn']) if e.get('daysPerTurn') else 'Sem relógio', dias=e.get('daysPerTurn') or 0)
                 if j['convite']:j.update(conversa=[dict(de='eu' if x['color'] == minha else 'rival', texto=x['text'][:300]) for x in e['chat']], pedido=e['rematch'] and ('sua' if e['rematch'] == minha else 'dele'))
                 e = dict(e['state'], type='gameState')
                 if not j['contra_maquina'] and not j['convite']:threading.Thread(target=self.acompanhar_conversa, args=(j,), daemon=True).start()
@@ -750,7 +772,7 @@ def atender(req):
         convites.configurar(str(req.get('endereco') or ''), str(req.get('chave') or ''))
         return dict(convites.ajuste(), chave=bool(req.get('endereco')))
     elif o == 'convidar':mesa.convidar(int(req['minutos']), int(req['incremento']), str(req.get('cor') or 'random'), str(req.get('nome') or ''))
-    elif o == 'corresponder':return correio.convidar(int(req['dias']), req.get('ajuda') is True, str(req.get('cor') or 'random'), str(req.get('nome') or ''))
+    elif o == 'corresponder':return correio.convidar(int(req['dias']), str(req.get('cor') or 'random'), str(req.get('nome') or ''))
     elif o == 'carta':mesa.abrir_carta(str(req['id']))
     elif o == 'tirar carta':correio.tirar(str(req['id']))
     elif o == 'desistir':mesa.cancelar()

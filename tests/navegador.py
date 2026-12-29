@@ -76,6 +76,13 @@ class Page:
 
     def click(self, ident):
         """Clique de mouse de verdade. Falha se algo cobrir o botão."""
+        # Uma mensagem que chega empurra os botões: espera a posição assentar.
+        onde, antes = '(()=>{const r=$(%r).getBoundingClientRect();return [r.x,r.y]})()' % ident, None
+        for _ in range(20):
+            agora = self.js(onde)
+            if agora == antes:break
+            antes = agora
+            time.sleep(.08)
         x, y = self.js('(()=>{const e=$(%r);e.scrollIntoView({block:"nearest"});const r=e.getBoundingClientRect(),'
             'x=r.x+r.width/2,y=r.y+r.height/2,t=document.elementFromPoint(x,y);'
             'if(e.disabled||!r.width||!(t===e||e.contains(t)))throw Error("Botão inacessível: "+e.id);return [x,y]})()' % ident)
@@ -1419,7 +1426,7 @@ class FalsaMesa:
         from urllib.parse import parse_qs, urlsplit
         self.cond, self.events, self.asked, self.game, self.seeking, self.refuse, self.cut = threading.Condition(), [], [], None, 0, False, 0
         self.streams = 0
-        self.chat, self.mudo, self.desafio, self.vencido = [], False, None, False
+        self.chat, self.mudo, self.desafio, self.vencido, self.ditas, self.enviadas = [], False, None, False, [], 0
         self.variante = 'standard'
         # surdo: responde que sim e não faz nada. fora: o adversário já perdeu o prazo.
         self.surdo = self.fora = False
@@ -1511,7 +1518,13 @@ class FalsaMesa:
                         yield dict(done=d['resposta'])
                     return self.flow(run())
                 if self.path.endswith('/chat'):
-                    if not me.mudo:me.dizer('Aluno_X', q['text'])
+                    # Como o Lichess: responde que sim mesmo quando descarta, lembra por conta e não por partida.
+                    import jogar
+                    ditas, t = me.ditas, q['text']
+                    me.enviadas += 1
+                    if not me.mudo and (t in jogar.LIVRES or not any(jogar.parecidas(t, x) for x in ditas[:2])):
+                        ditas.insert(0, t)
+                        me.dizer('Aluno_X', t)
                     return self.say(dict(ok=True))
                 if self.path.endswith('/accept') and me.vencido:return self.say(dict(error='No such challenge'), 404)
                 if self.path.endswith('/accept'):
@@ -1634,8 +1647,8 @@ def revanche():
     # Frase pronta e texto escrito. As letras digitadas não viram atalhos.
     p.js("$('chatQuick').querySelector('button').click()")
     p.until("$('chatLines').children.length===4")
-    check(p.js(linhas)[-1], 'eu Você Hello!')
-    check(p.js("[...$('chatQuick').children].some(b=>b.textContent==='Hello!')"), False, 'frase usada sai')
+    check(p.js(linhas)[-1], 'eu Você Hello')
+    check(p.js("[...$('chatQuick').children].some(b=>b.textContent==='Hello')"), False, 'frase usada sai')
     p.js("$('chatText').focus()")
     virado = p.js('flip')
     for c in 'fxt bah':p.cdp('Input.dispatchKeyEvent', type='keyDown', key=c, text=c)
@@ -1646,7 +1659,8 @@ def revanche():
     # O Lichess às vezes aceita e não publica: a pessoa fica sabendo e o texto volta.
     fake.mudo = True
     p.js("$('chatText').value='perdida';$('chatForm').requestSubmit()")
-    p.until("$('chatErr').textContent.includes('não publicou')", 10)
+    p.until("$('chatErr').textContent.includes('Tente pelo site')&&$('chatErr').querySelector('a')?.href==='https://lichess.org/jogo0001'", 10)
+    p.shot('v462-recusada')
     check(p.js("[$('chatText').value,$('chatLines').children.length]"), ['perdida', 5])
     fake.mudo = False
     p.js("$('chatText').value='';$('chatMute').click()")
@@ -1666,7 +1680,7 @@ def revanche():
     else:raise AssertionError('revanche no meio da partida')
     fake.end('resign', 'white')
     p.until("live?.over&&!locked&&!$('overBar').hidden&&!$('overRematch').hidden")
-    check(p.js("[...$('chatQuick').children].map(b=>b.textContent)[0]"), 'Good game!')
+    check(p.js("[...$('chatQuick').children].map(b=>b.textContent)[0]"), 'Good game')
     # Depois do fim a conversa vem por leitura.
     fake.dizer('Rival', 'gg')
     p.until("$('chatLines').children.length===7", 9)
@@ -1853,8 +1867,19 @@ def fim_lichess():
     # O Lichess recusa a mensagem quase igual à anterior. A tela diz por quê.
     fake.mudo = True
     p.js("$('chatText').value='foi bom, f y';$('chatForm').requestSubmit()")
-    p.until("$('chatErr').textContent.includes('quase iguais')&&$('chatText').value==='foi bom, f y'", 10)
+    n = fake.enviadas
+    p.until("$('chatErr').textContent.includes('Quase igual a uma')&&$('chatText').value==='foi bom, f y'", 10)
+    check(fake.enviadas, n, 'a mensagem que seria descartada nem sai')
     fake.mudo = False
+    # Frase pronta repetida, de outra partida ou não, o Lichess publica.
+    for i in (3, 4):
+        jogar.mesa.falar('Good game')
+        p.until("$('chatLines').children.length===%d" % i, 9)
+    # Passado o minuto, a repetida volta a sair.
+    jogar.tentou -= 61
+    fake.ditas.clear()
+    jogar.mesa.falar('foi bom, f y')
+    p.until("$('chatLines').children.length===5", 9)
     p.js("$('chatText').value=''")
     # Um aviso atrasado da partida que acabou não trava a análise.
     fake.tell(**fake.start())
@@ -1954,11 +1979,11 @@ def grafico():
     p.until("$('arrows').innerHTML.includes('<')&&!$('duelArrows').hidden", 10)
     p.until("$('chart')?.chart", 15)
     p.shot('v23-duelo')
-    p.click('duelArrows')
+    p.key('a')
     lances = p.js('path.length')
     check(p.js("[$('arrows').innerHTML,cfg.arrows,cfg.duelArrows,!!duel]"), ['', p.js('cfg.arrows'), False, True])
     p.until('path.length>=%d' % (lances + 3), 10)
-    check(p.js("[$('arrows').innerHTML,$('duelArrows').textContent]"), ['', 'Mostrar setas'], 'continuam desligadas nos lances seguintes')
+    check(p.js("[$('arrows').innerHTML,$('duelArrows').textContent]"), ['', 'Sem setas'], 'continuam desligadas nos lances seguintes')
     p.press(*onde(1))
     check(p.js('!!duel'), True, 'clicar no gráfico não interrompe o duelo')
     p.click('duel')
@@ -2105,7 +2130,7 @@ def memoria():
     threading.Thread(target=gambito.zelar, daemon=True).start()
     p = Page(url, (1360, 900))
     p.until(READY)
-    vivos = lambda: [e.process.pid for e in [gambito.session, *gambito.outras.values()] if e.process and e.process.poll() is None]
+    vivos = lambda: [p.pid for p in [e.process for e in [gambito.session, *gambito.outras.values()]] if p and p.poll() is None]
     def gasto(pid):
         a = Path('/proc/%d/stat' % pid).read_text().rsplit(')', 1)[1].split()
         return int(a[11]) + int(a[12])
@@ -2704,14 +2729,14 @@ def amigo():
     return p
 
 
-def abrir_convite(p, dias=2, ajuda=0, cor=1):
+def abrir_convite(p, dias=2, cor=1):
     p.js("openInvite()")
     p.until("!!$('makeInvite')")
-    p.js("choose('inviteKind',1);choose('mailDays',%d);choose('mailHelp',%d);choose('inviteSide',%d);$('inviteName').value='Diego'" % (dias, ajuda, cor))
+    p.js("choose('inviteKind',1);choose('mailDays',%d);choose('inviteSide',%d);$('inviteName').value='Diego'" % (dias, cor))
 
 
 def correspondencia():
-    """Dias por lance: convite, entrada com o tabuleiro ocupado, guardar e voltar, aviso, trava só da partida sem motor, link de volta noutro aparelho, motor combinado, prazo e revanche."""
+    """Dias por lance: convite, entrada com o tabuleiro ocupado, guardar e voltar, aviso, trava dos motores, tabuleiro ao lado, link de volta noutro aparelho, prazo e revanche."""
     import correio, jogar
     correio.PASSO_CASA, avisos = .5, []
     correio.avisar = avisos.append
@@ -2751,6 +2776,12 @@ def correspondencia():
     a.diz('Jogue quando puder')
     p.shot('v39-partida')
     check(p.js("$('clockb').textContent"), '2 d 23 h', 'prazo em dias')
+    # O tabuleiro ao lado: a partida não muda e nada vai ao adversário.
+    p.click('liveSketch')
+    p.js("sketchGo('e7','e5');sketchGo('g1','f3')")
+    check(p.js("[sketch.lines,path.length,locked,room.jogo.lances.length]"), [[['e7e5', 'g1f3']], 2, True, 1])
+    p.shot('v48-carta')
+    p.click('sketchClose')
     a.shot('v39-amigo-jogo')
     # Guardar: o tabuleiro fica livre e a análise volta.
     p.click('liveLater')
@@ -2835,26 +2866,7 @@ def correspondencia():
     p.until("room.cartas.length===0")
     p.js("closeModal()")
     c.close()
-    # Com motor liberado: nada trava, e a partida vai para a análise num clique.
-    abrir_convite(p, ajuda=1)
-    p.click('makeInvite')
-    p.until("!!$('mailLink')")
-    d = Amigo(p.js("$('mailLink').value"), idioma='en-US')
-    d.diz('Allowed for both')
-    d.entra('Bob')
-    p.js("closeModal()")
-    p.until("!$('mailBar').hidden", 10)
-    p.click('mailOpen')
-    p.until("liveOn()&&live.mail&&path.length===1")
-    check(p.js("locked"), False, 'sem trava')
-    p.play('e2e4')
-    p.until("path.length===2&&!live.sending")
-    p.click('liveStudy')
-    p.until("!live&&power&&path.length===2")
-    p.until(READY)
-    p.shot('v39-analisar')
-    check([*b.errors, *d.errors], [], 'erros na página do amigo')
-    d.close()
+    check(b.errors, [], 'erros na página do amigo')
     return p
 
 
@@ -3316,7 +3328,7 @@ def professor():
     r = rpc('initialize', protocolVersion='2025-06-18', capabilities={}, clientInfo=dict(name='teste', version='1'))['result']
     check((r['protocolVersion'], 'tools' in r['capabilities'], 'português' in r['instructions']), ('2025-06-18', True, True))
     mcp.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
-    check(len(rpc('tools/list')['result']['tools']), 11)
+    check(len(rpc('tools/list')['result']['tools']), 15)
     check(rpc('nada')['error']['code'], -32601)
     check('não está aberto' in tool('ver_tabuleiro', bad=True), True)
     app.publicar(url[7:-1])
@@ -3481,7 +3493,7 @@ def tutor():
     ouviu = lambda: (d / 'claude-ouviu.txt').read_text().split('=====\n')[:-1]
     p.click('lesson')
     p.until("$('tutorLog').textContent.includes('Pergunte sobre')")
-    check(p.js("[$('tutor').hidden,getComputedStyle($('moves')).display,$('controls').offsetHeight>0,app=$('tutorLog').querySelectorAll('.tutorAsks button').length]"), [False, 'none', True, 4])
+    check(p.js("[$('tutor').hidden,getComputedStyle($('moves')).display,$('controls').offsetHeight>0,app=$('tutorLog').querySelectorAll('.tutorAsks button').length]"), [False, 'none', True, 5])
     p.shot('tutor-vazio')
     p.js("$('tutorLog').querySelector('.tutorAsks button').click()")
     p.until("tutor.fazendo==='Conferindo com o motor'")
@@ -4599,6 +4611,9 @@ def variantes():
     t = p.js('tallies()')
     r = p.js('report()')
     check([t[c].get(k, 0) for c in 'wb' for k in ('mild', 'warn', 'bad')], [r[c]['count'][k] for c in 'wb' for k in (1, 2, 3)], 'as contagens combinam')
+    # Os erros de Morphy ficam no limite da nota e mudam com o tempo do motor. Aqui, a dama entregue não deixa dúvida.
+    p.js("readGame('1. e4 e5 2. Qh5 Nc6 3. Qxe5+ Nxe5 4. d4 Ng6 5. Nf3 d5 0-1');power=true;startReview()")
+    p.until('!reviewing', 40)
     ruim = p.js("path.findIndex((n,i)=>i&&['warn','bad'].includes(grade(i)))")
     check(ruim > 0, True, 'há erro na partida')
     p.js('nav(%d)' % ruim)
@@ -5400,7 +5415,7 @@ def tres():
     p.click('appearance')
     check(p.js("[$('lookView').value,$('flatThemes').hidden,$('lookBoard').querySelectorAll('.man').length].join()"), '1,true,7', 'Aparência mostra o 3D')
     seen = "[...document.querySelectorAll('.setCard')].filter(c=>c.offsetWidth).map(c=>c.lastChild.textContent).join()"
-    check(p.js(seen), 'Staunton,Entalhe,Catenária,Nautilus,Áurea,Fibonacci,Vapor,Mármore,Bronze,Vivo,Barroco,Cburnett', 'no 3D, só os conjuntos com corpo, e todos eles')
+    check(p.js(seen), 'Staunton,Entalhe,Catenária,Nautilus,Áurea,Fibonacci,Vapor,Mármore,Bronze,Vivo,Barroco,Buxo,Cburnett', 'no 3D, só os conjuntos com corpo, e todos eles')
     p.js("choose('lookView',0)")
     check(p.js("[$('flatThemes').hidden,$('lookBoard').querySelectorAll('.sq svg').length].join()"), 'false,7', 'e volta ao plano')
     check(p.js(seen.replace('.join()', '.length')) == p.js('pieceSets.length'), True, 'no plano, todos')
@@ -5669,7 +5684,215 @@ def idiomas():
     return p
 
 
-SCENES = dict(prontas=prontas, avisos_lichess=avisos_lichess, idiomas=idiomas, fim_lichess=fim_lichess, amigo=amigo, amigo_queda=amigo_queda, amigo_silencio=amigo_silencio, correspondencia=correspondencia, giro=giro, tres=tres, seguranca=seguranca, variantes=variantes, corrida=corrida, procurar=procurar, leveza=leveza, estudos=estudos, memoria=memoria, comandos=comandos, espaco=espaco, grafico=grafico, roda=roda, aovivo_casa=aovivo_casa, revanche=revanche, antecipado=antecipado, antecipado_lichess=antecipado_lichess, casa_partidas=casa_partidas, bolso=bolso, tentativa=tentativa, gente=gente, editor=editor, arquivo=arquivo, torneio=torneio, barra=barra, atualizacao=atualizacao, analise=analise, rapidez=rapidez, relogio=relogio, maquina=maquina, aparencia=aparencia, treino=treino, relatorio=relatorio, fim=fim, partidas=partidas, motores=motores, erros=erros, finais=finais, ajustes=ajustes, maia=maia, aovivo=aovivo, aovivo_saida=aovivo_saida, professor=professor, percorrer=percorrer, tutor=tutor, professores=professores, teclas=teclas, som=som, duas_barras=duas_barras, paginas=paginas, guiada=guiada, repertorio=repertorio, taticas=taticas, encerrar=encerrar)
+def roque_torre():
+    """Roque pelo rei e pela torre, nas duas ordens, pelos dois lados, em cada tabuleiro; desligado; e no prémove."""
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    fen = 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R %s KQkq - 0 1'
+    def nova(vez='w', flip=False):p.js("setup(%s,[],{flip:%s});power=false" % (json.dumps(fen % vez), str(flip).lower()))
+    for vez, casa in (('w', '1'), ('b', '8')):
+        for torre, destino in (('h', 'g'), ('a', 'c')):
+            for a, b in (('e', torre), (torre, 'e')):
+                nova(vez, vez == 'b')
+                p.press(*p.place(a + casa));p.press(*p.place(b + casa))
+                check(p.js("[path.length,path.at(-1).m]"), [2, 'e%s%s%s' % (casa, destino, casa)], (vez, a, b))
+    nova()
+    p.play('h1e1', drag=True)
+    check(p.js("path.at(-1).m"), 'e1g1', 'arrastando a torre até o rei')
+    nova()
+    p.press(*p.place('e1'))
+    check(p.js("[...document.querySelectorAll('.sq.take')].map(x=>x.dataset.s).sort().join()"), 'a1,h1', 'as torres aparecem como destino')
+    p.shot('v48-roque')
+    # Sem direito a rocar, o clique só troca de peça.
+    p.js("setup('r3k2r/8/8/8/8/8/8/R3K2R w - - 0 1',[]);power=false")
+    p.press(*p.place('e1'));p.press(*p.place('h1'))
+    check(p.js("[path.length,selected]"), [1, 'h1'])
+    # Desligado nas Preferências.
+    p.click('settings');p.js("choose('rock',1);$('apply').click()")
+    nova()
+    p.press(*p.place('e1'));p.press(*p.place('h1'))
+    check(p.js("[cfg.rock,path.length,selected]"), [False, 1, 'h1'])
+    p.play('e1g1')
+    check(p.js("path.at(-1).m"), 'e1g1', 'o jeito de sempre continua')
+    p.js("cfg.rock=true;put('cfg',cfg)")
+    # Prémove.
+    p.js("window.pensar=think;think=()=>{};setup(%s,[],{power:false});mode='play';human='w';render();move(obj('a2a3'))" % json.dumps(fen % 'w'))
+    p.press(*p.place('h1'));p.press(*p.place('e1'))
+    check(p.js("pre&&pre.from+pre.to"), 'e1g1', 'marcado')
+    p.js("move(obj('h7h6'),true)")
+    p.until("path.length===4")
+    check(p.js("path.at(-1).m"), 'e1g1')
+    p.js("think=pensar")
+    return p
+
+
+def forca():
+    """A régua de força, os níveis antigos, a força no pedido ao motor e as setas do duelo, com o aviso."""
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    check(p.js("[0,1,2,3,400,1500,3200].map(strength).join()"), '1320,1950,2850,3200,400,1500,3200', 'os quatro níveis antigos')
+    p.click('play')
+    p.until("!!$('skill')")
+    check(p.js("[$('skill').type,$('skill').min,$('skill').max,$('skill').step]"), ['range', '400', '3200', '50'])
+    p.js("$('skill').value=850;$('skill').dispatchEvent(new Event('input',{bubbles:true}))")
+    check(p.js("$('skillText').textContent"), '850 · Iniciante')
+    p.shot('v48-forca')
+    p.js("choose('side',0)")
+    p.js("window.pedidos=[];window.buscar=fetch;window.fetch=(u,o)=>{if(u==='/analyse')pedidos.push(JSON.parse(o.body));return buscar(u,o)}")
+    p.click('begin')
+    p.until("mode==='play'")
+    p.play('e2e4')
+    p.until("path.length===3", 15)
+    check(p.js("[level,pedidos.at(-1).skill]"), [850, 850])
+    p.js("setup(start,[],{mode:'play',human:'w',power:false,level:2});move(obj('e2e4'))")
+    p.until("path.length===3", 15)
+    check(p.js("pedidos.at(-1).skill"), 2, 'partida guardada antes da régua')
+    # Setas do duelo.
+    p.js("setup(start,['e4','e5']);cfg.duelKind=undefined;cfg.sequence=false;startDuel({type:'fixed',ms:500,delay:60})")
+    p.until("$('arrows').querySelectorAll('g').length===1")
+    p.click('duelArrows')
+    check(p.js("[$('dWarn').hidden,$('dCount').hidden]"), [True, True])
+    p.js("choose('dKind',2)")
+    check(p.js("[$('dWarn').hidden,$('dCount').hidden]"), [True, False], 'raciocínio não custa nada')
+    p.js("choose('dKind',3);choose('dN',1)")
+    check(p.js("[$('dWarn').hidden,$('dWarn').textContent.includes('enfraquece')]"), [False, True], 'o aviso')
+    p.shot('v48-aviso')
+    p.js("pedidos=[]")
+    p.click('dSave')
+    p.until("pedidos.some(q=>q.limit===3)", 10)
+    p.until("rows.length===3&&$('arrows').querySelectorAll('g').length===3", 10)
+    p.shot('v48-alternativas')
+    p.js("cfg.duelKind=1;cfg.duelN=4;pedidos=[]")
+    p.until("pedidos.length>1&&pedidos.at(-1).limit===1&&$('arrows').querySelectorAll('text').length===4", 10)
+    p.shot('v48-raciocinio')
+    p.click('duel')
+    p.until('!duel')
+    return p
+
+
+def ao_lado():
+    """O tabuleiro ao lado contra o computador: linhas, ramos, roque, promoção, volta, e o acompanhamento da partida. Ao vivo contra outra pessoa, não abre."""
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    p.js("openSketch()")
+    check(p.js("pane"), '', 'fora de partida não abre')
+    p.js("window.pensar=think;think=()=>{};setup(start,['e4','e5'],{mode:'play',human:'w',power:false});window.casa=s=>{const r=$('sketchGrid').querySelector('[data-s=\"'+s+'\"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
+    p.click('playSketch')
+    check(p.js("[pane,$('sketch').hidden]"), ['sketch', False])
+    onde = lambda s: p.js("casa('%s')" % s)
+    def joga(m, arrasta=False):
+        if arrasta:return p.press(*onde(m[:2]), to=onde(m[2:4]))
+        p.press(*onde(m[:2]));p.press(*onde(m[2:4]))
+    antes = p.js("[path.length,g.fen()]")
+    joga('g1f3');joga('b8c6', True);joga('f1c4')
+    check(p.js("sketch.lines"), [['g1f3', 'b8c6', 'f1c4']])
+    p.click('sketchBack');p.click('sketchBack')
+    joga('g8f6')
+    check(p.js("[sketch.lines,sketch.cur,sketch.n]"), [[['g1f3', 'b8c6', 'f1c4'], ['g1f3', 'g8f6']], 1, 2], 'outro ramo vira outra linha')
+    p.click('sketchHome')
+    joga('d2d4')
+    p.js("$('sketchLines').querySelector('[data-l=\"0\"][data-n=\"3\"]').click()")
+    joga('f8c5');joga('h1e1')
+    check(p.js("sketch.lines[0]"), ['g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1g1'], 'roque pela torre')
+    p.shot('v48-ao-lado')
+    check(p.js("[path.length,g.fen()]"), antes, 'a partida não mudou')
+    # A partida anda: ficam as linhas que acertaram, já sem os lances jogados.
+    p.js("move(obj('g1f3'))")
+    check(p.js("[sketch.lines,sketch.cur,sketch.n]"), [[['b8c6', 'f1c4', 'f8c5', 'e1g1'], ['g8f6']], 0, 4])
+    p.js("move(obj('b8c6'),true)")
+    check(p.js("[sketch.lines,sketch.ply]"), [[['f1c4', 'f8c5', 'e1g1']], 4])
+    # Fechar e abrir guarda; as setas do teclado andam aqui.
+    p.click('sketchClose');p.click('playSketch')
+    p.js("$('sketchGrid').focus()");p.key('ArrowLeft')
+    check(p.js("[sketch.n,at]"), [2, 4])
+    p.js("setup('8/P6k/8/8/8/8/8/K7 w - - 0 1',[],{mode:'play',human:'w',power:false})")
+    p.click('playSketch') if p.js("pane") != 'sketch' else None
+    joga('a7a8')
+    p.js("$('sketchPromo').querySelector('[data-t=n]').click()")
+    check(p.js("sketch.lines"), [['a7a8n']])
+    p.js("think=pensar;mode='analysis';render()")
+    check(p.js("pane"), '', 'acabou a partida, fecha')
+    p.js("live={id:'x',mail:false,over:''};openSketch()")
+    check(p.js("[pane,canSketch()]"), ['', False], 'ao vivo contra outra pessoa')
+    p.js("live.mail=true")
+    check(p.js("canSketch()"), True)
+    p.js("live=null")
+    return p
+
+
+def apresentacao():
+    """O professor apresenta a partida: roteiro conferido, cenas, pausa, volta, pergunta, conversa no meio, guardar e fechar."""
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    app.publicar(url[7:-1])
+    import professor
+    def tool(nome, bad=False, **d):
+        t, erro = professor.chamar(nome, d)
+        check(erro, bad, nome + ': ' + t[:300])
+        return t if bad else json.loads(t)
+    p.js("readGame('[White \"A\"]\\n[Black \"Z\"]\\n\\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1')")
+    check('ainda não foi analisada' in tool('roteiro_da_partida', bad=True), True)
+    tool('analisar_partida')
+    r = tool('roteiro_da_partida')
+    check((len(r['lances']), len(r['retratos']), 'melhor: ' in '\n'.join(r['lances'])), (14, 2, True), str(r)[:600])
+    f = tool('examinar_posicao', fen='4k3/pp3p1p/8/3p4/8/2P5/PP3P1P/4K3 w - - 0 1')
+    check((f['pretas']['peoes_isolados'], f['pretas'].get('peoes_passados'), f['brancas'].get('peoes_passados'), f['colunas_abertas']), (['d5', 'f7', 'h7'], None, None, ['e', 'g']), str(f))
+    f = tool('examinar_posicao', fen='4k3/8/8/3n4/4P3/8/8/4K3 w - - 0 1')
+    check((f['pretas']['pecas_atacadas_sem_defesa_suficiente'], f['brancas']['peoes_passados']), (['Cd5'], ['e4']))
+    t = tool('apresentar_partida', bad=True, titulo='x', cenas=[dict(texto='ok', meio_lance=0), dict(texto='ruim', lances=['Dh8'])])
+    check(('Cena 2' in t, p.js('!!film')), (True, False), t)
+    arvore = "(function c(n){return n.m+'('+n.kids.map(c).join()+')'})(path[0])"
+    antes = p.js(arvore)
+    p.js("cfg.showPace=2")
+    cenas = [dict(texto='As brancas ocupam o centro.', meio_lance=1, setas=['e2e4'], casas_fortes=['d5', 'f5']),
+             dict(texto='O cavalo em d4 é uma isca. Melhor seria tomar.', meio_lance=6, lances=['Nxd4', 'exd4', 'O-O'], casas_fracas=['f7']),
+             dict(texto='O que você jogaria no lugar das brancas?', pergunta=True),
+             dict(texto='Mate sufocado.', meio_lance=14, setas=['d4f3', 'e1'])]
+    r = tool('apresentar_partida', titulo='A isca', cenas=cenas)
+    check((r['cenas'], r['perguntas']), (4, 1))
+    p.until("at===1&&$('arrows').querySelectorAll('rect').length===2")
+    check(p.js("[$('showBar').hidden,$('lessonTitle').textContent,$('showCount').textContent,$('lessonEnd').hidden]"), [False, 'A isca', '1 de 4', True])
+    p.shot('v48-apresentacao')
+    p.click('showPlay')
+    time.sleep(2.6)
+    check((p.js("film.i"), tool('controlar_apresentacao')['apresentacao']['estado']), (0, 'pausada pela pessoa'))
+    p.click('showPlay')
+    p.until("film.i===1&&path[at].m==='e1g1'", 12)
+    p.shot('v48-variante')
+    p.until("film.waiting", 12)
+    check(p.js("[power,film.i,at]"), [False, 2, 6], 'a pergunta esconde o motor')
+    check(p.js(arvore), antes, 'a variante saiu da notação')
+    p.play('f3d4')
+    p.until("film.answers.length===1", 15)
+    a = tool('controlar_apresentacao')['apresentacao']
+    check((a['respostas'][0]['lance'], 'classificacao' in a['respostas'][0], a['cena']), ('Cxd4', True, 3), str(a))
+    p.shot('v48-resposta')
+    p.click('showPlay')
+    p.until("film.over", 15)
+    check(p.js("[at,$('showKeep').hidden,$('showPlay').textContent]"), [14, False, 'Rever'])
+    tool('controlar_apresentacao', acao='ir', cena=2)
+    p.until("film.i===1")
+    p.key('ArrowLeft')
+    check(p.js("film.playing"), False, 'mexer na partida pausa')
+    p.click('showBack')
+    check(p.js("[film.i,at]"), [0, 1])
+    p.js("film.over=true;showUI()")
+    p.click('showKeep')
+    check(p.js("[!!film,path[1].note,lineFrom(path[0]).length,path[0].kids[0].kids[0].kids[0].kids[0].kids[0].kids[0].kids.map(n=>n.m).join()]"), [False, 'As brancas ocupam o centro.', 15, 'f3e5,f3d4'], 'virou anotação e variante')
+    tool('apresentar_partida', titulo='De novo', cenas=cenas[:2])
+    p.js("setup(start,['d4'])")
+    check((p.js("[showOn(),$('showBar').hidden]"), tool('controlar_apresentacao')['apresentacao']), ([False, True], None), 'outra partida encerra')
+    p.js("mode='play';render()")
+    check('no meio de um exercício' in tool('apresentar_partida', bad=True, titulo='x', cenas=cenas[:1]), True)
+    p.js("mode='analysis';render()")
+    return p
+
+
+SCENES = dict(roque_torre=roque_torre, forca=forca, ao_lado=ao_lado, apresentacao=apresentacao, prontas=prontas, avisos_lichess=avisos_lichess, idiomas=idiomas, fim_lichess=fim_lichess, amigo=amigo, amigo_queda=amigo_queda, amigo_silencio=amigo_silencio, correspondencia=correspondencia, giro=giro, tres=tres, seguranca=seguranca, variantes=variantes, corrida=corrida, procurar=procurar, leveza=leveza, estudos=estudos, memoria=memoria, comandos=comandos, espaco=espaco, grafico=grafico, roda=roda, aovivo_casa=aovivo_casa, revanche=revanche, antecipado=antecipado, antecipado_lichess=antecipado_lichess, casa_partidas=casa_partidas, bolso=bolso, tentativa=tentativa, gente=gente, editor=editor, arquivo=arquivo, torneio=torneio, barra=barra, atualizacao=atualizacao, analise=analise, rapidez=rapidez, relogio=relogio, maquina=maquina, aparencia=aparencia, treino=treino, relatorio=relatorio, fim=fim, partidas=partidas, motores=motores, erros=erros, finais=finais, ajustes=ajustes, maia=maia, aovivo=aovivo, aovivo_saida=aovivo_saida, professor=professor, percorrer=percorrer, tutor=tutor, professores=professores, teclas=teclas, som=som, duas_barras=duas_barras, paginas=paginas, guiada=guiada, repertorio=repertorio, taticas=taticas, encerrar=encerrar)
 
 
 def main():
@@ -5689,9 +5912,9 @@ def main():
         r = subprocess.run([sys.executable, '-B', __file__, name], capture_output=True, text=True, timeout=150)
         return name, r.returncode, time.monotonic() - t, r.stderr, r.stdout
     bad = 0
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(int(os.environ.get('GAMBITO_JUNTOS', 3))) as pool:
         for name, code, took, err, out in pool.map(run, names or SCENES):
-            print('%-10s %s %5.1f s' % (name, 'FALHOU' if code else 'OK    ', took))
+            print('%-10s %s %5.1f s' % (name, 'FALHOU' if code else 'OK    ', took), flush=True)
             if out:print('   ' + out.strip().replace('\n', '\n   '))
             if code:
                 bad += 1

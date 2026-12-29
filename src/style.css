@@ -641,6 +641,7 @@ kbd{padding:1px 6px;border:1px solid var(--line);border-radius:4px;font:500 11.5
 
 /* Régua de tempo nas preferências */
 .ruler{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:baseline}.ruler label{font-weight:600}.ruler output{font-weight:600;font-variant-numeric:tabular-nums}
+.ruler.force{padding-block:2px 6px}#dWarn{margin:0;padding:10px 12px;border-left:3px solid var(--warn);background:var(--raise);color:var(--text)}#dText{margin:0}
 .ruler input{grid-column:1/-1;width:100%;padding:0;border:0;accent-color:var(--accent)}.ruler small{grid-column:1/-1}
 /* Duas máquinas, duas opiniões. As barras ocupam o mesmo espaço da única. */
 #evalPair{display:flex;gap:2px;width:16px;margin-right:-4px}
@@ -657,6 +658,13 @@ aside.talk #book{flex:none;min-height:0}aside.talk #book>.head,aside.talk #moves
 .pane{flex:1;min-height:240px;display:flex;flex-direction:column;border-top:1px solid var(--line);background:var(--panel)}
 .pane>.head>b{flex:1;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pane>.head{padding-bottom:8px}.pane p.bad{margin:0;padding:0 20px 8px;font-size:14px}.pane p.bad:empty{display:none}
 .wireTools{display:flex;align-items:center;gap:14px;padding:0 20px 9px;font-size:14px}.wireTools select{flex:1;min-width:0;min-height:32px;padding-block:3px}.wireTools label{display:flex;align-items:center;gap:7px;white-space:nowrap}.wireTools input{width:auto;margin:0}
+#sketch{overflow:auto;scrollbar-width:thin}#sketchGrid{width:min(calc(100% - 40px),44dvh);flex:none;margin:2px auto 0;touch-action:none;user-select:none}#sketchGrid:focus-visible{outline:2px solid var(--accent);outline-offset:2px}#sketchGrid .sq svg{cursor:grab}
+.sketchTools{display:flex;align-items:center;gap:4px;padding:8px 20px}.sketchTools span{flex:1;text-align:center;font-size:14px;color:var(--muted)}.sketchTools button{min-width:38px;min-height:34px;padding:0}
+#sketchPromo{display:flex;align-items:center;gap:6px;justify-content:center;padding-top:8px;font-size:14px}#sketchPromo[hidden]{display:none}#sketchPromo button{width:42px;height:42px;padding:3px}#sketchPromo svg{width:100%;height:100%}
+.sketchPocket{display:flex;gap:4px;padding:4px 20px;min-height:38px}.sketchPocket button{display:flex;align-items:center;padding:2px 7px;font-size:14px}.sketchPocket svg{width:24px;height:24px}.sketchPocket [aria-pressed=true]{outline:2px solid var(--accent)}
+#sketchLines{padding:0 20px 14px;display:grid;gap:4px;font-size:15px}#sketchLines>div{display:flex;align-items:start;gap:6px;padding:5px 4px 5px 10px;border-left:3px solid var(--line)}#sketchLines>div.on{border-color:var(--accent);background:var(--raise)}#sketchLines p{flex:1;margin:0;line-height:1.75}#sketchLines p button{min-height:0;padding:1px 5px;font:inherit;background:none;color:var(--text)}#sketchLines p button:hover{background:var(--raise)}#sketchLines [aria-current]{background:var(--accent)!important;color:var(--accent-ink)!important}#sketchLines .sketchNone{color:var(--muted);line-height:1.45;font-size:14px}#sketchLines .icon{min-width:30px;min-height:28px;padding:0;background:none;color:var(--muted)}
+#showBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}#showBar[hidden],.presenting #graph{display:none}.showTrack{width:100%;height:3px;background:var(--line);border-radius:2px;overflow:hidden}.showTrack i{display:block;height:100%;background:var(--accent);transition:width .3s}#showCount{font-size:14px;color:var(--muted);min-width:56px}#showBar #showBack,#showBar #showOn{flex:0 0 38px;padding:0}#lessonBar.playing #lessonText{min-height:3.6em;font-size:16px;line-height:1.45}#lessonText{white-space:pre-line}
+@media(prefers-reduced-motion:reduce){.showTrack i{transition:none}}
 #wireLog{contain:strict;flex:1;overflow:auto;overscroll-behavior:contain;padding:4px 20px 12px;font:12.5px/1.45 ui-monospace,"DejaVu Sans Mono",monospace;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #wireLog p{margin:0;padding:3px 0 3px 10px;border-left:3px solid var(--line);overflow-wrap:anywhere}#wireLog p+p{margin-top:1px}#wireLog small{font-size:11.5px;color:var(--muted);margin-right:7px}#wireLog b{font-weight:600;margin-right:7px;color:var(--muted)}
 #wireLog .ask{border-color:var(--accent)}#wireLog .ask b:after{content:" ←"}#wireLog .say b:after{content:" →"}#wireLog .gone{color:var(--muted)}#wireLog .hint{border:0;padding-left:0;font:15px "Gambito Sans",sans-serif}
@@ -670,7 +678,7 @@ aside.talk #book{flex:none;min-height:0}aside.talk #book>.head,aside.talk #moves
 #cupTop em,#cupBottom em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){#evalPair i{transition:none}#tutorState i{animation:none}}
 @media(max-width:1180px){.pane .head{padding-inline:14px 8px}.wireTools,#wireLog,#tutorLog,#tutorState,#tutorForm{padding-inline:14px}}
-@media(max-width:860px){.pane{order:4;height:60dvh}}
+@media(max-width:860px){.pane{order:4;height:60dvh}}@media(min-width:861px){#sketch{container-type:size}#sketchGrid{width:min(calc(100% - 40px),max(220px,calc(100cqh - 112px)))}}
 @media(min-width:861px){.lookPreview{position:sticky;top:64px;align-self:start}}
 
 /* Tabuleiro 3D e peças em imagem */

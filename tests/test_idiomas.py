@@ -10,7 +10,7 @@ import idioma
 
 PORTUGUES = re.compile(r'[ãõçáéíóúâêôàÃÕÇÁÉÍÓÚÂÊÔÀ]|\b(?:de|da|do|das|dos|para|com|uma|um|que|seu|sua|lances?|partidas?|motor(?:es)?|jogo|jogar|brancas|pretas|dama|torre|bispo|cavalo|sem|foi|por|em|erros?|empates?|abrir|fechar|baixar|salvar|guardar|treinos?|finais|dias|horas|mais|melhor|voltar|linhas?|vazio|nada)\b', re.I)
 # Nomes próprios das peças, partes de código e o que a página já mostra nos dois idiomas.
-FICAM = {'Áurea', 'Sertão', 'Catenária', 'Mármore', 'Fórum', 'Céltico', 'Medalhão', 'ó', 'á', 'ã', 'Divirta-se!', 'Você também!', 'Agradeço!', 'Olá!', 'Português', 'Português (Brasil)', '/caminho/do/motor', '/guardar', 'o que'}
+FICAM = {'Ébano', 'Jacarandá', 'Lápis', 'Brasa', 'é', 'Áurea', 'Sertão', 'Catenária', 'Mármore', 'Fórum', 'Céltico', 'Medalhão', 'ó', 'á', 'ã', 'Divirta-se!', 'Você também!', 'Agradeço!', 'Olá!', 'Português', 'Português (Brasil)', '/caminho/do/motor', '/guardar', 'o que'}
 # O registro de Diagnóstico, os textos para o terminal e a página do amigo, que já é bilíngue.
 FORA = {'build.py', 'idioma.py', 'clube.py', 'professor.py', 'diario.py'}
 TERMINAL = ('Falha ao soltar motor', 'Falha na base:', 'Não foi possível ler os estudos', 'Falha nas bases', 'Falha no motor', 'O endereço http', '| Ctrl+C', 'Não foi possível copiar os dados', 'a base dos estudos está',

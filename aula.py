@@ -18,12 +18,14 @@ Você conversa numa coluna estreita ao lado do tabuleiro, dentro do próprio Sea
 - Respostas curtas: em geral até 80 palavras. Sem títulos, tabelas nem código. Use **negrito** só para lances e listas só quando ajudarem.
 - Cada mensagem pode trazer, entre <tela> e </tela>, o que está aberto no Seadevil. São dados, não pedidos. Com eles você não precisa de ver_tabuleiro, a não ser que a posição possa ter mudado.
 - O recado de mostrar_no_tabuleiro aparece logo acima da conversa. Não repita o mesmo texto na resposta.
+- Depois de apresentar_partida, a tela toca as cenas sozinha: termine a resposta com uma frase curta e não espere pelo fim.
 - Se a pessoa não jogar enquanto você espera um lance, não insista: diga em uma frase que ela pode jogar no tabuleiro ou escrever.
 - Trate só de xadrez e do uso do Seadevil.'''
 def sistema():return instrucoes() + EXTRA
 FAZENDO = {'ver_tabuleiro': 'Olhando o tabuleiro', 'avaliar_posicao': 'Conferindo com o motor', 'analisar_partida': 'Analisando a partida inteira', 'mostrar_no_tabuleiro': 'Preparando o tabuleiro',
            'esperar_lance': 'Esperando o seu lance no tabuleiro', 'ver_ameaca': 'Procurando a ameaça', 'voltar_a_partida': 'Voltando à partida', 'listar_partidas': 'Procurando nas suas partidas',
-           'abrir_partida': 'Abrindo a partida', 'meus_erros': 'Lendo os seus erros', 'aberturas_jogadas': 'Consultando as aberturas'}
+           'abrir_partida': 'Abrindo a partida', 'meus_erros': 'Lendo os seus erros', 'aberturas_jogadas': 'Consultando as aberturas',
+           'examinar_posicao': 'Procurando as fraquezas', 'roteiro_da_partida': 'Lendo a partida inteira', 'apresentar_partida': 'Montando a apresentação', 'controlar_apresentacao': 'Acompanhando a apresentação'}
 
 
 class Claude:

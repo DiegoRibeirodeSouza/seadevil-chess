@@ -3,11 +3,12 @@
 let pane=''
 function showPane(name){
  pane=pane===name?'':name
- $('wire').hidden=pane!=='wire';$('tutor').hidden=pane!=='tutor'
+ $('wire').hidden=pane!=='wire';$('tutor').hidden=pane!=='tutor';$('sketch').hidden=pane!=='sketch'
  document.querySelector('aside').classList.toggle('talk',!!pane)
  $('lesson').classList.toggle('on',pane==='tutor')
  if(pane==='wire')wireWatch()
  if(pane==='tutor')tutorWatch()
+ if(pane==='sketch')sketchDraw()
 }
 const closePane=()=>{if(pane)showPane(pane)}
 // O texto novo fica à vista, a não ser que a pessoa tenha rolado para reler. Vale também quando um aviso encolhe o painel.
@@ -104,7 +105,7 @@ function tutorText(t){
 function tutorAsks(){
  if(puzzle||drill||quiz||ending||deck)return ['Explique a ideia deste exercício, sem dar a resposta']
  if(path.length<3)return ['Me ensine uma abertura para o meu nível','Me dê um exercício de tática','Quais são os meus erros mais comuns?']
- return ['Explique esta posição','Qual deveria ser o meu plano?','Me faça uma pergunta no tabuleiro',report()?'Qual foi o momento decisivo da partida?':'Onde a partida mudou?']
+ return ['Apresente esta partida inteira no tabuleiro','Explique esta posição','Quais são as fraquezas de cada lado?','Me faça uma pergunta no tabuleiro',report()?'Qual foi o momento decisivo da partida?':'Onde a partida mudou?']
 }
 function tutorDraw(){
  const box=$('tutorLog'),none=!tutor.mensagens.length
@@ -132,7 +133,7 @@ async function tutorWatch(){
 async function tutorSend(text){
  text=text.trim();if(!text)return
  // Se o professor esperava um lance no tabuleiro, a mensagem escrita encerra a espera.
- tutorSpoke++
+ tutorSpoke++;showPause()
  try{
   tutor=await ask('aula-falar',{texto:text,tela:JSON.stringify(lessons.tabuleiro()),servico:teacher()[0],nivel:teacher()[1]})
   $('tutorText').value='';tutorSize();$('tutorErr').textContent=''
