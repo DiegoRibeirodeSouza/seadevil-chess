@@ -46,10 +46,11 @@ async function openErrors(){
   basePick('errorBase',b,openErrors)+
   (active.length?'<p><b>'+(today.length?count(today.length)+(today.length>1?' posições':' posição')+' para hoje':'Nada para hoje')+'</b><small>'+count(active.length)+(active.length>1?' erros separados':' erro separado')+' · '+count(known)+(known===1?' firme':' firmes')+' na memória'+(!today.length&&next?' · volta em '+next.toLocaleDateString(lingua):'')+'</small></p>':'<p>'+(errorsLeft?'O motor procura os lances que mais custaram a você. Depois você tenta achar um melhor.':'Nenhum erro importante nas partidas examinadas.')+'</p>')+
   (today.length?'<button class="primary" id="errorsGo" data-i="Target">Treinar agora</button>':'')+
-  (batch?'<button class="'+(active.length?'secondary':'primary')+'" id="errorsFind" data-job>'+(batch===1?'Examinar mais 1 partida':'Examinar '+(active.length?'mais ':'')+batch+' partidas')+'</button><small>'+(errorsLeft===1?'Falta 1 partida':'Faltam '+count(errorsLeft)+' partidas')+'. O exame leva até 15 segundos por partida e continua enquanto você faz outra coisa.</small>':''))
+  (batch?'<button class="'+(active.length?'secondary':'primary')+'" id="errorsFind" data-job>'+(batch===1?'Examinar mais 1 partida':'Examinar '+(active.length?'mais ':'')+batch+' partidas')+'</button><small>'+(errorsLeft===1?'Falta 1 partida':'Faltam '+count(errorsLeft)+' partidas')+'. O exame leva até 15 segundos por partida e continua enquanto você faz outra coisa.</small><button class="secondary" id="errorsHow">Escolher quantas e como</button>':''))
  decorate();drawTask()
  if($('errorGames'))$('errorGames').onclick=()=>openBases()
  if($('errorsGo'))$('errorsGo').onclick=()=>startDeck(today)
+ if($('errorsHow'))$('errorsHow').onclick=()=>openExam(b)
  if($('errorsFind'))$('errorsFind').onclick=()=>run('examinar',{base:b.id,quantas:batch})
 }
 function startDeck(list){

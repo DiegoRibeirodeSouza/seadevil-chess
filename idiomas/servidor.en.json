@@ -266,7 +266,6 @@
 "Não há aberturas para o torneio.": "There are no openings for the tournament.",
 "%s falhou em %s partidas seguidas (%s). O torneio parou.": "%s failed in %s games in a row (%s). The tournament stopped.",
 "Torneio encerrado.": "Tournament over.",
-"Procurando seus erros": "Looking for your mistakes",
 "Nenhuma partida nova para examinar.": "No new games to examine.",
 "%s erros encontrados em %s partidas.": "%s mistakes found in %s games.",
 "1 erro encontrado.": "1 mistake found.",
@@ -308,7 +307,25 @@
 "O Lichess suspendeu a sua conta de jogar por mais %d min. Isso acontece com quem cancela, não começa ou abandona partidas. A suspensão acaba sozinha.": "Lichess has suspended your account from playing for another %d min. This happens to people who abort, never start or abandon games. The suspension ends on its own.",
 "O Lichess suspendeu a sua conta de jogar por mais %d h. Isso acontece com quem cancela, não começa ou abandona partidas. A suspensão acaba sozinha.": "Lichess has suspended your account from playing for another %d h. This happens to people who abort, never start or abandon games. The suspension ends on its own.",
 "O Lichess suspendeu a sua conta de jogar por mais %d dias. Isso acontece com quem cancela, não começa ou abandona partidas. A suspensão acaba sozinha.": "Lichess has suspended your account from playing for another %d days. This happens to people who abort, never start or abandon games. The suspension ends on its own.",
-"Este tipo de partida só abre no site do Lichess.": "This type of game only opens on the Lichess site."
+"Este tipo de partida só abre no site do Lichess.": "This type of game only opens on the Lichess site.",
+"Limite inválido.": "Invalid limit.",
+"Centenas de motores, em ritmo longo. A melhor para estudar aberturas.": "Hundreds of engines, at a long time control. The best one for studying openings.",
+"Os mesmos testadores, em ritmo rápido.": "The same testers, at a fast time control.",
+"Outro grupo de testadores. A última atualização publicada é de 2025.": "Another testing group. The latest published update is from 2025.",
+"O campeonato dos motores mais fortes, em máquinas grandes. Todas as temporadas.": "The championship of the strongest engines, on big machines. All seasons.",
+"Testes do Stockfish contra ele mesmo. As aberturas são desequilibradas de propósito: no explorador, fica separada das outras.": "Tests of Stockfish against itself. The openings are unbalanced on purpose, so the explorer keeps it apart from the others.",
+"Não há partidas publicadas depois desta data.": "There are no games published after this date.",
+"A página de %s mudou ou não respondeu como antes. Nada foi baixado.": "The %s page has changed or did not answer as before. Nothing was downloaded.",
+"O arquivo é maior do que o anunciado. Nada foi guardado.": "The file is larger than announced. Nothing was saved.",
+"Organizando as posições": "Organising the positions",
+"Falta o pacote libarchive13. Instale com: sudo apt install libarchive13t64": "The libarchive13 package is missing. Install it with: sudo apt install libarchive13t64",
+"Medindo a precisão": "Measuring accuracy",
+"Procurando os erros": "Looking for mistakes",
+"%s partidas medidas.": "%s games measured.",
+"1 partida medida.": "1 game measured.",
+"Fonte desconhecida.": "Unknown source.",
+"Lendo o seu parecer": "Reading your report",
+"Custo em pontos de chance de vitória perdidos por lance: menor é melhor. Fases, peças e apuro comparam com os adversários das mesmas partidas; cor e abertura comparam os pontos feitos (pessoa) com os previstos pelo rating (adversarios). Só entram em fortes e fracos as diferenças que não parecem sorte. Para ver um exemplo, use abrir_partida.": "Cost is winning chances lost per move, in points: lower is better. Phases, pieces and time trouble are compared with the opponents in the same games; colour and opening compare points scored (pessoa) with those predicted by the ratings (adversarios). Only differences that do not look like luck are listed under fortes and fracos. To see an example, use abrir_partida."
 },
 "partes": {
 "os estudos e as preferências": "the studies and preferences",
@@ -349,6 +366,7 @@
 "out": "Oct",
 "nov": "Nov",
 "dez": "Dec",
-"tabelas de finais": "endgame tables"
+"tabelas de finais": "endgame tables",
+"peão": "pawn"
 }
 }

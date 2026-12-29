@@ -1,4 +1,4 @@
-# Seadevil Chess 0.48
+# Seadevil Chess 0.50
 
 **Autor:** Diego Ribeiro de Souza
 
@@ -9,7 +9,7 @@ Estúdio de xadrez em português, com versão em inglês ([guide in English](MAN
 Baixe o pacote `.deb` mais novo em [Releases](https://github.com/DiegoRibeirodeSouza/seadevil-chess/releases). O mesmo comando instala e atualiza:
 
 ```sh
-sudo apt install ./seadevil-chess_0.48_all.deb
+sudo apt install ./seadevil-chess_0.50_all.deb
 ```
 
 - Abra pelo ícone **Seadevil Chess**, no menu de aplicativos. Com o Chrome como navegador padrão, ele abre em janela própria. Em outro navegador, abre numa aba.
@@ -178,6 +178,18 @@ Em **Partidas → Partidas de um jogador**, escolha **Lichess** ou **Chess.com**
 - Pode interromper: o que chegou fica guardado, e pedir de novo continua dali. O botão ao lado de cada base busca só as novas, e **Completar com as antigas** traz o resto da sua conta.
 - Xadrez comum e crazyhouse vão para bases separadas. As outras variantes ficam de fora.
 
+### Partidas de máquinas
+
+Em **Partidas**, **Grandes mestres e aberturas** baixa partidas da PGN Mentor, só do jogador ou da abertura que você escolher: Morphy, Capablanca, Fischer, Gambito do Rei e centenas de outros. A lista aparece quando você clica em **Ver jogadores e aberturas** e traz primeiro a abertura que está no tabuleiro. O que você já tem em outra base de gente não entra de novo, mesmo com o nome escrito de outro jeito; partidas com menos de três lances ficam de fora. Tudo vai para uma base só, **Mestres · PGN Mentor**, que o explorador soma às outras e que você pode excluir quando quiser.
+
+Em **Partidas**, a lista **Partidas de máquinas** baixa bases dos sites que testam motores: **CCRL 40/15** (50.000 partidas), **CCRL Blitz**, **CEGT Blitz** e **Fishtest** (10.000 cada) e **TCEC** (todas).
+
+- **Escolher** muda o limite: por quantidade, por data ou por espaço no disco. A janela diz antes quantas partidas são e quanto ocupam. Contam sempre as mais novas.
+- Acima de 500 mil partidas fica só a contagem dos lances: o explorador funciona, mas as partidas não abrem.
+- **Atualizar** refaz a base com as mais novas, dentro do mesmo limite: ela não cresce sozinha. A lixeira descarta cada uma e devolve o espaço.
+- No explorador, tecla **B**, elas ficam em um grupo separado das partidas de pessoas. A Fishtest só entra se for escolhida, porque suas aberturas são desequilibradas de propósito.
+- A abertura costuma ser imposta por quem organiza. Os primeiros lances mostram a escolha do livro, não a do motor.
+
 ## Convidar um amigo
 
 Em **Jogar**, clique em **Convidar um amigo**, escolha o ritmo, as cores e o nome que ele vai ver. O Seadevil cria um link. O amigo abre no celular ou no computador e joga pelo navegador, sem conta e sem instalar nada. A página dele fala português ou inglês, conforme o aparelho.
@@ -290,6 +302,7 @@ Também precisa do iniciador. Clique no **nome do motor**, no alto do painel à 
 - **Outro motor UCI** aceita o caminho de um motor que já esteja no computador.
 - **Setas no duelo**: o botão das setas, acima da notação, escolhe entre nada, só o lance, o **raciocínio** (os próximos lances que o motor espera, numerados) e as **alternativas** que ele compara. As duas primeiras formas não custam nada. As alternativas enfraquecem os dois motores: com três, o Stockfish fez 17 pontos em 60 contra ele mesmo sem elas, uns 160 pontos de rating a menos.
 - **Disputa**: em **Jogar**, escolha **Máquina × máquina**, os dois motores e o número de partidas. Com duas ou mais, cada abertura é jogada duas vezes, com as cores trocadas. A partida decidida é encerrada quando os dois motores concordam por seis lances. O placar aparece acima da notação e as partidas ficam na base **Duelos entre motores**. Poucas partidas não provam qual motor é melhor.
+- **Cada motor também calcula na vez do outro** (*ponder*): opção do duelo e do torneio, desligada no começo. Desligada, só calcula o motor que está na vez. Ligada, os dois calculam o tempo todo, o que dobra o trabalho do computador e pode deixá-lo lento.
 - **Duas barras**: quando jogam dois motores diferentes, aparecem duas barras de avaliação. A da esquerda é do motor das brancas, a da direita é do motor das pretas. O número de cada um fica ao lado do nome. Cada motor avalia só na sua vez, então o número é o da última posição em que ele pensou. Com o mesmo motor dos dois lados, ou na análise comum, a barra é uma só: pare o ponteiro sobre ela para ver de quem é a avaliação.
 - **Conversa com os motores**, no menu **Análise**: tudo o que o Seadevil pede aos motores e o que eles respondem, com hora, filtro por motor e opção de ver os cálculos. Pare o ponteiro sobre uma linha para ler o que ela quer dizer. Serve para descobrir por que um motor falhou.
 - **Torneio**: em **Jogar → Torneio entre motores**, no menu do alto, ou na janela de motores. De dois a oito motores, todos contra todos ou o primeiro contra os outros.
@@ -303,17 +316,36 @@ Também precisa do iniciador. Clique no **nome do motor**, no alto do painel à 
 ## Treinar os erros das suas partidas
 
 1. Em **Partidas**, baixe as suas partidas do Lichess.
-2. Em **Treino**, clique em **Examinar partidas**. O motor procura até quatro erros por partida, sem contar posições que já estavam perdidas. Você pode continuar usando o programa. As partidas examinadas também entram no retrato do Início.
+2. Em **Treino**, clique em **Examinar partidas** e escreva quantas, das mais novas às antigas, ou peça todas. O motor procura até quatro erros por partida, sem contar posições que já estavam perdidas. Você pode continuar usando o programa. As partidas examinadas também entram no retrato do Início.
+   - **Rápido** só mede a precisão, em um ou dois segundos por partida. **Normal** também confirma os erros e cria os treinos. **Profundo** faz o mesmo com mais tempo por posição, cerca de três vezes mais demorado.
+   - A janela prevê o tempo e avisa quando for longo. Pode interromper: o que foi feito fica guardado, e o exame continua dali quando você pedir de novo.
 3. Clique em **Treinar agora** e procure um lance melhor. Quem acerta de primeira revê a posição dias depois, com prazo cada vez maior. Quem erra ou pede a resposta a revê no dia seguinte.
 4. **Não repetir** tira a posição do treino. **Ver partida** abre o jogo inteiro naquele lance.
 
 São até dez erros novos por dia. O calendário fica dentro da base do jogador: excluir a base apaga o treino.
+
+## Parecer completo
+
+No **Início**, **Parecer completo** reúne todas as partidas de um jogador, você ou outra pessoa de quem haja base, com filtros de ritmo, cor e período.
+
+- **Precisão média**, comparada com a dos adversários das mesmas partidas, e os pontos feitos, comparados com o que o rating previa.
+- **Pontos fortes e fracos**: fase da partida, peça movida, cor, abertura, pouco tempo no relógio, vantagem e defesa. Só aparece a diferença que dificilmente seria sorte. Cada ponto fraco traz exemplos, que abrem no tabuleiro, e o treino que ajuda.
+- **Que erros são**: mate, peça solta, material não tomado, tática, plano ou cálculo longo.
+- **Aberturas**: a chance de vitória nos lances 10 e 15. Clique em uma para abrir o raio-x dela.
+- **Imprimir ou salvar em PDF** leva o parecer para fora. Ao voltar depois de novas partidas, ele conta o que mudou.
+
+As conclusões dependem das partidas avaliadas, e a tela diz quantas são. Com menos de 30, valem pouco.
 
 ## Repertório de aberturas
 
 Em **Treino**, **Montar repertório** lê as aberturas que você mais joga com cada cor e propõe as linhas. Seus lances passam pelo motor: se um deles custar caro, o Seadevil troca e avisa. Desmarque o que não quiser. Para pôr uma linha sua, faça os lances no tabuleiro e use **Linha do tabuleiro** ou o marcador, **Pôr a linha no repertório**.
 
 No treino, o adversário responde sozinho e você faz os seus lances. São até dez posições novas por dia, e cada uma volta em prazos maiores conforme você acerta.
+
+- Lance fora do repertório: o Seadevil diz se ele também é bom, se é um pouco pior ou se custa caro, e mostra a resposta. O motor só fala depois do seu lance.
+- No fim da linha aparecem a avaliação da posição e o lance que mais custou, se houver. **Trocar no repertório** põe o do motor no lugar. **Jogar daqui contra a máquina** treina o meio-jogo que nasce dela.
+
+**Raio-x da abertura.** Clique em uma abertura no parecer. A tela mostra a chance de vitória lance a lance, onde está a maior queda, quanto você pontua quando sai bem e quando sai mal, e as posições que mais custaram. Ela separa a abertura que vai mal da que vai bem e desanda depois. **Montar linhas até o lance 14** cria um treino a partir das suas partidas, com as respostas mais comuns dos seus adversários.
 
 ## Quando o lance está errado
 
@@ -366,7 +398,7 @@ Aparecem quatro botões: **Analisar desde o início**, **Rever com perguntas**, 
 Clique em **Aparência**, no pé da coluna à esquerda, ou pressione **T**. O mesmo painel fica em **Preferências**. A prévia acompanha a orientação do tabuleiro. Use **Posição inicial** para ver as 32 peças, inclusive em estudos de finais.
 
 - Escolha uma das 12 paletas ou clique nas amostras **Claras** e **Escuras** para criar uma combinação. **Inverter** troca as cores entre as casas. **Personalizado** recupera a última combinação personalizada salva.
-- Em **Vista**, escolha **Plano** ou **3D**. No 3D o tabuleiro é de madeira, e as peças são as do **Staunton**, do **Entalhe**, do **Catenária**, do **Nautilus**, da **Áurea**, do **Fibonacci**, da **Cburnett**, do **Vapor**, do **Mármore**, do **Bronze**, do **Vivo**, do **Barroco** ou do **Buxo**. A tecla **D** troca de vista a qualquer momento. Clicar em qualquer parte visível de uma peça vale por ela.
+- Em **Vista**, escolha **Plano** ou **3D**. No 3D o tabuleiro é de madeira, e as peças são as do **Staunton**, do **Entalhe**, do **Catenária**, do **Nautilus**, da **Áurea**, do **Fibonacci**, da **Cburnett**, do **Vapor**, do **Mármore**, do **Bronze**, do **Vivo**, do **Barroco**, do **Buxo**, do **Ébano**, do **Jacarandá**, do **Brasa** ou do **Lápis**. A tecla **D** troca de vista a qualquer momento. Clicar em qualquer parte visível de uma peça vale por ela.
 - O **tabuleiro 3D** se move como um modelo no FreeCAD (estilo CAD), com os mesmos gestos, a mesma velocidade e o mesmo cubo:
   - **Botão do meio** move. **Meio + esquerdo** (ou direito) gira em torno do ponto em que está o mouse, marcado por uma bolinha vermelha. **Um clique do meio** centraliza aquele ponto.
   - Com o meio apertado, **um toque rápido no esquerdo** passa para o zoom: subir aproxima, descer afasta.
@@ -376,7 +408,7 @@ Clique em **Aparência**, no pé da coluna à esquerda, ou pressione **T**. O me
   - Teclas: **0** isométrica, **1** frente, **2** cima, **3** direita, **4** trás, **5** baixo, **6** esquerda.
   - Em **Configurações**, desligue **Giro livre** se preferir que o tabuleiro nunca tombe, ou ligue a **Perspectiva**. A vista fica guardada.
 - Quem desenha as peças em 3D é a placa de vídeo, e só quando algo muda: com o tabuleiro parado, o processador fica livre para a análise. Sem placa de vídeo, aparecem fotos das peças de madeira e o tabuleiro não gira.
-- São 46 conjuntos de peças. Do Seadevil: **Seadevil**, **Imperial**, **Bauhaus**, **Gravura**, **Medalhão**, **Pixel**, **Corcel**, **Cordel**, **Nanquim**, **Marchetaria**, **Fórum**, **Forja**, **Batalha**, **Abissal**, **Staunton**, **Entalhe**, **Catenária**, **Nautilus**, **Áurea**, **Fibonacci**, **Buril**, **Vapor**, **Mármore**, **Bronze**, **Vivo**, **Barroco**, **Egito**, **Porcelana**, **Fossa**, **Sertão**, **Buxo**, **Ébano**, **Jacarandá**, **Brasa** e **Lápis**. Mármore, Bronze, Vivo e Barroco são realistas, com cavalo de verdade, e têm corpo em 3D. Egito tem faraó e hieróglifos; Porcelana é pintada de azul; Fossa são bichos do fundo do mar, em madrepérola e obsidiana; Sertão é barro pintado. Esses quatro são imagens, só para o tabuleiro plano, e no 3D aparece o Staunton. Ébano, Jacarandá, Brasa e Lápis são quatro cavalos esculpidos com o jogo inteiro no mesmo estilo: folhas de acanto em prata e ouro, madeira avermelhada com latão, laca escura com ramos de cobre, e lápis-lazúli com manto dourado. Por enquanto também são só para o tabuleiro plano. O Buril é uma gravura antiga, feita só de linhas. O Vapor são máquinas de cobre, latão e aço, com engrenagens à vista. Catenária, Nautilus, Áurea e Fibonacci nascem de fórmulas matemáticas e têm um cavalo-marinho no lugar do cavalo. Staunton, Entalhe, Vapor e esses quatro também têm corpo em 3D. De outros autores: **Cburnett** (também em 3D, esculpida a partir do desenho original), **Merida**, **Chessnut**, **Céltico**, **Fantasia**, **Espacial**, **RhosGFX**, **Pagode**, **Kiwen-suwi**, **Totoy** e **Papel**. Ajuste o tamanho entre 75% e 100% da casa e experimente com ou sem sombras.
+- São 46 conjuntos de peças. Do Seadevil: **Seadevil**, **Imperial**, **Bauhaus**, **Gravura**, **Medalhão**, **Pixel**, **Corcel**, **Cordel**, **Nanquim**, **Marchetaria**, **Fórum**, **Forja**, **Batalha**, **Abissal**, **Staunton**, **Entalhe**, **Catenária**, **Nautilus**, **Áurea**, **Fibonacci**, **Buril**, **Vapor**, **Mármore**, **Bronze**, **Vivo**, **Barroco**, **Egito**, **Porcelana**, **Fossa**, **Sertão**, **Buxo**, **Ébano**, **Jacarandá**, **Brasa** e **Lápis**. Mármore, Bronze, Vivo e Barroco são realistas, com cavalo de verdade, e têm corpo em 3D. Egito tem faraó e hieróglifos; Porcelana é pintada de azul; Fossa são bichos do fundo do mar, em madrepérola e obsidiana; Sertão é barro pintado. Esses quatro são imagens, só para o tabuleiro plano, e no 3D aparece o Staunton. Ébano, Jacarandá, Brasa e Lápis são quatro cavalos esculpidos com o jogo inteiro no mesmo estilo: folhas de acanto em prata e ouro, madeira avermelhada com latão, laca escura com ramos de cobre, e lápis-lazúli com manto dourado. Também têm corpo em 3D, esculpido a partir das imagens. O Buril é uma gravura antiga, feita só de linhas. O Vapor são máquinas de cobre, latão e aço, com engrenagens à vista. Catenária, Nautilus, Áurea e Fibonacci nascem de fórmulas matemáticas e têm um cavalo-marinho no lugar do cavalo. Staunton, Entalhe, Vapor e esses quatro também têm corpo em 3D. De outros autores: **Cburnett** (também em 3D, esculpida a partir do desenho original), **Merida**, **Chessnut**, **Céltico**, **Fantasia**, **Espacial**, **RhosGFX**, **Pagode**, **Kiwen-suwi**, **Totoy** e **Papel**. Ajuste o tamanho entre 75% e 100% da casa e experimente com ou sem sombras.
 - **Aplicar** salva a escolha. **Esc** ou o botão de fechar descarta a prévia. **Restaurar padrão** seguido de **Aplicar** volta ao tabuleiro Jade, com peças Seadevil em 91% e sombras.
 - A partida permanece na mesma posição. Se a máquina estiver jogando dos dois lados ou houver relógio ativo, retome a partida pelo controle de continuação depois de fechar o painel.
 
@@ -471,6 +503,8 @@ python3 tests/test_uci.py
 python3 tests/test_regras.py
 python3 -B tests/test_idiomas.py
 python3 -B tests/test_clube.py
+python3 -B tests/test_malhas.py
+python3 -B tests/test_maquinas.py
 python3 -B tests/navegador.py
 bash tests/instalacao.sh
 ```
@@ -493,7 +527,7 @@ Os testes em Node usam uma simulação mínima do DOM. O teste HTTP usa um dubl�
 
 `aula.py` abre o Claude ou o Codex e cuida da conversa com o professor, `chaves.py` guarda as chaves de API no chaveiro do sistema, `professor.py` dá a ele as ferramentas de xadrez e `src/paineis.js` desenha os dois painéis da coluna. `uci.py` guarda as últimas 6.000 falas dos motores. `vendor/pecas.json` é gerado por `tools/pecas.py` a partir dos SVG.
 
-`bases.py` importa PGN para SQLite e responde às consultas. `lichess.py` cuida da conta e das fontes da internet. Os dois usam só a biblioteca padrão do Python. Arquivos .zst precisam do programa `zstd`. O cenário `partidas` usa uma imitação local do Lichess.
+`maquinas.py` lê as páginas dos sites de testes de motores e importa as partidas; `parecer.py` monta o parecer e o raio-x das aberturas. `bases.py` importa PGN para SQLite e responde às consultas. `lichess.py` cuida da conta e das fontes da internet. Os dois usam só a biblioteca padrão do Python. Arquivos .zst precisam do programa `zstd`. O cenário `partidas` usa uma imitação local do Lichess.
 
 A versão em inglês é montada junto: `idioma.py` troca os textos da página pelos de `idiomas/en.json`, e `build.py` grava `Gambito.html` e `Gambito.en.html`. A montagem para se sobrar uma tradução sem uso. Os avisos do servidor são traduzidos na saída, por `idiomas/servidor.en.json`; os dados guardados ficam sempre em português, e por isso servem aos dois idiomas. Texto novo na tela pede uma linha nova nesses arquivos: `tests/test_idiomas.py` acusa o que faltar.
 

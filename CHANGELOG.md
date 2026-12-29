@@ -1,5 +1,19 @@
 # Novidades · Changelog
 
+## 0.50
+
+- **Grandes mestres e aberturas**: baixe da PGN Mentor só o jogador ou a abertura que quiser, como Morphy, Fischer ou o Gambito do Rei. O que você já tem em outra base não entra de novo. *Download games for just the player or opening you choose, from PGN Mentor. Games you already have are skipped.*
+
+## 0.49
+
+- **Parecer completo de um jogador**: precisão, pontos fortes e fracos por fase, peça, cor, abertura e relógio, com exemplos e o treino que ajuda. *Full player report over many games, with examples and suggested training.*
+- **Exame de quantas partidas você quiser**, em três níveis, com previsão de tempo. O Rápido leva um ou dois segundos por partida. *Examine any number of games at three levels, with a time estimate.*
+- **Repertório com o motor**: diz por que o seu lance é bom ou ruim, troca o que custa caro e deixa jogar a posição final. O **raio-x** mostra em que lance a abertura desanda. *Repertoire training with engine feedback, and an opening x-ray showing where things go wrong.*
+- **Partidas de máquinas** para baixar: CCRL, CEGT, TCEC e Fishtest, com limite por quantidade, data ou espaço. *Downloadable engine-game databases, limited by number, date or disk space.*
+- **Ébano, Jacarandá, Brasa e Lápis em 3D**. *The Ébano, Jacarandá, Brasa and Lápis sets now have 3D bodies.*
+- **Pensar na vez do outro**, no duelo e no torneio, desligado no começo: só um motor calcula por vez. *Pondering in engine duels and tournaments is optional and off at first.*
+- O professor pode ler o parecer. *The AI teacher can read the report.*
+
 ## 0.48
 
 - Quatro conjuntos novos: **Ébano, Jacarandá, Brasa e Lápis**, para o tabuleiro plano. *Four new sets, for the flat board.*

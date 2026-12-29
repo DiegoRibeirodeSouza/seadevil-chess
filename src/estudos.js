@@ -33,7 +33,7 @@ function quizMove(m){
  ;({rep:repMove,race:raceMove,tactic:tacticMove})[quiz.kind](made)
 }
 function quizUI(){
- raceUI()
+ raceUI();coachUI()
  $('quizBar').hidden=!quiz||quiz.kind==='race'
  if(!quiz||quiz.kind==='race')return
  const q=quiz,done=q.state==='done',rep=q.kind==='rep'
@@ -93,8 +93,8 @@ function repPositions(cor){
  return [...seen.values()]
 }
 const repDue=cor=>dueToday(repPositions(cor))
-function startRep(cor='',all=false){
- const list=repPositions(cor),due=all?list:dueToday(list)
+function startRep(cor='',all=false,nome=''){
+ const list=repPositions(cor).filter(p=>!nome||family(p.line.nome)===nome),due=all?list:dueToday(list)
  if(!due.length)return say('Nada do repertório para hoje.')
  const lines=new Map()
  for(const p of due){if(!lines.has(p.line))lines.set(p.line,new Map());lines.get(p.line).set(p.ply,p)}
@@ -102,7 +102,7 @@ function startRep(cor='',all=false){
 }
 function showLine(){
  const [line,asks]=quiz.queue[quiz.k],first=Math.min(...asks.keys())
- Object.assign(quiz,{line,asks,side:line.cor,state:'wait',missed:false,tone:'',text:line.nome})
+ Object.assign(quiz,{line,asks,opinions:[],odd:[],more:'',side:line.cor,state:'wait',missed:false,tone:'',text:line.nome})
  base=start;path=[node()];path[0].headers={};flip=line.cor==='b'
  const b=new Chess()
  for(const u of line.lances.slice(0,Math.max(0,first-1))){const n=node(b.move(obj(u)));path.at(-1).kids.push(n);path.push(n)}
@@ -112,9 +112,9 @@ function showLine(){
 function runLine(){
  const q=quiz,u=q.line.lances[at]
  if(at>=lineEnd(q.line.lances,q.side)||![...q.asks.keys()].some(p=>p>=at)){
-  q.state='done';q.text='Linha completa: '+q.line.nome+'.';q.tone='good';render();return
+  q.state='done';q.text='Linha completa: '+q.line.nome+'.';q.tone='good';render();coachEnd();return
  }
- if(q.asks.has(at)){q.state='find';q.missed=false;q.tone='';q.text=(at?plyLabel(at)+' '+local(path[at].san)+'. ':'')+'Qual é o seu lance?';render();return}
+ if(q.asks.has(at)){coach(g.fen()).catch(()=>{});q.state='find';q.missed=false;q.tone='';q.text=(at?plyLabel(at)+' '+local(path[at].san)+'. ':'')+'Qual é o seu lance?';render();return}
  quizPlay(u);later(420,runLine)
 }
 function gradeRep(ok){
@@ -130,9 +130,10 @@ function repMove(made){
   rejectTry(!other)
   if(!other)miss()
   q.tone=other?'':'bad';q.text=other?san+' também está no seu repertório. Nesta linha é outro lance.':san+' não é o lance do seu repertório. Tente de novo.'
+  if(!other)coachWrong(g.fen(),u,san)
   return quizUI()
  }
- gradeRep(!q.missed);q.state='wait';q.tone='good';q.text=san+'. Certo.'
+ gradeRep(!q.missed);coachRight(g.fen(),u);q.state='wait';q.tone='good';q.text=san+'. Certo.'
  quizPlay(u);later(500,runLine)
 }
 function lineName(moves){
@@ -161,12 +162,12 @@ function addLine(){
  }
 }
 // Parte do que a pessoa já joga. O motor troca só o que custa caro.
-async function buildRep(cor){
+async function buildRep(cor,nome=''){
  const b=myBase(true);if(!b)return openBases()
- modal('Montar repertório de '+cnl(cor),'<p id="buildText">Lendo suas partidas…</p><progress id="buildBar" aria-label="Andamento"></progress>')
+ modal(nome||'Montar repertório de '+cnl(cor),'<p id="buildText">Lendo suas partidas…</p><progress id="buildBar" aria-label="Andamento"></progress>')
  const mine=$('buildText'),alive=()=>$('buildText')===mine&&$('modal').open
  try{
-  const {total,linhas}=await ask('repertorio-sugerir',{base:b.id,cor})
+  const {total,linhas}=await ask('repertorio-sugerir',{base:b.id,cor,abertura:nome})
   if(!alive())return
   if(!linhas.length){mine.textContent='Ainda não há partidas suficientes de '+cnl(cor)+' para montar um repertório.';$('buildBar').hidden=true;return}
   const spots=new Map()
@@ -176,9 +177,9 @@ async function buildRep(cor){
    for(const s of spots.values()){
     if(!alive())return
     mine.textContent='Conferindo seus lances com o motor · '+(++k)+' de '+spots.size;$('buildBar').max=spots.size;$('buildBar').value=k
-    const first=await measure(s.fen,160,1),c=new Chess(s.fen);c.move(obj(s.u))
+    const first=await measure(s.fen,nome?300:160,1),c=new Chess(s.fen);c.move(obj(s.u))
     if(!first.lines?.length||first.lines[0].pv[0]===s.u||c.game_over())continue
-    const next=await measure(c.fen(),160,1);if(!next.lines?.length)continue
+    const next=await measure(c.fen(),nome?300:160,1);if(!next.lines?.length)continue
     if(winChance(first.lines[0].score)-winChance(-next.lines[0].score)>=10)s.better=first.lines[0].pv[0]
    }
   })
@@ -194,12 +195,29 @@ async function buildRep(cor){
    if(known.has(out.join()))continue
    known.add(out.join());list.push({lances:out,note,nome:lineName(out),partidas:l.partidas})
   }
-  modal('Repertório de '+cnl(cor),'<p>Linhas que mais aparecem em '+count(total)+' partidas suas. Desmarque o que não quer treinar.</p><div class="lineList">'+list.map((l,i)=>'<label class="keep"><input type="checkbox" id="line'+i+'" checked><span><b>'+esc(l.nome)+'</b><small>'+esc(lineText(l.lances))+'</small>'+(l.note?'<small class="warn">'+esc(l.note)+'</small>':'')+'</span></label>').join('')+'</div><div class="bad" id="err"></div><button class="primary" id="keepAll">Guardar no repertório</button>')
+  if(nome){await deepen(list,cor,mine,alive);if(!alive())return}
+  modal('Repertório de '+cnl(cor),'<p>'+(nome?'Linhas que saem de '+count(total)+' partidas suas, completadas até o lance 14.':'Linhas que mais aparecem em '+count(total)+' partidas suas.')+' Desmarque o que não quer treinar.</p><div class="lineList">'+list.map((l,i)=>'<label class="keep"><input type="checkbox" id="line'+i+'" checked><span><b>'+esc(l.nome)+'</b><small>'+esc(lineText(l.lances))+'</small>'+(l.note?'<small class="warn">'+esc(l.note)+'</small>':'')+'</span></label>').join('')+'</div><div class="bad" id="err"></div><button class="primary" id="keepAll">Guardar no repertório</button>')
   $('keepAll').onclick=async()=>{
    const pick=list.filter((_,i)=>$('line'+i).checked);if(!pick.length)return closeModal()
    try{await keepLines(pick.map(l=>({cor,nome:l.nome,lances:l.lances})));closeModal();say('Repertório pronto para treinar.');train('rep')}catch(e){fail(e,'err')}
   }
  }catch(e){if(alive()){mine.textContent=e.message;$('buildBar').hidden=true}}
+}
+// Completa cada linha: nos lances da pessoa vale o motor; nos do adversário, o mais jogado nas bases, se houver.
+async function deepen(list,cor,mine,alive){
+ if(!native)return
+ for(const [k,l] of list.entries()){
+  const b=new Chess(),own=l.lances.length;for(const u of l.lances)b.move(obj(u))
+  while(l.lances.length<28&&alive()&&!b.game_over()){
+   mine.textContent='Completando as linhas com o motor · '+(k+1)+' de '+list.length;$('buildBar').max=list.length*28;$('buildBar').value=k*28+l.lances.length
+   let u=''
+   if(b.turn()!==cor){const top=(await ask('posicao',{base:'todas',fen:b.fen()}).catch(()=>null))?.lances[0];if(top?.n>=3)u=plainCastle(b,top.uci)}
+   if(!u||!new Chess(b.fen()).move(obj(u))){const r=await coach(b.fen(),300);if(!r)break;u=r.best[0]}
+   b.move(obj(u));l.lances.push(u)
+  }
+  l.lances.length=lineEnd(l.lances,cor)
+  if(l.lances.length>own)l.note=(l.note?l.note+' ':'')+'Do lance '+(Math.floor(own/2)+1)+' em diante, a continuação é do motor e das bases.'
+ }
 }
 function drawRep(){
  const box=$('rep');if(!box)return

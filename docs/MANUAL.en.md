@@ -13,7 +13,7 @@ In English, moves are written with K, Q, R, B and N, openings use the names of t
 ## Install and update
 
 ```sh
-sudo apt install ./seadevil-chess_0.48_all.deb
+sudo apt install ./seadevil-chess_0.50_all.deb
 ```
 
 - The same command installs and updates. You may install a new version while the program is open: it offers **Update now** and the game goes on.
@@ -58,12 +58,19 @@ Click or drag on the graph to walk through the game. **X** shows the threat. **H
 - **Coordinates** and **Basic endgames**: 12 themes, from the queen mate to Lucena and Philidor.
 - **Train position**: play any position against the engine as many times as you like, then compare the attempts.
 
+- **Examine games** takes any number of games, at three levels: Fast only measures accuracy, in a second or two per game; Normal also confirms mistakes and creates exercises; Deep spends about three times longer. You can stop and continue another day.
+- **Full report**, on the Home page, sums up a player over many games: accuracy against the same opponents, strengths and weaknesses by phase, piece, colour, opening and clock, with examples that open on the board. Only differences that are unlikely to be luck are listed.
+- **Opening x-ray**: click an opening in the report to see the winning chances move by move, where they drop and which positions cost most. It can build lines up to move 14 from your own games.
+- In repertoire training, the engine comments after your move, offers to replace costly moves, and lets you play on from the end of the line.
+
 ## Databases, engines and tables
 
 - **Games** downloads Lichess broadcasts by month and all the public games of any Lichess or Chess.com player, and imports PGN files of any size. **B** shows what has been played in the position on the board. With **Players · Lichess**, a second list picks the rating range, including your own level.
+- **Grandmasters and openings**, in **Games**, downloads PGN Mentor games for just the player or the opening you choose. The opening on the board comes first. Games you already have in another database of human games are skipped, even if the names are spelled differently, and so are games shorter than three moves. Everything goes into one database, which you can delete at any time.
+- **Engine games**, also in **Games**, downloads databases from the engine testing sites: CCRL 40/15, CCRL Blitz, CEGT Blitz, TCEC and Fishtest. Limit each one by number of games, date or disk space, update it, or discard it at any time. The explorer keeps them apart from human games. Openings are usually set by the organisers, so the first moves show the book, not the engine.
 - **Analysis → Lichess cloud analysis** shows the evaluation Lichess already has for known positions, mostly openings, while your engine keeps working. It is off at first, because the position on the board is sent to Lichess, without your account.
 - Click the engine's name to download others. Each file is checked against its published fingerprint. The same window has the Syzygy tables up to five pieces (984 MB), and accepts any UCI engine you already have.
-- **Engine vs engine** plays matches; **Play → Engine tournament** runs round robins in the background.
+- **Engine vs engine** plays matches; **Play → Engine tournament** runs round robins in the background. Thinking on the opponent's time (ponder) is optional and off at first: turning it on doubles the load on the computer.
 
 ## AI teacher
 
@@ -78,7 +85,7 @@ codex mcp add gambito -- python3 -B "/usr/share/gambito/professor.py"
 
 ## Appearance
 
-Press **T** for boards and pieces: 46 sets, 13 of them also in 3D, and 12 board colours. **D** switches between flat and 3D. In 3D, drag outside the squares to turn the board, use the wheel to zoom, and click the cube for ready-made views. The gestures follow FreeCAD's CAD style.
+Press **T** for boards and pieces: 46 sets, 17 of them also in 3D, and 12 board colours. **D** switches between flat and 3D. In 3D, drag outside the squares to turn the board, use the wheel to zoom, and click the cube for ready-made views. The gestures follow FreeCAD's CAD style.
 
 ## Translating
 

@@ -47,6 +47,7 @@ function haltDuel(paused=true){
  duel=null;pausedDuel=paused;pausedSpec=session.spec
  clearTimeout(session.timer)
  session.cancel?.()
+ if(session.spec.ponder&&native&&dados)ask('refletir-parar').catch(()=>{})
  if(paused&&matchClock)pauseClock()
 }
 function pauseDuel(reason){

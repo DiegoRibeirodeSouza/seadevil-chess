@@ -3,7 +3,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import errno, http.client, json, os, re, secrets, shutil, signal, sqlite3, subprocess, tempfile, urllib.error, urllib.parse, sys, select, socket, atexit, threading, time, traceback
-import aula, bases, copias, correio, diagnostico, diario, equipe, estudo, idioma, jogar, lichess, motores, ponte, programa, tabelas, torneio, treino
+import aula, bases, copias, correio, diagnostico, diario, equipe, estudo, idioma, jogar, lichess, maquinas, mestres, motores, parecer, ponte, programa, tabelas, torneio, treino
 import uci
 from uci import Engine, MOVE
 from versao import VERSAO
@@ -17,6 +17,8 @@ CHAVE = secrets.token_hex(24)
 session = Engine()
 # Outros motores abertos, do mais antigo ao mais recente. Num duelo há dois em uso.
 outras,trava={},threading.Lock()
+# Com reflexão, cada lado do duelo tem o seu processo, mesmo que os dois usem o mesmo motor.
+duelistas={}
 # Os que analisam uma partida inteira, cada um com um trecho. Fecham logo depois.
 turma=equipe.Equipe()
 # O professor que conversa ao lado do tabuleiro.
@@ -25,7 +27,7 @@ atexit.register(professora.fechar)
 
 def fechar():
     session.close();turma.fechar()
-    with trava:abertas=list(outras.values());outras.clear()
+    with trava:abertas=[*outras.values(),*(e for _,e in duelistas.values())];outras.clear();duelistas.clear()
     for e in abertas:e.close()
 atexit.register(fechar)
 
@@ -41,6 +43,11 @@ def descanso():
         if e.soltar(FOLGA if pedida and e.usado<pedida else PARADO_OUTRO):
             with trava:
                 if outras.get(exe) is e and not e.process:outras.pop(exe)
+    with trava:lista=list(duelistas.items())
+    for lado,(exe,e) in lista:
+        if e.soltar(FOLGA if pedida and e.usado<pedida else PARADO_OUTRO):
+            with trava:
+                if duelistas.get(lado)==(exe,e) and not e.process:duelistas.pop(lado)
     session.soltar(FOLGA if pedida and session.usado<pedida else PARADO)
     turma.soltar()
     professora.descansar()
@@ -84,6 +91,25 @@ def sessao(motor):
     for v in velhas:v.close()
     return e,exe
 
+def duelista(motor,lado):
+    """O motor de um lado do duelo com reflexão. Os dois calculam juntos, então cada um fica com metade dos núcleos."""
+    exe=motores.caminho(motor) if motor else principal()
+    if not exe:raise ValueError('Nenhum motor instalado')
+    with trava:
+        velho=duelistas.get(lado)
+        if not velho or velho[0]!=exe:duelistas[lado]=(exe,Engine())
+        e=duelistas[lado][1]
+    if velho and velho[1] is not e:velho[1].close()
+    preparo=motores.preparo(exe)
+    a=preparo['ajustes']
+    chave=next((k for k in a if k.lower()=='threads'),'Threads')
+    preparo['ajustes']={**a,chave:max(1,min(int(a.get(chave) or uci.THREADS),uci.THREADS//2))}
+    return e,exe,preparo
+
+def parar_reflexao():
+    with trava:lista=[e for _,e in duelistas.values()]
+    for e in lista:e.parar_reflexao()
+
 def validate(fen,casa=False):
     """Com casa=True aceita também o crazyhouse: bolso entre colchetes e ~ depois de peça promovida."""
     if casa:fen=re.sub(r'\[[pnbrqPNBRQ]{0,62}\]','',re.sub(r'(?<=[qrbnQRBN])~','',fen),count=1)
@@ -99,7 +125,7 @@ def validate(fen,casa=False):
 class Guardada(Exception):
     """A posição é de uma partida por correspondência combinada sem motor."""
 
-def analyse(fen,ms,limit,skill,initial=None,moves=None,clocks=None,cancelled=lambda: False,emit=None,motor=None):
+def analyse(fen,ms,limit,skill,initial=None,moves=None,clocks=None,cancelled=lambda: False,emit=None,motor=None,refletir=False):
     casa=motores.de_casa(fen)
     if initial is not None:
         validate(initial,casa)
@@ -114,6 +140,9 @@ def analyse(fen,ms,limit,skill,initial=None,moves=None,clocks=None,cancelled=lam
     elif motor and motores.registro().get(motor,{}).get('variante'):raise ValueError('Este motor é só de crazyhouse.')
     if not (1<=limit<=5 and (-1<=skill<=3 or 400<=skill<=3200)):
         raise ValueError()
+    if refletir:
+        quem,exe,preparo=duelista(motor,fen.split()[1])
+        return quem.search(exe,fen,ms,limit,skill,initial,moves,clocks,cancelled,emit,refletir=True,**preparo)
     quem,exe=sessao(motor)
     return quem.search(exe,fen,ms,limit,skill,initial,moves,clocks,cancelled,emit,**motores.preparo(exe))
 
@@ -211,6 +240,11 @@ def limpar():
     for f in [*d.glob('bases/*.parcial*'),*d.glob('envio-*'),*d.glob('finais/*.parcial')]:f.unlink(missing_ok=True)
     for f in d.glob('baixando-*'):shutil.rmtree(f,ignore_errors=True)
 
+def da_escolha(req):
+    f=dict(req.get('filtros') or {})
+    if f.get('abertura') and idioma.atual()=='en':f['abertura']=idioma.nomes_de_abertura()[1].get(f['abertura'],f['abertura'])
+    return f
+
 def dados(req,endereco):
     """Pedidos da tela de partidas. Só entrar, baixar, catálogo e as fontes do Lichess usam a internet."""
     acao=req.get('acao')
@@ -226,6 +260,7 @@ def dados(req,endereco):
     if acao=='falha':
         diario.da_tela(req.get('texto',''))
         return {}
+    if acao=='refletir-parar':return parar_reflexao() or {}
     if acao=='conversa':return uci.conversa(int(req.get('desde') or 0))
     if acao=='aula':return professora.ver(int(req.get('desde',-1)))
     if acao=='aula-falar':
@@ -273,6 +308,11 @@ def dados(req,endereco):
         return bases.procurar(fonte,str(req.get('busca',''))[:120],req.get('fen'),int(req.get('pular',0)),[str(f) for f in req.get('filtros') or []][:8],idioma.nomes_de_abertura()[1].get(abertura,abertura) if idioma.atual()=='en' else abertura)
     if acao=='abrir':return lichess.partida(fonte,str(req['id'])) if internet else bases.partida(fonte,req['id'])
     if acao=='catalogo':return {'meses':bases.catalogo()}
+    if acao=='mestres':return {'arquivos':mestres.catalogo()}
+    if acao=='maquinas':return maquinas.fontes()
+    if acao=='maquinas-plano':
+        plano=maquinas.planejar(str(req['fonte']),maquinas.limite(str(req['fonte']),req.get('limite')))
+        return dict(partidas=plano['partidas'],ocupa=plano['ocupa'],contar=plano['contar'],desde=min(f['data'] for f in plano['fatias']),ate=max(f['data'] for f in plano['fatias']))
     if acao=='motores':return {'motores':motores.lista(principal()),'catalogo':[{k:m.get(k) for k in ('id','nome','nota','licenca','tamanho','forca','uma','variante')} for m in motores.catalogo()],'tabelas':tabelas.estado(),'tarefa':tarefa.estado if tarefa.ativa() else {}}
     if acao=='opcoes':return motores.opcoes(str(req['id']))
     if acao=='ajustar':return {'ajustes':motores.ajustar(str(req['id']),req['ajustes'])}
@@ -282,9 +322,13 @@ def dados(req,endereco):
     if acao=='indicar':return {'nome':motores.indicar(str(req['caminho'])[:500])}
     if acao=='erros':return treino.erros(fonte)
     if acao=='diagnostico':return diagnostico.linhas(fonte)
+    if acao=='exame-previsao':return treino.previsao(fonte,da_escolha(req))
+    if acao=='parecer':return parecer.montar(fonte,da_escolha(req))
+    if acao=='raio-x':return diagnostico.raiox(fonte,str(req['cor']),da_escolha({'filtros':{'abertura':str(req['abertura'])}})['abertura'])
     if acao=='repertorio':return estudo.repertorio()
-    if acao=='repertorio-sugerir':return diagnostico.sugerir(fonte,str(req['cor']))
+    if acao=='repertorio-sugerir':return diagnostico.sugerir(fonte,str(req['cor']),da_escolha({'filtros':{'abertura':str(req.get('abertura') or '')}})['abertura'])
     if acao=='repertorio-guardar':return {'mudou':estudo.guardar(req['linhas'])}
+    if acao=='repertorio-trocar':return {'mudou':estudo.trocar(req['tirar'],req['linhas'])}
     if acao=='repertorio-tirar':
         estudo.tirar(req['id'])
         return {}
@@ -345,8 +389,16 @@ def dados(req,endereco):
     elif acao=='examinar':
         exe=motores.caminho(motores.para_casa()) if bases.sobre(fonte).get('variante') else principal()
         if not exe:raise ValueError('Instale um motor para examinar as partidas.')
-        tarefa.iniciar('treino','erros',fonte,max(1,min(500,int(req['quantas']))),GAMBITO_MOTOR=exe)
+        nivel=int(req.get('nivel') or 2)
+        if nivel not in treino.NIVEIS:raise ValueError('Pedido inválido.')
+        filtros=da_escolha(req)
+        treino.escolha(filtros)
+        tarefa.iniciar('treino','erros',fonte,max(1,min(1000000,int(req['quantas']))),nivel,json.dumps(filtros),GAMBITO_MOTOR=exe)
     elif acao=='baixar':tarefa.iniciar('bases','baixar',req['mes'])
+    elif acao=='mestres-baixar':tarefa.iniciar('mestres','baixar',str(req['id']))
+    elif acao=='maquinas-baixar':
+        # A ordenação de milhões de posições usa o disco dos dados, não o /tmp, que pode ser memória.
+        tarefa.iniciar('maquinas','baixar',str(req['fonte']),json.dumps(maquinas.limite(str(req['fonte']),req.get('limite'))),SQLITE_TMPDIR=str(bases.pasta()))
     elif acao=='jogador':tarefa.iniciar('bases','jogador','Chess.com' if req.get('site')=='Chess.com' else 'Lichess',str(req['nome']).strip().removeprefix('@'),str(req['quanto']))
     elif acao=='cancelar':tarefa.cancelar()
     elif acao=='excluir':bases.excluir(fonte)
@@ -426,6 +478,12 @@ def professor(nome,d):
         return {'base':base,'total':len(r['erros']),'partidas_sem_exame':r['falta'],'erros':[{'partida':e['id'],'meio_lance':e['lance']+1,'data':e['data'],'contra':e['rival'],'quem':'brancas' if (e['lance']%2==0)==(e['inicial'].split()[1]=='w') else 'pretas',
             'abertura_ou_inicio':' '.join(e['lances'][:12]),'jogou':e['lances'][-1],'melhor':' '.join(e['melhor'][:5]),'antes':nota(e['antes']),'depois':nota(e['depois'])} for e in r['erros'][:max(1,min(40,int(d.get('quantos') or 15)))]],
             'como_usar':'Lances por casas (g1f3). Para ver a posição, use abrir_partida com a base e a partida e depois mostrar_no_tabuleiro com meio_lance menos 1.'}
+    if nome=='parecer_do_jogador':
+        base=minha()
+        if not base:raise ValueError('Não há partidas da própria pessoa. Ela pode baixar as dela em Partidas.')
+        r=parecer.montar(base,da_escolha({'filtros':{k:v for k,v in (('ritmo',d.get('ritmo')),('cor',{'brancas':'w','pretas':'b'}.get(d.get('cor'))),('meses',d.get('meses'))) if v}}))
+        if not r['avaliadas']:raise ValueError('O Seadevil ainda não examinou as partidas. A pessoa pode pedir em Treino, Meus erros.')
+        return parecer.resumo(base,r)
     if nome=='aberturas_jogadas':
         fen=str(d.get('fen') or ponte.perguntar('tabuleiro',{},8)['posicao'])
         validate(fen,True)
@@ -437,7 +495,7 @@ REGRAS=("default-src 'none'; script-src 'nonce-%s'; worker-src blob:; style-src 
     "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 # As únicas imagens servidas: as peças de madeira e o tabuleiro 3D.
-ARTE=re.compile(r'/arte/(?:(?:2d/(?:staunton|entalhe|catenaria|nautilus|buril|vapor|marmore|bronze|vivo|barroco|egito|porcelana|fossa|sertao|buxo|ebano|jacaranda|brasa|lapis)|3d/(?:staunton|entalhe))/[wb][KQRBNP]\.webp|textura/(?:vivo|barroco)/[wb][KQRBNP]\.webp|3d/(?:casas|moldura)\.webp|malhas/(?:staunton|entalhe|catenaria|nautilus|aurea|fibonacci|cburnett|vapor|marmore|bronze|vivo|barroco|buxo)\.bin)')
+ARTE=re.compile(r'/arte/(?:(?:2d/(?:staunton|entalhe|catenaria|nautilus|buril|vapor|marmore|bronze|vivo|barroco|egito|porcelana|fossa|sertao|buxo|ebano|jacaranda|brasa|lapis)|3d/(?:staunton|entalhe))/[wb][KQRBNP]\.webp|textura/(?:vivo|barroco|ebano|jacaranda|brasa|lapis)/[wb][KQRBNP]\.webp|3d/(?:casas|moldura)\.webp|malhas/(?:staunton|entalhe|catenaria|nautilus|aurea|fibonacci|cburnett|vapor|marmore|bronze|vivo|barroco|buxo|ebano|jacaranda|brasa|lapis)\.bin)')
 
 class Servidor(ThreadingHTTPServer):
     def handle_error(self,request,client_address):
@@ -608,7 +666,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
             if req.get('revisar'):result=revisar(req['initial'],req['moves'],req['revisar'],int(req['ms']),req.get('motor') or None,self.desligou,emit)
             else:result=analyse(req['fen'],int(req['ms']),int(req['limit']),int(req['skill']),
-                           req.get('initial'),req.get('moves'),req.get('clocks'),self.desligou,emit if stream else None,req.get('motor') or None)
+                           req.get('initial'),req.get('moves'),req.get('clocks'),self.desligou,emit if stream else None,req.get('motor') or None,req.get('refletir') is True)
         except InterruptedError:
             if not jogar.mesa.travado():return
             result={'lines':[],'travado':True}

@@ -108,11 +108,12 @@ class Engine:
         self.ajustes = {}
         self.options = {}
         self.closing = False
+        self.reflexao = None
         self.quem, self.numero = 'Motor', 0
         self.usado = time.monotonic()
 
     def _close(self):
-        p, self.process = self.process, None
+        p, self.process, self.reflexao = self.process, None, None
         if not p:
             return
         try:
@@ -138,7 +139,8 @@ class Engine:
         """Fecha o motor sem uso há tantos segundos. Se houver busca em curso, não faz nada. A próxima busca o reabre."""
         if not self.lock.acquire(blocking=False):return False
         try:
-            if not self.process or time.monotonic()-self.usado<parado:return False
+            # Quem reflete na vez do outro está em uso, mas não para sempre.
+            if not self.process or time.monotonic()-self.usado<(max(parado,600) if self.reflexao else parado):return False
             self._close()
             return True
         finally:self.lock.release()
@@ -234,7 +236,32 @@ class Engine:
                 self._close()
                 raise
 
-    def search(self,binary,fen,ms,limit,skill,initial,moves,clocks,cancelled,emit=None,ajustes=None,humano=None,limite=None):
+    def parar_reflexao(self):
+        """O duelo parou ou a partida acabou: o motor deixa de calcular na vez do outro."""
+        with self.lock:self._calar()
+
+    def _calar(self):
+        if not self.reflexao:return
+        self.reflexao=None
+        if not self._stop():self._close()
+
+    def _refletir(self,r,position,seq,ms,limit,clocks,vez,gasto):
+        """Enquanto o outro pensa, calcula a resposta ao lance que espera dele. Só guarda o pedido: a resposta vem na busca seguinte."""
+        linha=r['lines'][0]['pv'] if r['lines'] else []
+        feito=r.get('best') or (linha[0] if linha else None)
+        espera=self.espera or (linha[1] if len(linha)>1 and linha[0]==feito else None)
+        if not feito or not espera or not MOVE.fullmatch(espera) or 'Ponder' not in self.options:return
+        go=f'go ponder movetime {ms}'
+        if clocks:
+            clocks=clocks.copy()
+            clocks[vez+'time']=max(1,clocks[vez+'time']-gasto+clocks[vez+'inc'])
+            go='go ponder '+' '.join(f'{k} {v}' for k,v in clocks.items())
+        futuro=seq+(feito,espera)
+        self._send('position fen '+position+' moves '+' '.join(futuro))
+        self._send(go)
+        self.reflexao=(position,futuro,limit,bool(clocks))
+
+    def search(self,binary,fen,ms,limit,skill,initial,moves,clocks,cancelled,emit=None,ajustes=None,humano=None,limite=None,refletir=False):
         go = 'go '+limite if limite else command(ms,clocks)
         entered=time.monotonic()
         with self.lock:
@@ -252,6 +279,21 @@ class Engine:
                 if self.options and 'MultiPV' not in self.options:limit=1
                 position=initial or fen
                 seq=tuple(moves or [])
+                acertou=self.reflexao==(position,seq,limit,True) and bool(clocks) and refletir
+                if acertou:
+                    # O outro fez o lance esperado: o cálculo já começou e o relógio passa a correr.
+                    self.reflexao=None
+                    self.deadline=time.monotonic()+clocks[fen.split()[1]+'time']/1000+6
+                    self._send('ponderhit')
+                    searching=True
+                    self.cancelled=cancelled
+                    r=self._collect(limit,skill,emit)
+                    self._refletir(r,position,seq,ms,limit,clocks,fen.split()[1],round((time.monotonic()-entered)*1000))
+                    return r
+                # Outro lance, ou tempo fixo: recomeça, com o que já ficou na memória.
+                self._calar()
+                if not self.process:self._launch(binary,ajustes)
+                self.deadline=time.monotonic()+12
                 # Voltar um lance ou trocar de variante aproveita o cálculo anterior.
                 if self.last!=(position,skill):
                     self._send('ucinewgame')
@@ -260,6 +302,7 @@ class Engine:
                 pontos=pontuar(skill)
                 fraco,forte=self._ajustar(pontos)
                 self._send('setoption name MultiPV value '+str(16 if fraco else limit))
+                if 'Ponder' in self.options:self._send('setoption name Ponder value '+str(bool(refletir)).lower())
                 self._send('isready')
                 while self._receive()!='readyok':
                     pass
@@ -282,7 +325,9 @@ class Engine:
                 self.cancelled=cancelled
                 if humano:return self._first_sight(fen)
                 if fraco:return descuidar(self._collect(16,-1),fraco[1],self.name)
-                return self._collect(limit,skill,emit)
+                r=self._collect(limit,skill,emit)
+                if refletir and forte and not limite:self._refletir(r,position,seq,ms,limit,clocks,fen.split()[1],round((time.monotonic()-entered)*1000) if clocks else 0)
+                return r
             except InterruptedError:
                 if not (searching and self._stop()):
                     self._close()
@@ -372,6 +417,7 @@ class Engine:
             if not words:continue
             if words[0]=='bestmove':
                 best=words[1]
+                self.espera=words[3] if words[2:3]==['ponder'] and len(words)>3 else None
                 break
             if words[0]!='info':continue
             # Tudo depois de string é texto livre, mesmo que pareça uma avaliação.

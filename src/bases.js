@@ -22,7 +22,10 @@ const explored=new Map()
 let exWait,exShown=''
 // Uma posição de crazyhouse só existe nas bases da variante. O Lichess não tem partidas de mestres dela.
 const sameKind=b=>!!b.variante===isCasa(base)
-const exSource=()=>sources[cfg.source]&&!(isCasa(base)&&cfg.source==='masters')||baseList.some(b=>b.id===cfg.source&&sameKind(b))?cfg.source:'todas'
+// Gente, a própria pessoa e máquinas não se misturam. O Fishtest só aparece quando escolhido pelo nome.
+const inGroup={todas:b=>!b.grupo,minhas:b=>!!b.jogador,maquinas:b=>b.grupo&&b.fonte!=='fishtest'}
+const groupBases=k=>baseList.filter(b=>sameKind(b)&&inGroup[k](b))
+const exSource=()=>sources[cfg.source]&&!(isCasa(base)&&cfg.source==='masters')||(inGroup[cfg.source]?groupBases(cfg.source).length:baseList.some(b=>b.id===cfg.source&&sameKind(b)))?cfg.source:groupBases('todas').length||!groupBases('maquinas').length?'todas':'maquinas'
 // O que jogam as pessoas de cada faixa. O Lichess separa as partidas pelo rating de quem joga.
 const bands=[['','Todos os níveis'],['0,1000','Até 1199'],['1200,1400','1200 a 1599'],['1600,1800','1600 a 1999'],['2000,2200,2500','2000 ou mais']]
 const bandSteps=[0,1000,1200,1400,1600,1800,2000,2200,2500]
@@ -60,7 +63,7 @@ function explorerUI(){
 function drawSources(){
  const s=exSource(),fit=baseList.filter(sameKind)
  exKind=isCasa(base)
- $('exSource').innerHTML=(fit.length?'<optgroup label="No computador"><option value="todas">Todas as minhas bases'+(exKind?' de crazyhouse':'')+'</option>'+fit.map(b=>'<option value="'+b.id+'">'+esc(b.nome)+'</option>').join('')+'</optgroup>':'<option value="todas">Minhas bases</option>')+
+ $('exSource').innerHTML=(fit.length?'<optgroup label="No computador">'+[['todas','Partidas de pessoas'+(exKind?' no crazyhouse':'')],['minhas','Só de jogadores que baixei'],['maquinas','Partidas de máquinas']].map(([k,t])=>{const n=groupBases(k).length;return n&&(k!=='minhas'||n<groupBases('todas').length)?'<option value="'+k+'">'+t+'</option>':''}).join('')+fit.map(b=>'<option value="'+b.id+'">'+esc(b.nome)+'</option>').join('')+'</optgroup>':'<option value="todas">Minhas bases</option>')+
   '<optgroup label="Pela internet">'+Object.entries(sources).filter(([k])=>!exKind||k!=='masters').map(([k,v])=>'<option value="'+k+'">'+v+(k==='lichess'&&!account?' (precisa entrar na conta)':'')+'</option>').join('')+'</optgroup>'
  $('exSource').value=s
  drawBands()
@@ -72,7 +75,7 @@ function gameRow(p,i){
 function drawExplorer(d){
  const box=$('exBody'),online=!!sources[exSource()]
  if(d.categoria)return drawTable(d)
- $('exAll').hidden=online||!d.partidas?.length||exSource()==='todas'&&baseList.filter(sameKind).length>1
+ $('exAll').hidden=online||!d.partidas?.length||!!inGroup[exSource()]&&groupBases(exSource()).length>1
  if(d.erro||!d.lances.length){
   const none=!online&&!baseList.some(sameKind)
   box.innerHTML='<div class="hint">'+esc(d.erro||(none?'Você ainda não tem bases de '+(isCasa(base)?'crazyhouse.':'partidas.'):!online&&at>=40?'As bases são consultadas até o lance 20.':'Nenhuma partida com esta posição.'))+'</div>'+(none?'<button class="secondary" id="getBases">Baixar partidas</button>':'')+(!d.erro&&!online&&!isCasa(base)&&fewPieces(g.fen())?'<button class="secondary" id="seeTable" title="A posição é enviada ao Lichess">Consultar a tabela de finais</button>':'')
@@ -89,7 +92,9 @@ function drawExplorer(d){
   const pc=x=>Math.round(x*100/m.n),part=(c,x)=>'<i class="'+c+'" style="flex:'+x+'">'+(pc(x)>14?pc(x)+'%':'')+'</i>'
   rows.push('<button data-play="'+u+'" title="Brancas '+pc(m.b)+'% · empate '+pc(m.e)+'% · pretas '+pc(m.p)+'%"><b>'+local(made.san)+'</b><span>'+Math.round(m.n*100/all)+'%</span><small>'+count(m.n)+'</small><span class="wdl">'+part('w',m.b)+part('d',m.e)+part('b',m.p)+'</span></button>')
  }
- box.innerHTML='<div class="exMoves">'+rows.join('')+'</div>'+(d.partidas.length?'<div class="games">'+d.partidas.map(gameRow).join('')+'</div>':'')+(online?'<small>A posição que está no tabuleiro é enviada ao Lichess enquanto esta fonte estiver escolhida.</small>':'')
+ // Nas partidas de máquinas o começo vem pronto do organizador.
+ const book=at<16&&(exSource()==='maquinas'||baseList.find(b=>b.id===exSource())?.grupo)?'<small>Entre máquinas, os primeiros lances costumam ser impostos por quem organiza.</small>':''
+ box.innerHTML='<div class="exMoves">'+rows.join('')+'</div>'+book+(d.partidas.length?'<div class="games">'+d.partidas.map(gameRow).join('')+'</div>':'')+(online?'<small>A posição que está no tabuleiro é enviada ao Lichess enquanto esta fonte estiver escolhida.</small>':'')
  box.scrollTop=0
  box.onclick=e=>{
   const m=e.target.closest('[data-play]'),p=e.target.closest('[data-game]')
@@ -104,7 +109,7 @@ $('explore').onclick=async()=>{
 }
 $('exSource').onchange=()=>{cfg.source=$('exSource').value;put('cfg',cfg);drawBands();exShown='';explorerUI()}
 $('exLevel').onchange=()=>{cfg.band=$('exLevel').value;put('cfg',cfg);exShown='';explorerUI()}
-$('exAll').onclick=()=>searchBase(baseList.find(b=>b.id===exSource())||baseList.find(sameKind),true)
+$('exAll').onclick=()=>searchBase(baseList.find(b=>b.id===exSource())||(inGroup[exSource()]?groupBases(exSource())[0]:0)||baseList.find(sameKind),true)
 // Abre a partida na posição que estava no tabuleiro, se ela passar por ali.
 let gameRequest=0
 async function openGame(p,fen){
@@ -128,7 +133,7 @@ let hushed=null
 function taskHTML(){
  if(!task?.fase)return ''
  const done=task.unidade?count(task.feito)+' de '+count(task.total)+' '+task.unidade:task.total?bigSize(task.feito)+' de '+bigSize(task.total):task.feito?count(task.feito)+' partidas':''
- return '<p role="status"><b>'+esc(task.fase)+'</b> '+done+'</p><progress aria-label="Andamento"'+(task.total?' max="'+task.total+'" value="'+task.feito+'"':'')+'></progress><button id="stopTask">Cancelar</button>'
+ return '<p role="status"><b>'+esc(task.fase)+'</b> '+done+(task.resta>5?' · faltam '+lasts(task.resta):'')+'</p><progress aria-label="Andamento"'+(task.total?' max="'+task.total+'" value="'+task.feito+'"':'')+'></progress><button id="stopTask">Cancelar</button>'
 }
 function drawTask(){
  const box=$('task');if(!box)return
@@ -148,7 +153,7 @@ async function watchTask(){
   if(end.recarregar){put('aviso',end.aviso);location.reload();return}
   // Sem motor ao abrir, a página precisa recarregar para usar o que chegou.
   if(!bridge&&end.motor){remember();location.reload();return}
-  if(!quiet)say(end.aviso||(end.novas?count(end.novas)+(end.novas>1?' partidas novas prontas.':' partida nova pronta.'):'Nenhuma partida nova desde a última vez.'))
+  if(!quiet)say(end.aviso||(end.repetidas&&end.novas?count(end.novas)+(end.novas>1?' partidas novas. ':' partida nova. ')+count(end.repetidas)+(end.repetidas>1?' repetidas ficaram de fora.':' repetida ficou de fora.'):end.repetidas?(end.repetidas>1?count(end.repetidas)+' partidas já estavam nas suas bases.':'A partida já estava nas suas bases.'):end.novas?count(end.novas)+(end.novas>1?' partidas novas prontas.':' partida nova pronta.'):'Nenhuma partida nova desde a última vez.'))
  }
  if(showing){await taskView(end);if(end.erro&&$('baseErr'))$('baseErr').textContent=end.erro}
  else if(end.erro&&!quiet)say(end.erro)
@@ -171,6 +176,8 @@ async function sendFile(f,copy=false){
 const shown={id:'',here:false,filters:[],opening:'',text:''}
 const filterRows=[[['brancas','Brancas'],['pretas','Pretas']],[['vitorias','Vitórias'],['empates','Empates'],['derrotas','Derrotas']],[['rapida','Rápida'],['blitz','Blitz'],['bullet','Bullet'],['classica','Clássica']],[['graves','Erro grave']],[['tempo','No tempo']]]
 function searchBase(b,here=false,{filters=[],opening='',text=''}={}){Object.assign(shown,{id:b.id,here,filters,opening,text});return openBases()}
+const baseGroups=[['Partidas de jogadores',b=>b.jogador],['Outras bases',b=>!b.jogador&&!b.grupo],['Partidas de máquinas',b=>b.grupo]]
+const baseRow=(x,i,on)=>'<div><button data-base="'+i+'" aria-pressed="'+on+'"><b>'+esc(x.nome)+'</b><small>'+count(x.total)+(x.total===1?' partida · ':' partidas · ')+bigSize(x.tamanho)+(x.licenca?' · '+esc(x.licenca):'')+(x.site&&x.site!=='Lichess'?' · '+esc(x.site):'')+'</small></button>'+(x.jogador&&/^(Lichess|Chess\.com)$/.test(x.site)?'<button data-sync="'+i+'" data-job title="Buscar partidas novas" aria-label="Buscar partidas novas de '+esc(x.nome)+'">'+icon('RefreshCw')+'</button>':'')+'<button data-drop="'+i+'" title="Excluir '+esc(x.nome)+'" aria-label="Excluir '+esc(x.nome)+'">'+icon('Trash2')+'</button></div>'
 async function openBases(){
  if(busyLive())return
  let d
@@ -188,10 +195,12 @@ async function openBases(){
   '<section class="panel account">'+(account?
    '<div><b>'+esc(account.nome)+'</b><small>'+(esc(account.ratings.map(r=>r.join(' ')).join(' · '))||'Conta Lichess conectada')+'</small></div><button class="primary" id="syncMine" data-job>'+(mine.length?'Buscar partidas novas':'Baixar todas as minhas partidas')+'</button>'+(mine.length&&!mine.every(b=>b.completa)?'<button class="secondary" id="syncAll" data-job>Completar com as antigas</button>':'')+'<button id="logout">Sair</button>':
    '<div><b>Conta Lichess</b><small>Você entra no site do Lichess. O Seadevil não vê a senha e não pede permissão para mexer na conta.</small></div><button class="primary" id="login" data-i="Lichess">Entrar com Lichess</button>')+'</section>'+
-  (baseList.length?'<section class="panel"><h3>Minhas bases</h3><div class="bases">'+baseList.map((x,i)=>'<div><button data-base="'+i+'" aria-pressed="'+(x===b)+'"><b>'+esc(x.nome)+'</b><small>'+count(x.total)+(x.total===1?' partida · ':' partidas · ')+bigSize(x.tamanho)+(x.licenca?' · '+esc(x.licenca):'')+(x.site&&x.site!=='Lichess'?' · '+esc(x.site):'')+'</small></button>'+(x.jogador&&/^(Lichess|Chess\.com)$/.test(x.site)?'<button data-sync="'+i+'" data-job title="Buscar partidas novas" aria-label="Buscar partidas novas de '+esc(x.nome)+'">'+icon('RefreshCw')+'</button>':'')+'<button data-drop="'+i+'" title="Excluir '+esc(x.nome)+'" aria-label="Excluir '+esc(x.nome)+'">'+icon('Trash2')+'</button></div>').join('')+'</div></section>':'')+
+  baseGroups.map(([title,own])=>{const list=baseList.map((x,i)=>own(x)?baseRow(x,i,x===b):'').join('');return list&&'<section class="panel"><h3>'+title+'</h3><div class="bases">'+list+'</div></section>'}).join('')+
   '<section class="panel more"><details'+(b?'':' open')+'><summary>Partidas de um jogador</summary><form id="playerForm">'+options('playerSite','Site',['Lichess','Chess.com'],cfg.site==='Chess.com'?1:0)+'<input id="player" maxlength="31" placeholder="Nome de usuário" aria-label="Nome de usuário" autocomplete="off" spellcheck="false">'+options('howMany','Quantas, das mais novas às antigas',['200','1.000','Todas'],2)+'<button class="secondary" data-job>Baixar partidas</button><small>Vêm o xadrez comum e o crazyhouse, cada um na sua base. As partidas dos dois sites são públicas e não pedem senha. O Lichess entrega umas 25 por segundo. Se parar no meio, o que chegou fica guardado e dá para continuar depois.</small></form></details>'+
   '<details'+(b?'':' open')+'><summary>Torneios de mestres, mês a mês</summary><div id="catalog"><button class="secondary" id="showCatalog">Ver meses disponíveis</button></div></details>'+
-  '<details><summary>Arquivo do computador</summary><label>PGN de qualquer tamanho, também .zst, .gz ou .zip<input type="file" id="baseFile" data-job accept=".pgn,.zst,.gz,.zip"></label></details></section></div></div>',openBases)
+  '<details id="masterBox"><summary>Grandes mestres e aberturas</summary><div id="masters"><button class="secondary" id="showMasters">Ver jogadores e aberturas</button></div></details>'+
+  '<details id="machineBox"'+(b?'':' open')+'><summary>Partidas entre máquinas</summary><div id="machines"></div></details>'+
+  '<details><summary>Arquivo do computador</summary><label>PGN de qualquer tamanho, também .zst, .gz, .zip, .7z ou .rar<input type="file" id="baseFile" data-job accept=".pgn,.zst,.gz,.zip,.7z,.rar"></label></details></section></div></div>',openBases)
  const body=$('pageBody')
  if(account){
   $('syncMine').onclick=()=>run('jogador',{nome:account.nome,quanto:mine.length?'novas':'todas'})
@@ -199,13 +208,14 @@ async function openBases(){
   $('logout').onclick=async()=>{const r=await ask('sair').catch(()=>({}));say(r.avisado?'Você saiu da conta Lichess.':'Saiu aqui, mas o Lichess não respondeu. Confira em lichess.org, Preferências, Segurança.');openBases()}
  }else $('login').onclick=async()=>{try{const {url}=await ask('entrar');remember();location.href=url}catch(e){fail(e,'baseErr')}}
  $('playerForm').onsubmit=e=>{e.preventDefault();const nome=$('player').value.trim();cfg.site=['Lichess','Chess.com'][+$('playerSite').value];put('cfg',cfg);if(nome)run('jogador',{site:cfg.site,nome,quanto:['200','1000','todas'][+$('howMany').value]});else $('player').focus()}
- $('showCatalog').onclick=showCatalog
+ $('showCatalog').onclick=showCatalog;$('showMasters').onclick=showMasters;showMachines()
+ if(masterList){$('masterBox').open=true;showMasters()}
  $('baseFile').onchange=()=>{const f=$('baseFile').files[0];if(f)sendFile(f)}
  for(const x of body.querySelectorAll('[data-base]'))x.onclick=()=>searchBase(baseList[+x.dataset.base])
  for(const x of body.querySelectorAll('[data-sync]'))x.onclick=()=>{const b=baseList[+x.dataset.sync];run('jogador',{site:b.site,nome:b.jogador,quanto:'novas'})}
  for(const x of body.querySelectorAll('[data-drop]'))x.onclick=async()=>{
   const old=baseList[+x.dataset.drop]
-  if(!confirm('Excluir a base "'+old.nome+'"? Seus estudos não mudam.'))return
+  if(!confirm('Excluir a base "'+old.nome+'"? Libera '+bigSize(old.tamanho)+' no disco. Seus estudos não mudam.'+(old.grupo?' Ela pode ser baixada de novo.':'')))return
   try{await ask('excluir',{base:old.id});explored.clear();exShown='';openBases()}catch(e){fail(e,'baseErr')}
  }
  if(b)gameList(b)
@@ -228,6 +238,7 @@ function gameList(b){
    if(mine!==turn||!alive())return
    list=more?[...list,...d.partidas]:d.partidas
    box.innerHTML=list.map((p,i)=>p.cor?myRow(p,i):gameRow(p,i)).join('')+(list.length<d.total?'<button id="moreGames">Mostrar mais</button>':'')
+   if(b.contagem&&!d.total){total.textContent='Esta base guarda só a contagem dos lances. Use o explorador, no tabuleiro.';peek.hidden=true;return}
    total.textContent=d.total?count(d.total)+(d.total>1?' partidas encontradas.':' partida encontrada.'):'Nenhuma partida encontrada.'
    if($('moreGames'))$('moreGames').onclick=e=>{e.stopPropagation();load(true)}
    if(!more&&list.length)preview(list[0])

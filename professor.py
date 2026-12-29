@@ -78,6 +78,8 @@ FERRAMENTAS = {
         dict(base=campo('string', 'Identificador da base.'), id=campo('integer', 'Número da partida.')), ['base', 'id'], 20, False),
     'meus_erros': ('Erros que a pessoa cometeu nas próprias partidas, já encontrados pelo Seadevil, dos mais recentes aos mais antigos. Serve para achar padrões e montar aulas.',
         dict(quantos=campo('integer', 'De 1 a 40. Padrão 15.', minimum=1, maximum=40)), [], 20, True),
+    'parecer_do_jogador': ('Visão geral de como a pessoa joga, tirada das partidas dela: precisão, custo dos lances por fase e por peça, comparados com os dos adversários, tipos de erro, aberturas, pontos fortes e fracos com exemplos. Use para montar um plano de estudo. Conte só o que tem partidas suficientes.',
+        dict(ritmo=campo('string', 'Só um ritmo. Sem ele, todos.', enum=['bullet', 'blitz', 'rapida', 'classica']), cor=campo('string', 'Só de um lado.', enum=['brancas', 'pretas']), meses=campo('integer', 'Só os últimos meses.', minimum=1, maximum=120)), [], 25, True),
     'aberturas_jogadas': ('O que foi jogado numa posição nas partidas guardadas, com os resultados. Vai até o lance 20.', dict(fen=FEN, base=campo('string', 'Identificador da base. Sem ele, todas.')), [], 20, True),
 }
 AULA = 'Seja meu professor de xadrez. Veja o que está aberto no Seadevil e comece uma aula curta a partir dali. Pergunte antes de mostrar a solução e confira tudo com o motor.'

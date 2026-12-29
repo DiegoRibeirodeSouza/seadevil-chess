@@ -232,6 +232,7 @@ CREATE TABLE IF NOT EXISTS partidas(id INTEGER PRIMARY KEY, brancas TEXT, pretas
 CREATE TABLE IF NOT EXISTS posicoes(chave INTEGER, lance INTEGER, partida INTEGER, res INTEGER,
   PRIMARY KEY(chave, lance, partida)) WITHOUT ROWID;
 '''
+CONTAGENS = 'CREATE TABLE IF NOT EXISTS contagens(chave INTEGER, lance INTEGER, res INTEGER, n INTEGER, PRIMARY KEY(chave, lance, res)) WITHOUT ROWID'
 
 
 def abrir(caminho, novo=False):
@@ -254,12 +255,23 @@ def endereco(tags):
     return site.rsplit('/', 1)[-1] if re.match(r'https://lichess\.org/.*\w{8}$', site) else None
 
 
-def importar(con, arquivo, avisar=lambda n: None, outras=None):
+def juntar(con):
+    """Soma as posições soltas de uma base que só guarda a contagem. O que apareceu uma vez só não ajuda ninguém a escolher um lance."""
+    con.execute(CONTAGENS)
+    con.execute('INSERT INTO contagens SELECT chave,lance,res,count(*) FROM soltas GROUP BY chave,lance,res HAVING count(*)>1')
+    con.execute('DROP TABLE soltas')
+    con.commit()
+    con.execute('VACUUM')
+
+
+def importar(con, arquivo, avisar=lambda n: None, outras=None, identidade=None, contar=False, repetida=None):
     """Grava as partidas do arquivo que são da variante da base. Devolve (novas, ignoradas).
-    outras recebe o texto das que são da outra variante que o Seadevil guarda."""
+    repetida diz se a partida já está em outra base e deve ficar de fora.
+    outras recebe o texto das que são da outra variante que o Seadevil guarda. Com contar, ficam só as posições, para juntar no fim."""
     minha = (con.execute('SELECT valor FROM sobre WHERE chave="variante"').fetchone() or [''])[0]
     if minha:import casa
     cur = con.cursor()
+    if contar:cur.execute('CREATE TABLE IF NOT EXISTS soltas(chave INTEGER, lance INTEGER, res INTEGER)')
     cur.execute('CREATE TEMP TABLE novas(chave INTEGER, lance INTEGER, partida INTEGER, res INTEGER)')
     novas = ignoradas = 0
     ultimo = ''
@@ -278,12 +290,21 @@ def importar(con, arquivo, avisar=lambda n: None, outras=None):
         except (ValueError, KeyError, IndexError):
             ignoradas += 1
             continue
+        if repetida and not fen and repetida(con, tags, lista, passos):continue
         res = RESULTADO.get(tags.get('Result'), 3)
+        if contar:
+            lote += [(c, l, res) for c, l in passos]
+            novas += 1
+            if not novas % 500:
+                cur.executemany('INSERT INTO soltas VALUES(?,?,?)', lote)
+                lote.clear()
+                avisar(novas)
+            continue
         elo = max((int(tags[k]) for k in ('WhiteElo', 'BlackElo') if tags.get(k, '').isdigit()), default=0)
         data = (tags.get('UTCDate') or tags.get('Date') or '').replace('.??', '').replace('????', '')
         brancas, pretas = tags.get('White', '?'), tags.get('Black', '?')
         info = ' · '.join(x for x in (tags.get('Event', ''), tags.get('ECO', '')) if x and x != '?')
-        origem, pgn = endereco(tags), inteira(tags, corpo)
+        origem, pgn = identidade(tags, corpo) if identidade else endereco(tags), inteira(tags, corpo)
         cur.execute('INSERT OR IGNORE INTO partidas(brancas,pretas,elo,info,data,res,busca,origem,pgn) VALUES(?,?,?,?,?,?,?,?,?)',
                     (brancas, pretas, elo, info, data, res, simples(' '.join((brancas, pretas, info, data, tags.get('Opening', '')))),
                      origem, zlib.compress(pgn.encode(), 6)))
@@ -295,7 +316,7 @@ def importar(con, arquivo, avisar=lambda n: None, outras=None):
             cur.executemany('INSERT INTO novas VALUES(?,?,?,?)', lote)
             lote.clear()
             avisar(novas)
-    cur.executemany('INSERT INTO novas VALUES(?,?,?,?)', lote)
+    cur.executemany('INSERT INTO soltas VALUES(?,?,?)' if contar else 'INSERT INTO novas VALUES(?,?,?,?)', lote)
     avisar(novas)
     # Em ordem de chave a gravação é bem mais rápida e o arquivo fica menor.
     cur.execute('INSERT OR IGNORE INTO posicoes SELECT * FROM novas ORDER BY chave, lance, partida')
@@ -326,7 +347,7 @@ def lista(estrita=False):
             continue
         saida.append(dict(id=f.stem, nome=s.get('nome', f.stem), total=int(s.get('total', 0)), tamanho=f.stat().st_size,
                           jogador=s.get('jogador', ''), licenca=s.get('licenca', ''), variante=s.get('variante', ''), site=s.get('site', 'Lichess' if f.stem.startswith('lichess-') else ''),
-                          completa=bool(s.get('completa'))))
+                          completa=bool(s.get('completa')), grupo=s.get('grupo', ''), fonte=s.get('fonte', ''), limite=json.loads(s.get('limite') or 'null'), baixada=s.get('baixada', ''), contagem=bool(s.get('contagem'))))
     return saida
 
 
@@ -336,7 +357,9 @@ def sobre(ident):
 
 def escolhidas(ident, qual=''):
     """As bases a consultar. Uma posição de crazyhouse só faz sentido nas bases da variante, e vice-versa."""
-    return [b['id'] for b in lista() if b['variante'] == qual and ident in ('todas', b['id'])]
+    # 'todas' são as de gente. As de máquinas ficam à parte, e o Fishtest, que testa aberturas tortas de propósito, só entra se for pedido.
+    grupo = dict(todas=lambda b: not b['grupo'], minhas=lambda b: b['jogador'], maquinas=lambda b: b['grupo'] and b['fonte'] != 'fishtest').get(ident, lambda b: b['id'] == ident)
+    return [b['id'] for b in lista() if b['variante'] == qual and grupo(b)]
 
 
 def chave_da(fen):
@@ -353,6 +376,8 @@ def posicao(ident, fen):
         with closing(abrir(caminho(b))) as con:
             for lance, res, n in con.execute('SELECT lance, res, count(*) FROM posicoes WHERE chave=? GROUP BY lance, res', (chave,)):
                 soma.setdefault(lance, [0, 0, 0, 0])[res] += n
+            if con.execute('SELECT 1 FROM sobre WHERE chave="contagem"').fetchone():
+                for lance, res, n in con.execute('SELECT lance, res, n FROM contagens WHERE chave=?', (chave,)):soma.setdefault(lance, [0, 0, 0, 0])[res] += n
             melhores += [resumo(b, r) for r in con.execute(
                 'SELECT id,brancas,pretas,elo,info,data,res FROM partidas WHERE id IN (SELECT partida FROM posicoes WHERE chave=?) ORDER BY elo DESC LIMIT 12', (chave,))]
     melhores.sort(key=lambda x: -x['elo'])
@@ -437,7 +462,7 @@ def avisar(**k):
 
 
 def descompactar(f):
-    """Abre .pgn, .pgn.zst, .pgn.gz ou .zip pelo conteúdo, não pelo nome. Devolve (arquivo, conferência)."""
+    """Abre .pgn, .pgn.zst, .pgn.gz, .zip, .7z ou .rar pelo conteúdo, não pelo nome. Devolve (arquivo, conferência)."""
     with open(f, 'rb') as a:inicio = a.read(4)
     # O zstd pode começar por um bloco de aviso, sem dados: é assim que o Lichess grava os torneios desde que passou ao pzstd.
     if inicio == b'\x28\xb5\x2f\xfd' or inicio[1:] == b'\x2a\x4d\x18' and inicio[0] >> 4 == 5:
@@ -454,6 +479,9 @@ def descompactar(f):
     if inicio[:2] == b'\x1f\x8b':
         import gzip
         return gzip.open(f, 'rb'), lambda: None
+    if inicio in (b'7z\xbc\xaf', b'Rar!'):
+        import pacotes
+        return pacotes.linhas(f), lambda: None
     if inicio == b'PK\x03\x04':
         z = zipfile.ZipFile(f)
         nome = next((n for n in z.namelist() if n.lower().endswith('.pgn')), None)
@@ -467,7 +495,7 @@ def criar(ident, arquivo, sobre, conferir=lambda: None, **mais):
     avisar(fim=True, base=ident, novas=novas, ignoradas=ignoradas)
 
 
-def gravar(ident, arquivo, sobre, conferir=lambda: None, outras=None, ja=0):
+def gravar(ident, arquivo, sobre, conferir=lambda: None, outras=None, ja=0, **mais):
     """Publica uma base nova por inteiro ou atualiza a existente em uma transação. Devolve (novas, ignoradas)."""
     destino = caminho(ident)
     destino.parent.mkdir(exist_ok=True)
@@ -482,12 +510,12 @@ def gravar(ident, arquivo, sobre, conferir=lambda: None, outras=None, ja=0):
             lote.seek(0)
             with closing(abrir(destino)) as con:
                 con.executemany('INSERT OR REPLACE INTO sobre VALUES(?,?)', sobre.items())
-                novas, ignoradas = importar(con, lote, progresso, outras)
+                novas, ignoradas = importar(con, lote, progresso, outras, **mais)
         return novas, ignoradas
     try:
         with closing(abrir(provisorio, True)) as con:
             con.executemany('INSERT OR REPLACE INTO sobre VALUES(?,?)', sobre.items())
-            novas, ignoradas = importar(con, arquivo, progresso, outras)
+            novas, ignoradas = importar(con, arquivo, progresso, outras, **mais)
             conferir()
             total = con.execute('SELECT count(*) FROM partidas').fetchone()[0]
         if not total:raise SemPartidas('Nenhuma partida válida encontrada.')
@@ -521,7 +549,7 @@ def tarefa_baixar(mes):
 
 def tarefa_arquivo(f, nome):
     try:
-        nome = re.sub(r'(\.pgn)?(\.(zst|gz|zip|pgn))?$', '', Path(nome).name, flags=re.I)[:60] or 'Minha base'
+        nome = re.sub(r'(\.pgn)?(\.(zst|gz|zip|7z|rar|pgn))?$', '', Path(nome).name, flags=re.I)[:60] or 'Minha base'
         base = re.sub(r'[^a-z0-9]+', '-', simples(nome)).strip('-') or 'base'
         ident, n = base, 2
         while caminho(ident).exists() or caminho(ident + '-crazyhouse').exists():ident, n = '%s-%d' % (base, n), n + 1

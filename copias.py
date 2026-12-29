@@ -57,8 +57,8 @@ def downloads():
 
 def tarefa_completa(destino=''):
     d, onde = pasta(), Path(destino) if destino else downloads()
-    # Os torneios de mestres voltam com um clique e são os arquivos maiores.
-    minhas = [b for b in lista(estrita=True) if not b['id'].startswith('torneios-')]
+    # Os torneios de mestres e as partidas de máquinas voltam com um clique e são os arquivos maiores.
+    minhas = [b for b in lista(estrita=True) if not b['id'].startswith(('torneios-', 'maquinas-', 'mestres-'))]
     partes = [(n, d / n) for n in ('estudo.sqlite', 'torneios.sqlite') if (d / n).is_file()] + [('bases/' + b['id'] + '.sqlite', caminho(b['id'])) for b in minhas]
     if not partes:raise ValueError('Ainda não há nada para copiar.')
     total = sum(f.stat().st_size for _, f in partes)

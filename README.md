@@ -41,7 +41,7 @@ The familiar Cburnett pieces, flat and in a 3D version made for this program.
 
 ![Six of the flat piece sets](docs/img/conjuntos.webp)
 
-35 of them were made for this program, 13 can be used in 3D, and there are 12 board palettes, in light or dark.
+35 of them were made for this program, 17 can be used in 3D, and there are 12 board palettes, in light or dark.
 
 ## What it does
 
@@ -81,7 +81,7 @@ The familiar Cburnett pieces, flat and in a 3D version made for this program.
 On Debian, Ubuntu and similar systems, download the `.deb` from the [latest release](https://github.com/DiegoRibeirodeSouza/seadevil-chess/releases/latest) and run:
 
 ```sh
-sudo apt install ./seadevil-chess_0.48_all.deb
+sudo apt install ./seadevil-chess_0.50_all.deb
 ```
 
 It needs Python 3.11 or newer and a current browser. Chrome or Chromium gives it a window of its own. Stockfish is recommended, and stronger builds can be downloaded from inside the program.

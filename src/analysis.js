@@ -62,7 +62,7 @@ function request(fen,ms,limit,callback,skill=-1,idx=at,forDuel=false){
   }
   if(!finished&&!off)throw Error()
  }
- const send=()=>fetch('/analyse',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','X-Gambito':bridge},body:JSON.stringify({fen,ms,limit,skill,initial,moves,clocks,motor,stream:skill<0||forDuel})})
+ const send=()=>fetch('/analyse',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','X-Gambito':bridge},body:JSON.stringify({fen,ms,limit,skill,initial,moves,clocks,motor,stream:skill<0||forDuel,refletir:forDuel&&!!duel?.spec.ponder})})
   .then(r=>r.headers.get('Content-Type')==='application/x-ndjson'?follow(r):r.json().then(data=>receive({...data,done:true})))
   .catch(()=>{if(!off&&!locked){if(forDuel){callback({done:true,lines:[]});return}
    if(casa){say(nameOf(motor)+' não respondeu.');callback({done:true,lines:[]});return}

@@ -12,6 +12,9 @@ O código e as peças próprias do Seadevil Chess estão sob a GPL versão 3 ou 
 - Tabelas Syzygy, de Ronald de Man, servidas pelo Lichess. Impressões digitais de https://github.com/niklasf/syzygy-tables.info
 - Maia, do CSSLab da Universidade de Toronto (GPL-3.0): https://github.com/CSSLab/maia-chess. Roda no lc0 (GPL-3.0), compilado pelo Homebrew. Tudo é baixado só quando você pede
 - Força dos motores: https://computerchess.org.uk/ccrl/404/
+- Partidas de mestres por jogador e por abertura: PGN Mentor, https://www.pgnmentor.com/files.html. Baixadas do site só quando você pede e nunca redistribuídas aqui
+- Partidas de motores, baixadas de cada site só quando você pede e nunca redistribuídas aqui: CCRL, https://computerchess.org.uk; CEGT, http://www.cegt.net; TCEC, https://github.com/TCEC-Chess/tcecgames; Fishtest, https://huggingface.co/datasets/official-stockfish/fishtest_pgns
+- Arquivos 7z e rar são lidos pela libarchive do sistema (BSD). https://libarchive.org
 - chess.js v0.13.4 de Jeff Hlywa, código original em vendor/chess.js, licença BSD no cabeçalho. https://github.com/jhlywa/chess.js
 - Divisão da partida em fases: adaptada do scalachess, do Lichess, licença MIT em vendor/SCALACHESS.txt. https://github.com/lichess-org/scalachess
 - Repetição espaçada: ts-fsrs 5.4.2, do Open Spaced Repetition, licença MIT em vendor/FSRS.txt. https://github.com/open-spaced-repetition/ts-fsrs

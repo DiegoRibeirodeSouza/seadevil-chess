@@ -4,11 +4,12 @@
 Usa a avaliação que veio do Lichess, quando existe. Senão, passa o motor por todos os lances.
 Os erros encontrados são sempre conferidos com mais tempo.
 """
-import json, os, queue, re, zlib
+import json, os, queue, re, time, zlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import closing
-import casa, equipe, motores, uci
-from diagnostico import TABELAS as RESUMOS, chance, ler
+from datetime import date, timedelta
+import casa, diagnostico, equipe, motores, uci
+from diagnostico import chance, ler
 from bases import INICIAL, abrir, avisar, caminho, executar, seguir, uci as lance_uci
 
 TABELAS = '''
@@ -20,53 +21,116 @@ CREATE TABLE IF NOT EXISTS erros(partida INTEGER, lance INTEGER, inicial TEXT, l
 MINIMO, VIVO, POR_PARTIDA = 10, 25, 4
 
 
-def tarefa_erros(ident, quantas):
-    exe = os.environ['GAMBITO_MOTOR']
+# Milissegundos por posição na varredura e na conferência de cada suspeito. O Rápido não confere: serve à média, não ao treino dos erros.
+NIVEIS = {1: (50, 0), 2: (130, 900), 3: (500, 2500)}
+RITMOS = ('bullet', 'blitz', 'rapida', 'classica', 'correspondencia')
+
+
+def escolha(f):
+    """Pedaço de SQL e valores dos filtros da tela, sobre partidas p e resumos r."""
+    onde, valores = ['r.cor IS NOT NULL'], []
+    if f.get('ritmo'):
+        if f['ritmo'] not in RITMOS:raise ValueError('Pedido inválido.')
+        onde.append('r.ritmo=?')
+        valores.append(f['ritmo'])
+    if f.get('cor'):
+        if f['cor'] not in ('w', 'b'):raise ValueError('Pedido inválido.')
+        onde.append('r.cor=?')
+        valores.append(f['cor'])
+    if f.get('meses'):
+        onde.append('p.data>=?')
+        valores.append((date.today() - timedelta(round(30.4 * min(600, int(f['meses']))))).strftime('%Y.%m.%d'))
+    if f.get('abertura'):
+        nome = str(f['abertura'])[:200]
+        onde.append('(r.abertura=? OR substr(r.abertura,1,?)=?)')
+        valores += [nome, len(nome) + 3, nome + ' · ']
+    return ' AND '.join(onde), valores
+
+
+def pendentes(nivel):
+    """O que ainda falta fazer em cada nível. A avaliação que veio do Lichess vale por uma varredura."""
+    if nivel == 1:return 'r.precisao IS NULL AND r.lances>=4'
+    if nivel == 2:return 'p.id NOT IN (SELECT partida FROM revistas)'
+    return '(p.id NOT IN (SELECT partida FROM revistas) OR p.id IN (SELECT a.partida FROM avaliadas a LEFT JOIN niveis n ON n.partida=a.partida WHERE coalesce(n.nivel,2)<3))'
+
+
+def previsao(ident, filtros):
+    """Quantas partidas faltam em cada nível e quantos segundos cada uma deve levar neste computador."""
     with closing(abrir(caminho(ident))) as con:
-        con.executescript(TABELAS + RESUMOS)
+        con.executescript(TABELAS)
+        if not diagnostico.preparar(con):raise ValueError('Esta base não é de um jogador.')
+        onde, valores = escolha(filtros)
+        lugares, saida = 1 if de_variante(con) else equipe.LUGARES, {}
+        for nivel, (ms, firme) in NIVEIS.items():
+            n, meios, sem = con.execute('SELECT count(*),coalesce(avg(r.lances*2),0),coalesce(avg(r.precisao IS NULL OR p.id IN (SELECT partida FROM avaliadas)),0) FROM partidas p JOIN resumos r ON r.partida=p.id WHERE %s AND %s' % (onde, pendentes(nivel)), valores).fetchone()
+            # Numa partida comum, cerca de três suspeitos vão à conferência, com duas buscas cada.
+            saida[nivel] = dict(faltam=n, cada=round((meios * sem * (ms + 6) + 6 * firme) / 1000 / lugares, 2))
+        total, avaliadas = con.execute('SELECT count(*),count(r.precisao) FROM partidas p JOIN resumos r ON r.partida=p.id WHERE ' + onde, valores).fetchone()
+    return dict(total=total, avaliadas=avaliadas, niveis=saida)
+
+
+def de_variante(con):
+    return bool((con.execute('SELECT valor FROM sobre WHERE chave="variante"').fetchone() or [''])[0])
+
+
+def tarefa_erros(ident, quantas, nivel='2', filtros='{}'):
+    exe, nivel = os.environ['GAMBITO_MOTOR'], int(nivel)
+    varrer, firme = NIVEIS[nivel]
+    with closing(abrir(caminho(ident))) as con:
+        con.executescript(TABELAS)
         s = dict(con.execute('SELECT * FROM sobre'))
-        jogador = s.get('jogador', '').lower()
+        jogador = diagnostico.preparar(con)
         if not jogador:raise ValueError('Esta base não é de um jogador.')
-        fila = con.execute('SELECT id,brancas,pgn FROM partidas WHERE id NOT IN (SELECT partida FROM revistas) ORDER BY data DESC, id LIMIT ?', (int(quantas),)).fetchall()
+        onde, valores = escolha(json.loads(filtros))
+        fila = con.execute('SELECT p.id,p.brancas,p.pgn FROM partidas p JOIN resumos r ON r.partida=p.id WHERE %s AND %s ORDER BY p.data DESC, r.hora DESC, p.id LIMIT ?' % (onde, pendentes(nivel)), (*valores, int(quantas))).fetchall()
         # Uma partida por núcleo, cada uma com o seu motor. Este processo tem prioridade baixa e não atrapalha o resto do computador.
         # O motor de crazyhouse precisa receber a variante e a rede ao abrir, e trabalha sozinho.
         lugares = 1 if s.get('variante') else max(1, min(equipe.LUGARES, len(fila)))
         ajustes = {**(motores.preparo(exe)['ajustes'] if s.get('variante') else {}), 'Threads': max(1, (os.cpu_count() or 2) // 2) if lugares == 1 else 1, 'Hash': 64}
         livres, total = queue.SimpleQueue(), 0
+        nome = 'Medindo a precisão' if nivel == 1 else 'Procurando os erros'
         abertos = [uci.Engine() for _ in range(lugares)]
         for m in abertos:livres.put(m)
 
         def examinar(item):
             numero, brancas, pgn = item
             motor = livres.get()
-            try:return numero, *revisar(motor, exe, zlib.decompress(pgn).decode(), brancas.lower() == jogador, ajustes, lugares > 1)
+            try:return numero, *revisar(motor, exe, zlib.decompress(pgn).decode(), brancas.lower() == jogador, ajustes, varrer, firme)
             finally:livres.put(motor)
 
         try:
             with ThreadPoolExecutor(lugares) as fios:
-                avisar(fase='Procurando seus erros', feito=0, total=len(fila), unidade='partidas')
+                comeco = time.monotonic()
+                avisar(fase=nome, feito=0, total=len(fila), unidade='partidas')
                 for n, feita in enumerate(as_completed([fios.submit(examinar, x) for x in fila])):
                     try:numero, achados, valores = feita.result()
                     except BaseException:
                         fios.shutdown(wait=False, cancel_futures=True)
                         raise
-                    con.executemany('INSERT OR REPLACE INTO erros VALUES(?,?,?,?,?,?,?,NULL)', [(numero, *e) for e in achados])
-                    con.execute('INSERT OR REPLACE INTO revistas VALUES(?)', (numero,))
+                    if firme:
+                        # Numa segunda passada, mais funda, some o erro que não se confirmou. O que a pessoa já treina fica, com o calendário dele.
+                        con.execute('DELETE FROM erros WHERE partida=? AND cartao IS NULL', (numero,))
+                        con.executemany('INSERT INTO erros VALUES(?,?,?,?,?,?,?,NULL) ON CONFLICT(partida,lance) DO UPDATE SET melhor=excluded.melhor,antes=excluded.antes,depois=excluded.depois', [(numero, *e) for e in achados])
+                        con.execute('INSERT OR REPLACE INTO revistas VALUES(?)', (numero,))
                     # As avaliações do exame também servem ao diagnóstico.
                     if valores:
                         con.execute('INSERT OR REPLACE INTO avaliadas VALUES(?,?)', (numero, json.dumps(valores)))
+                        con.execute('INSERT OR REPLACE INTO niveis VALUES(?,?)', (numero, nivel))
                         con.execute('DELETE FROM resumos WHERE partida=?', (numero,))
                     # Cada partida fica guardada: cancelar não perde o que já foi feito.
                     con.commit()
                     total += len(achados)
-                    avisar(fase='Procurando seus erros', feito=n + 1, total=len(fila), unidade='partidas')
+                    # O prazo é medido nas partidas já feitas, neste computador e com o que mais estiver aberto.
+                    resta = (time.monotonic() - comeco) / (n + 1) * (len(fila) - n - 1) if n + 1 >= 2 * lugares else None
+                    avisar(fase=nome, feito=n + 1, total=len(fila), unidade='partidas', **(dict(resta=round(resta)) if resta else {}))
         finally:
             for m in abertos:m.close()
     avisar(fim=True, base=ident, aviso='Nenhuma partida nova para examinar.' if not fila else
+           '%d partidas medidas.' % len(fila) if nivel == 1 and len(fila) > 1 else '1 partida medida.' if nivel == 1 else
            '%d erros encontrados em %d partidas.' % (total, len(fila)) if total != 1 else '1 erro encontrado.')
 
 
-def revisar(motor, exe, pgn, de_brancas, preparo=None, leve=False):
+def revisar(motor, exe, pgn, de_brancas, preparo=None, varrer=130, firme=900):
     cabeca, _, corpo = pgn.partition('\n\n')
     m = re.search(r'^\[FEN "([^"]+)"\]', cabeca, re.M)
     solta = re.search(r'^\[Variant "crazyhouse"\]', cabeca, re.M | re.I)
@@ -86,13 +150,13 @@ def revisar(motor, exe, pgn, de_brancas, preparo=None, leve=False):
         if not r['lines']:return 0, []
         return r['lines'][0]['score'] * (1 if vez(i) else -1), r['lines'][0]['pv'][:8]
 
-    # Uma linha de cálculo precisa de mais tempo para ver o mesmo que duas.
-    firme = 900 if leve else 600
     lado = 1 if de_brancas else -1
     if mate:evs[-1] = 30000 if vez(len(lances) - 1) else -30000
     medidas = None in evs
-    if medidas:valores = [medir(i, 130 if leve else 80)[0] for i in range(len(lances) + 1)]
+    # Do fim para o começo: o motor chega a cada posição já conhecendo o que veio depois dela.
+    if medidas:valores = [medir(i, varrer)[0] for i in range(len(lances), -1, -1)][::-1]
     else:valores = [15] + evs
+    if not firme:return [], valores if medidas else None
     dele = lambda v: chance(v) if de_brancas else 100 - chance(v)
     queda = lambda a, d: (chance(a) - chance(d)) * lado
     suspeitos = sorted((-queda(valores[i], valores[i + 1]), i) for i in range(len(lances)) if vez(i) == de_brancas and dele(valores[i]) >= VIVO - 5)

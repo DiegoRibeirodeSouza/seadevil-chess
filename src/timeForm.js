@@ -10,7 +10,7 @@ function timeFields(){
  '<label class="split"><input id="splitTimes" type="checkbox">Tempos diferentes para brancas e pretas</label>'+
  '<div id="blackFields" class="timeGrid"><label>Pretas (min)<input type="number" id="blackMin" step="0.1" min="0.1" max="360"></label><label>Incremento (s)<input type="number" id="blackInc" min="0" max="300" step="1"></label></div>'+
  '</div>'+
- '<div id="duelists"><div class="timeGrid"><label>Brancas<select id="engW"></select></label><label>Pretas<select id="engB"></select></label></div><button type="button" id="moreMotors">Baixar outros motores</button></div>'+
+ '<div id="duelists"><div class="timeGrid"><label>Brancas<select id="engW"></select></label><label>Pretas<select id="engB"></select></label></div><button type="button" id="moreMotors">Baixar outros motores</button><label class="keep"><input type="checkbox" id="ponder">Cada motor também calcula na vez do outro</label><p class="warn" id="ponderWarn" hidden>Isto dobra o trabalho do computador: os dois motores calculam ao mesmo tempo, cada um com metade dos núcleos. Desligado, só um calcula por vez.</p></div>'+
  '<label id="delayBox">Pausa para observar o lance<select id="watchDelay"><option value="0">Sem pausa</option><option value="380">Breve · 0,38 s</option><option value="1000">1 segundo</option><option value="2000">2 segundos</option><option value="3000">3 segundos</option><option value="5000">5 segundos</option><option value="10000">10 segundos</option></select></label>'+
  '<small id="timeInfo"></small><div class="bad" role="alert" id="timeError"></div></section>'
 }
@@ -29,6 +29,8 @@ function bindTimes(kind,spec){
  }
  $('tcNone').hidden=isDuel;$('tcFixed').hidden=!isDuel;$('delayBox').hidden=!isDuel;$('duelists').hidden=true
  if(isDuel)bindDuelists(spec.engines)
+ $('ponder').checked=!!spec.ponder
+ $('ponder').onchange=()=>{$('ponderWarn').hidden=!$('ponder').checked};$('ponder').onchange()
  $('tcNone').onclick=()=>use('none');$('tcFixed').onclick=()=>use('fixed');$('tcClock').onclick=()=>use('clock')
  // Marca o ritmo pronto que corresponde aos campos.
  const mark=()=>{
@@ -57,7 +59,7 @@ function bindTimes(kind,spec){
  })
  use(type)
  return ()=>{
-  const delay=+$('watchDelay').value,sides=isDuel&&native&&dados?{engines:{w:$('engW').value,b:$('engB').value}}:{}
+  const delay=+$('watchDelay').value,sides=isDuel&&native&&dados?{engines:{w:$('engW').value,b:$('engB').value},ponder:$('ponder').checked}:{}
   if(type==='none')return {type}
   function number(id,min,max,unit){
    const el=$(id),v=Number(el.value)

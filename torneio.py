@@ -46,7 +46,7 @@ def conferir(c):
         ritmo.append(v)
     # O CrazyAra pesa cada posição com calma e o Fairy-Stockfish vê milhões: contar posições não compara os dois.
     if variante and tipo == 'nos':raise ValueError('No crazyhouse, escolha um ritmo por tempo.')
-    c = dict(motores=ids, nomes=[registro[i]['nome'] for i in ids], desafio=c.get('desafio') is True, voltas=voltas, ritmo=ritmo, encurtar=c.get('encurtar') is not False,
+    c = dict(motores=ids, nomes=[registro[i]['nome'] for i in ids], desafio=c.get('desafio') is True, voltas=voltas, ritmo=ritmo, encurtar=c.get('encurtar') is not False, refletir=c.get('refletir') is True,
              semente=random.randrange(1000), **(dict(variante=variante) if variante else {}))
     if len(tabela(c)) > 3000:raise ValueError('São partidas demais. Diminua os motores ou as partidas por dupla.')
     return c
@@ -163,6 +163,10 @@ class Mesa:
         if i not in self.abertos:self.abertos[i] = uci.Engine()
         return self.abertos[i]
 
+    def calar(self, *quem):
+        for i in quem:
+            if i in self.abertos:self.abertos[i].parar_reflexao()
+
     def jogar(self, a, b, sans, mostrar):
         """Uma partida inteira. Devolve resultado para as brancas, motivo, quem falhou e a notação."""
         for i in [i for i in self.abertos if i not in (a, b)]:self.abertos.pop(i).close()
@@ -178,9 +182,13 @@ class Mesa:
         relogio = [v[0] / 1000] * 2 if tipo == 'relogio' else None
         while True:
             acabou = t.fim() or self.encurtar(notas)
-            if acabou:return dict({'1-0': 1, '0-1': 0}, **{'1/2-1/2': .5})[acabou[0]], acabou[1], None, texto
+            if acabou:
+                self.calar(a, b)
+                return dict({'1-0': 1, '0-1': 0}, **{'1/2-1/2': .5})[acabou[0]], acabou[1], None, texto
             vez, quem = t.vez, (a, b)[t.vez]
-            perde = lambda motivo: (vez, motivo, quem, texto)
+            def perde(motivo):
+                self.calar(a, b)
+                return vez, motivo, quem, texto
             nome, pedido = self.c['nomes'][quem], {}
             if tipo == 'lance':ms = v[0]
             elif tipo == 'nos':ms, pedido = 120000, dict(limite='nodes %d' % v[0])
@@ -194,7 +202,7 @@ class Mesa:
             try:motor.pronto(self.caminhos[quem], preparo['ajustes'])
             except (OSError, RuntimeError, TimeoutError):return perde('não abriu')
             inicio = time.monotonic()
-            try:r = motor.search(self.caminhos[quem], t.fen(), ms, 1, 3, self.inicial, lances, pedido.get('clocks'), lambda: False, None, limite=pedido.get('limite'), **preparo)
+            try:r = motor.search(self.caminhos[quem], t.fen(), ms, 1, 3, self.inicial, lances, pedido.get('clocks'), lambda: False, None, limite=pedido.get('limite'), refletir=bool(self.c.get('refletir')), **preparo)
             except TimeoutError:falha = 'não respondeu a tempo'
             except (OSError, RuntimeError):falha = 'fechou no meio da partida'
             except (ValueError, IndexError):falha = 'resposta incompreensível'
@@ -202,6 +210,7 @@ class Mesa:
             gasto = time.monotonic() - inicio
             # O prazo da busca pode vencer depois de o tempo do motor acabar.
             if relogio and gasto > relogio[vez] + FOLGA:
+                self.calar(a, b)
                 if t.sem_mate(1 - vez):return .5, 'tempo, sem material para dar mate', None, texto
                 # Motor preso não é só lento: conta como falha, para o torneio não seguir à toa.
                 return perde(falha) if falha else (vez, 'tempo', None, texto)

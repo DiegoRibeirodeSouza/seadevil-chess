@@ -6,7 +6,7 @@ const man3={w:1.6,h:2.4,foot:456/576}
 const tall3={k:1.92,q:1.64,b:1.5,n:1.32,r:1.1,p:.92}
 const in3d=()=>cfg.view===1
 // Treze conjuntos têm corpo esculpido. Os demais usam o Staunton. Sem a placa de vídeo, só há fotos dos dois primeiros.
-const solid3=['staunton','entalhe','catenaria','nautilus','aurea','fibonacci','cburnett','vapor','marmore','bronze','vivo','barroco','buxo']
+const solid3=['staunton','entalhe','catenaria','nautilus','aurea','fibonacci','cburnett','vapor','marmore','bronze','vivo','barroco','buxo','ebano','jacaranda','brasa','lapis']
 const setId=i=>i===6?'cburnett':drawnSets[i-8]?.[1]
 const set3d=(style=cfg.pieceStyle)=>{const id=setId(style);return solid3.includes(id)&&(photoSets.includes(id)||id in tones3)?id:solid3[0]}
 function spot3(s){

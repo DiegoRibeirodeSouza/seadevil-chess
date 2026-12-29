@@ -24,7 +24,7 @@ Você conversa numa coluna estreita ao lado do tabuleiro, dentro do próprio Sea
 def sistema():return instrucoes() + EXTRA
 FAZENDO = {'ver_tabuleiro': 'Olhando o tabuleiro', 'avaliar_posicao': 'Conferindo com o motor', 'analisar_partida': 'Analisando a partida inteira', 'mostrar_no_tabuleiro': 'Preparando o tabuleiro',
            'esperar_lance': 'Esperando o seu lance no tabuleiro', 'ver_ameaca': 'Procurando a ameaça', 'voltar_a_partida': 'Voltando à partida', 'listar_partidas': 'Procurando nas suas partidas',
-           'abrir_partida': 'Abrindo a partida', 'meus_erros': 'Lendo os seus erros', 'aberturas_jogadas': 'Consultando as aberturas',
+           'abrir_partida': 'Abrindo a partida', 'meus_erros': 'Lendo os seus erros', 'aberturas_jogadas': 'Consultando as aberturas', 'parecer_do_jogador': 'Lendo o seu parecer',
            'examinar_posicao': 'Procurando as fraquezas', 'roteiro_da_partida': 'Lendo a partida inteira', 'apresentar_partida': 'Montando a apresentação', 'controlar_apresentacao': 'Acompanhando a apresentação'}
 
 

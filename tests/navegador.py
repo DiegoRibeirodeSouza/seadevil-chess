@@ -3328,7 +3328,7 @@ def professor():
     r = rpc('initialize', protocolVersion='2025-06-18', capabilities={}, clientInfo=dict(name='teste', version='1'))['result']
     check((r['protocolVersion'], 'tools' in r['capabilities'], 'português' in r['instructions']), ('2025-06-18', True, True))
     mcp.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
-    check(len(rpc('tools/list')['result']['tools']), 15)
+    check(len(rpc('tools/list')['result']['tools']), 16)
     check(rpc('nada')['error']['code'], -32601)
     check('não está aberto' in tool('ver_tabuleiro', bad=True), True)
     app.publicar(url[7:-1])
@@ -4047,7 +4047,7 @@ def repertorio():
     check(p.js("[at,$('explore').disabled,$('save').disabled,get('session').gameName]"), [0, True, True, 'Meu estudo'])
     p.shot('repertorio-treino')
     recusado(p, 'd2d4', 'repertorio')
-    check(p.js("[quiz.state,quiz.missed,at,$('quizText').textContent]"), ['find', True, 0, 'd4 não é o lance do seu repertório. Tente de novo.'])
+    check(p.js("[quiz.state,quiz.missed,at,/^d4 não é o lance do seu repertório, mas é bom: o motor dá .+ Procure o seu\\.$/.test($('quizText').textContent)]"), ['find', True, 0, True])
     p.key('ArrowRight')
     p.play('e2e4')
     p.until("quiz.state==='find'&&at===2")
@@ -5415,7 +5415,7 @@ def tres():
     p.click('appearance')
     check(p.js("[$('lookView').value,$('flatThemes').hidden,$('lookBoard').querySelectorAll('.man').length].join()"), '1,true,7', 'Aparência mostra o 3D')
     seen = "[...document.querySelectorAll('.setCard')].filter(c=>c.offsetWidth).map(c=>c.lastChild.textContent).join()"
-    check(p.js(seen), 'Staunton,Entalhe,Catenária,Nautilus,Áurea,Fibonacci,Vapor,Mármore,Bronze,Vivo,Barroco,Buxo,Cburnett', 'no 3D, só os conjuntos com corpo, e todos eles')
+    check(p.js(seen), 'Staunton,Entalhe,Catenária,Nautilus,Áurea,Fibonacci,Vapor,Mármore,Bronze,Vivo,Barroco,Buxo,Ébano,Jacarandá,Brasa,Lápis,Cburnett', 'no 3D, só os conjuntos com corpo, e todos eles')
     p.js("choose('lookView',0)")
     check(p.js("[$('flatThemes').hidden,$('lookBoard').querySelectorAll('.sq svg').length].join()"), 'false,7', 'e volta ao plano')
     check(p.js(seen.replace('.join()', '.length')) == p.js('pieceSets.length'), True, 'no plano, todos')
@@ -5892,7 +5892,175 @@ def apresentacao():
     return p
 
 
-SCENES = dict(roque_torre=roque_torre, forca=forca, ao_lado=ao_lado, apresentacao=apresentacao, prontas=prontas, avisos_lichess=avisos_lichess, idiomas=idiomas, fim_lichess=fim_lichess, amigo=amigo, amigo_queda=amigo_queda, amigo_silencio=amigo_silencio, correspondencia=correspondencia, giro=giro, tres=tres, seguranca=seguranca, variantes=variantes, corrida=corrida, procurar=procurar, leveza=leveza, estudos=estudos, memoria=memoria, comandos=comandos, espaco=espaco, grafico=grafico, roda=roda, aovivo_casa=aovivo_casa, revanche=revanche, antecipado=antecipado, antecipado_lichess=antecipado_lichess, casa_partidas=casa_partidas, bolso=bolso, tentativa=tentativa, gente=gente, editor=editor, arquivo=arquivo, torneio=torneio, barra=barra, atualizacao=atualizacao, analise=analise, rapidez=rapidez, relogio=relogio, maquina=maquina, aparencia=aparencia, treino=treino, relatorio=relatorio, fim=fim, partidas=partidas, motores=motores, erros=erros, finais=finais, ajustes=ajustes, maia=maia, aovivo=aovivo, aovivo_saida=aovivo_saida, professor=professor, percorrer=percorrer, tutor=tutor, professores=professores, teclas=teclas, som=som, duas_barras=duas_barras, paginas=paginas, guiada=guiada, repertorio=repertorio, taticas=taticas, encerrar=encerrar)
+def parecer():
+    """Parecer do jogador, exame de muitas partidas, raio-x de uma abertura, linhas fundas e a opinião do motor no treino."""
+    gambito_do_rei = ' '.join('%s%s { [%%eval %s] }' % ('' if i % 2 else '%d. ' % (i // 2 + 1), l, .2 if i < 2 else -.2 if i < 7 else 1.6) for i, l in enumerate('e4 e5 f4 exf4 Nf3 g5 Bc4 f6 d4 d6 O-O Be7 c3 h6 g3 Bh3 Re1 Nc6 b4 a6 a4 Qd7'.split()))
+    minhas([jogo(i, LIMPA, '1-0') for i in range(20)] + [jogo(30 + i, gambito_do_rei, '1-0', 'Rival', 'Aluno') for i in range(14)] + [jogo(60 + i, '1. e4 e5 2. Qh5 Nc6 3. Qxf7+ Kxf7 4. d3 Nf6 5. Nf3 d6 6. Be2 Be7', '0-1') for i in range(3)])
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    p.click('start')
+    p.until("!!$('toVerdict')")
+    p.click('toVerdict')
+    p.until("view==='parecer'&&!!$('verdictBox')")
+    p.shot('parecer')
+    check(p.js("Math.max(...[...$('verdictBox').querySelectorAll('.costBars i')].map(i=>i.offsetWidth))>150"), True, 'barras com largura de verdade')
+    check('Gambito do Rei Aceito' in p.js("$('verdictBox').textContent"), True)
+    # Exame de poucas partidas, no nível rápido, com o tempo previsto antes.
+    p.js("$('verdictBox').querySelector('[data-exam]').click()")
+    p.until("/3 partidas/.test($('examTime')?.textContent||'')")
+    p.shot('exame')
+    p.click('examGo')
+    p.until("!task&&!$('stopTask')&&view==='parecer'&&/3 no Rápido/.test($('verdictBox').textContent)", 40)
+    # Raio-x: diz em que lance a posição desanda e o que o motor jogaria.
+    p.js("openXray('b','Gambito do Rei Aceito')")
+    p.until("view==='abertura'&&/motor joga/.test($('best0')?.textContent||'')", 20)
+    check(p.js("[xray.total,xray.saida<46,xray.momentos[0].caminho.length,xray.momentos[0].lances[0].uci]"), [14, True, 7, 'f7f6'])
+    p.shot('raio-x')
+    p.js("$('pageBody').querySelector('[data-what=play]').click()")
+    p.until("$('modal').open&&at===7&&g.turn()==='b'")
+    p.js("closeModal()")
+    # Linhas até o lance 14, com o lance ruim trocado e o resto completado pelo motor.
+    p.js("buildRep('b','Gambito do Rei Aceito')")
+    p.until("!!$('keepAll')", 60)
+    check(p.js("document.querySelectorAll('.lineList .keep').length>0&&/custava caro/.test($('dialogBody').textContent)"), True)
+    p.click('keepAll')
+    p.until("!$('modal').open&&study.linhas.length>0")
+    check(p.js("study.linhas.every(l=>l.lances.length>=20&&l.lances.slice(0,7).join()==='e2e4,e7e5,f2f4,e5f4,g1f3,g7g5,f1c4'&&l.lances[7]!=='f7f6')"), True)
+    # No treino, o lance de fora do repertório recebe um julgamento, e o fim da linha traz a avaliação.
+    p.js("startRep('b',true,'Gambito do Rei Aceito')")
+    p.until("quiz?.state==='find'&&at===1")
+    p.js("move(obj('g7g5'))")
+    p.until("/custa caro|um pouco pior|mas é bom/.test($('quizText').textContent)", 10)
+    p.shot('repertorio-julgado')
+    for _ in range(200):
+        if p.js("quiz.state==='done'"):break
+        if p.js("quiz.state==='find'"):p.js("move(obj(quiz.line.lances[at]))")
+        time.sleep(.1)
+    p.until("!!$('coachPlay')", 20)
+    p.shot('repertorio-fim')
+    # Trocar um lance muda todas as linhas que passam por ali e o começo fica igual.
+    check(p.js("""(async()=>{confirm=()=>true;const l=quiz.line,b=new Chess();for(const u of l.lances.slice(0,3))b.move(obj(u));const n=study.linhas.length,best=['d7d5','e4d5','d8d5','b1c3'];
+      await swapMove({fen:b.fen(),u:l.lances[3],p:{best}});return [study.linhas.length<=n,study.linhas.some(x=>x.lances[3]==='d7d5'&&x.lances[2]==='f2f4'),study.linhas.some(x=>x.lances[3]===l.lances[3])]})()"""), [True, True, False])
+    p.click('coachPlay') if p.js("!!$('coachPlay')") else p.js("playFrom(quiz.line.lances.slice(0,4),'b','x')")
+    p.until("!quiz&&$('modal').open")
+    p.js("closeModal()")
+    return p
+
+
+def reflexao():
+    """Duelo: só um motor calcula por vez. Com a reflexão ligada, cada lado tem o seu, e pausar cala os dois."""
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    p.js("configureDuel()")
+    p.until("!!$('ponder')&&$('engW').options.length>0")
+    check(p.js("[$('ponder').checked,$('ponderWarn').hidden]"), [False, True], 'desligada por padrão')
+    p.click('ponder')
+    check(p.js("$('ponderWarn').hidden"), False)
+    p.shot('duelo-reflexao')
+    p.js("closeModal();setup(start,[])")
+    for liga in (False, True):
+        p.js("startDuel({type:'clock',w:60000,b:60000,winc:0,binc:0,delay:0,engines:{w:'',b:''},ponder:%s})" % str(liga).lower())
+        p.until('path.length>8', 60)
+        refletindo = sum(bool(e.reflexao) for _, e in app.duelistas.values())
+        check((len(app.duelistas), refletindo >= 1), (2, True) if liga else (0, False))
+        p.js('pauseDuel()')
+        p.wait(lambda: not any(e.reflexao for _, e in app.duelistas.values()), 5, 'os dois param')
+        p.js("pausedDuel=false;clearClocks();setup(start,[])")
+    check(any('ponderhit' == l[4] for l in __import__('uci').CONVERSA.copy()), True, 'acertou ao menos um lance do outro')
+    return p
+
+
+def mestres():
+    """Grandes mestres e aberturas: procurar, baixar, pular o que já existe e explorar."""
+    from test_mestres import PAGINA, LINHA, jogo as deles, zipado
+    from test_maquinas import Sites
+    sites = Sites()
+    os.environ['GAMBITO_MESTRES'] = sites.url + '/m/'
+    sites.arquivos['/m/files.html'] = PAGINA.encode('latin-1')
+    a, b = deles('Fischer, Robert James', 'Larsen, Bent', '1971.??.??', LINHA[:30]), deles('Fischer, Robert James', 'Tal, Mikhail', '1960.??.??', LINHA)
+    sites.arquivos['/m/players/Fischer.zip'], sites.arquivos['/m/openings/KingsGambit.zip'] = zipado(a, b), zipado(a, deles('Morphy, Paul', 'Anderssen, Adolf', '1858.??.??', ['e4', 'e5', 'f4', 'exf4', 'Nf3', 'g5']))
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    p.js("setup(start,['e4','e5','f4'],{gameName:'x'})")
+    p.click('database')
+    p.until("!!$('showMasters')")
+    check(sites.pedidos, [], 'a lista só é lida quando a pessoa pede')
+    p.js("$('masterBox').open=true;$('showMasters').click()")
+    p.until("!!$('masterRows')?.querySelector('[data-pack]')")
+    check(p.js("[...$('masterRows').querySelectorAll('h4,b')].map(x=>x.textContent)"), ['Abertura no tabuleiro', 'Gambito do Rei', 'Clássicos', 'Robert James Fischer', 'Mikhail Tal'])
+    p.js("$('masterBox').scrollIntoView()")
+    p.shot('mestres')
+    p.js("$('masterFind').value='bispo';$('masterFind').oninput()")
+    check(p.js("[...$('masterRows').querySelectorAll('b,small')].map(x=>x.textContent)"), ['Abertura do Bispo', '1.e4 e5 2.Bc4 · 20.629 partidas'])
+    p.js("$('masterFind').value='fischer';$('masterFind').oninput();$('masterRows').querySelector('[data-pack]').click()")
+    done = "!task&&!$('stopTask')"
+    p.until("baseList.find(b=>b.id==='mestres-pgnmentor')?.total===2&&" + done, 30)
+    p.until("/2 novas para você/.test($('masterRows')?.textContent)")
+    p.js("$('masterFind').value='gambito do rei';$('masterFind').oninput();$('masterRows').querySelector('[data-pack]').click()")
+    p.until("baseList.find(b=>b.id==='mestres-pgnmentor')?.total===3&&" + done, 30)
+    check(p.js("$('toast').textContent"), '1 partida nova. 1 repetida ficou de fora.')
+    p.until("$('masterRows')?.querySelectorAll('[data-job=done]').length===2")
+    p.shot('mestres-baixados')
+    p.js("hidePage();$('explore').click()")
+    p.until("!!$('exBody').querySelector('[data-play]')", 5)
+    return p
+
+
+def maquinas():
+    """Partidas entre motores: baixar o padrão, escolher outro limite, explorar à parte das de gente e descartar."""
+    if not shutil.which('7z'):return print('pulado: falta o 7z')
+    from test_maquinas import Sites
+    sites = Sites()
+    os.environ['GAMBITO_MAQUINAS'] = sites.url
+    minhas([jogo(i, LIMPA, '1-0') for i in range(5)])
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    p.click('database')
+    p.until("$('machines')?.querySelectorAll('[data-fetch]').length===5")
+    check(sites.pedidos, [], 'a lista não usa a internet')
+    p.js("$('machineBox').open=true;$('machineBox').scrollIntoView()")
+    p.shot('maquinas')
+    done = "!task&&!$('stopTask')"
+    p.until("$('machines')?.querySelectorAll('[data-fetch]').length===5")
+    p.js("$('machines').querySelectorAll('[data-fetch]')[3].click()")
+    p.until("baseList.some(b=>b.id==='maquinas-tcec')&&" + done, 30)
+    p.until("$('machines')?.querySelectorAll('[data-fetch]').length===5")
+    p.js("$('machines').querySelectorAll('[data-choose]')[0].click()")
+    p.until("!!$('mGo')")
+    p.js("$('mKind').value='3';$('mKind').onchange()")
+    p.until("/1\\.200 partidas/.test($('mPlan').textContent)")
+    p.js("$('mKind').value='0';$('mKind').onchange();$('mCount').value='600';$('mCount').oninput()")
+    p.shot('maquinas-escolher')
+    p.click('mGo')
+    p.until("baseList.find(b=>b.id==='maquinas-ccrl40')?.total===600&&" + done, 30)
+    p.until("$('machines')?.querySelectorAll('[data-fetch]').length===5")
+    p.js("$('machines').querySelectorAll('[data-fetch]')[4].click()")
+    p.until("baseList.some(b=>b.id==='maquinas-fishtest')&&" + done, 30)
+    p.shot('maquinas-baixadas')
+    p.js("hidePage();setup(start,[]);$('explore').click()")
+    p.until("!!$('exBody').querySelector('[data-play]')",5)
+    check(p.js("[...$('exSource').options].map(o=>o.value).slice(0,2)"), ['todas', 'maquinas'])
+    total = "[...$('exBody').querySelectorAll('.exMoves small')].reduce((a,x)=>a+ +x.textContent.replace(/\\D/g,''),0)"
+    check(p.js(total), 5, 'as de gente')
+    p.js("$('exSource').value='maquinas';$('exSource').onchange()")
+    p.until(total + '===690')
+    check(p.js("/impostos por quem organiza/.test($('exBody').textContent)"), True)
+    p.shot('explorador-maquinas')
+    # Descartar uma não mexe nas outras, e ela volta a aparecer como disponível.
+    p.js("window.pergunta='';confirm=t=>{pergunta=t;return true};openBases()")
+    p.until("view==='partidas'&&!!document.querySelector('[data-drop]')")
+    p.js("document.querySelector('[data-drop=\"'+baseList.findIndex(b=>b.id==='maquinas-tcec')+'\"]').click()")
+    p.until("baseList.length===3&&!baseList.some(b=>b.id==='maquinas-tcec')")
+    check(p.js("/Libera \\d+ MB/.test(pergunta)"), True)
+    p.until("/Baixar todas/.test($('machines').textContent)")
+    return p
+
+
+SCENES = dict(parecer=parecer, reflexao=reflexao, mestres=mestres, maquinas=maquinas, roque_torre=roque_torre, forca=forca, ao_lado=ao_lado, apresentacao=apresentacao, prontas=prontas, avisos_lichess=avisos_lichess, idiomas=idiomas, fim_lichess=fim_lichess, amigo=amigo, amigo_queda=amigo_queda, amigo_silencio=amigo_silencio, correspondencia=correspondencia, giro=giro, tres=tres, seguranca=seguranca, variantes=variantes, corrida=corrida, procurar=procurar, leveza=leveza, estudos=estudos, memoria=memoria, comandos=comandos, espaco=espaco, grafico=grafico, roda=roda, aovivo_casa=aovivo_casa, revanche=revanche, antecipado=antecipado, antecipado_lichess=antecipado_lichess, casa_partidas=casa_partidas, bolso=bolso, tentativa=tentativa, gente=gente, editor=editor, arquivo=arquivo, torneio=torneio, barra=barra, atualizacao=atualizacao, analise=analise, rapidez=rapidez, relogio=relogio, maquina=maquina, aparencia=aparencia, treino=treino, relatorio=relatorio, fim=fim, partidas=partidas, motores=motores, erros=erros, finais=finais, ajustes=ajustes, maia=maia, aovivo=aovivo, aovivo_saida=aovivo_saida, professor=professor, percorrer=percorrer, tutor=tutor, professores=professores, teclas=teclas, som=som, duas_barras=duas_barras, paginas=paginas, guiada=guiada, repertorio=repertorio, taticas=taticas, encerrar=encerrar)
 
 
 def main():

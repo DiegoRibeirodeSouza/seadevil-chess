@@ -236,6 +236,45 @@ class UCI(unittest.TestCase):
             self.assertEqual(sum(bool(f.result()) for f in (a,b)),1)
             self.assertEqual(len(torneio.ver()['lista']),1)
 
+    def test_reflexao(self):
+        """Na vez do outro: com relógio, o lance esperado vira ponderhit; outro lance interrompe. Desligada, nada é pedido."""
+        fen='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+        depois='rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+        with tempfile.TemporaryDirectory() as d:
+            motor,diario=Path(d,'motor'),Path(d,'diario')
+            motor.write_text("""#!/usr/bin/env python3
+import sys
+f=open(%r,'a',buffering=1)
+fim='info depth 9 score cp 20 pv e2e4 e7e5 g1f3\\nbestmove e2e4 ponder e7e5'
+for l in sys.stdin:
+    l=l.strip();f.write(l+'\\n')
+    if l=='uci':print('id name Falso\\noption name Ponder type check default false\\noption name MultiPV type spin default 1 min 1 max 9\\noption name UCI_Elo type spin default 1320 min 1320 max 3190\\noption name UCI_LimitStrength type check default false\\nuciok',flush=True)
+    elif l=='isready':print('readyok',flush=True)
+    elif l.startswith('go') and 'ponder' not in l or l in ('ponderhit','stop'):print(fim,flush=True)
+    elif l=='quit':break
+"""%str(diario))
+            motor.chmod(0o755)
+            relogio=dict(wtime=60000,btime=60000,winc=0,binc=0)
+            e=Engine()
+            def pedir(lances,refletir=True):
+                antes=len(diario.read_text().splitlines()) if diario.exists() else 0
+                r=e.search(str(motor),fen if not lances else depois,500,1,-1,fen,lances,relogio,lambda:False,refletir=refletir)
+                time.sleep(.1)
+                return r,diario.read_text().splitlines()[antes:]
+            try:
+                r,linhas=pedir([])
+                self.assertEqual(r['lines'][0]['pv'][0],'e2e4')
+                self.assertTrue(linhas[-1].startswith('go ponder ') and linhas[-2].endswith('moves e2e4 e7e5'),linhas)
+                r,linhas=pedir(['e2e4','e7e5'])
+                self.assertEqual((linhas[0],any(l.startswith('go ') and 'ponder' not in l for l in linhas)),('ponderhit',False))
+                r,linhas=pedir(['e2e4','c7c5'])
+                self.assertEqual((linhas[0],'ponderhit' in linhas),('stop',False))
+                e.parar_reflexao()
+                self.assertIsNone(e.reflexao)
+                r,linhas=pedir(['e2e4','e7e5'],False)
+                self.assertFalse([l for l in linhas if 'go ponder' in l or l=='ponderhit'])
+            finally:e.close()
+
     def test_mudou_no_fim(self):
         e=Engine();e.name='Teste'
         fila=iter(['info depth 9 score cp 31 pv e2e4 e7e5','info depth 10 score cp 12 lowerbound pv d2d4','bestmove d2d4'])

@@ -41,6 +41,7 @@ function drawCupForm(){
   '<label>Ritmo<select id="cupPace">'+[['lance','Tempo por lance'],['relogio','Relógio'],['nos','Posições calculadas']].filter(([k])=>paces.some(([p])=>p[0]===k)).map(([k,t])=>'<optgroup label="'+t+'">'+paces.map(([p,i])=>p[0]===k?'<option value="'+i+'"'+(i===now?' selected':'')+'>'+p.at(-1)+'</option>':'').join('')+'</optgroup>').join('')+'</select><small id="cupPaceNote"></small></label>'+
   options('cupRounds','Partidas por dupla',rounds.map(n=>String(n*2)),Math.max(0,rounds.indexOf(last.voltas||5)))+
   '<label class="keep"><input type="checkbox" id="cupShort"'+(last.encurtar===false?'':' checked')+'>Encerrar a partida quando os dois motores concordam que está decidida</label>'+
+  '<label class="keep"><input type="checkbox" id="cupPonder"'+(last.refletir?' checked':'')+'>Cada motor também calcula na vez do outro</label><p class="warn" id="cupPonderWarn" hidden>Isto dobra o trabalho do computador: os dois motores calculam ao mesmo tempo. Desligado, só um calcula por vez.</p>'+
   '<p id="cupPlan" role="status"></p><div class="bad" id="baseErr" role="alert"></div><button class="primary" id="cupGo" data-i="Play">Começar o torneio</button></section>'+
   '<div class="sideCol"><div class="panel"><h3>Como funciona</h3><p>Cada dupla joga cada abertura duas vezes, trocando de cor, para a abertura não favorecer ninguém.</p><p>Todos usam um núcleo e a mesma memória. O torneio corre em segundo plano, com prioridade baixa: você pode analisar enquanto isso.</p><p>Fechar a janela interrompe. Depois é só continuar de onde parou.</p></div></div></div>',()=>openCup(cupId),
   cup.lista.length?'<button class="secondary" id="cupBack">Ver o último torneio</button>':'')
@@ -56,13 +57,14 @@ function drawCupForm(){
   if(pick.has(id))pick.delete(id);else if(pick.size<8)pick.add(id);else return say('O torneio aceita até oito motores.')
   b.setAttribute('aria-pressed',pick.has(id));plan()
  }
+ $('cupPonder').onchange=()=>{$('cupPonderWarn').hidden=!$('cupPonder').checked};$('cupPonder').onchange()
  $('cupKind').onchange=()=>{cupCrazy=!!+$('cupKind').value;drawCupForm()}
  if(real.length+maia.length<3)$('cupMode').parentElement.hidden=true
  $('cupMode').onchange=$('cupRounds').onchange=$('cupPace').onchange=plan;plan()
  if(cupNow.ativo)$('cupPlan').textContent='Há um torneio em andamento. Interrompa-o antes de começar outro.'
  $('cupMotors').onclick=openMotors
  $('cupGo').onclick=async()=>{
-  const config={motores:[...pick],desafio:pick.size>2&&!!+$('cupMode').value,...(crazy?{variante:'crazyhouse'}:{}),ritmo:cupPaces[+$('cupPace').value].slice(0,-1),voltas:rounds[+$('cupRounds').value],encurtar:$('cupShort').checked}
+  const config={motores:[...pick],desafio:pick.size>2&&!!+$('cupMode').value,...(crazy?{variante:'crazyhouse'}:{}),ritmo:cupPaces[+$('cupPace').value].slice(0,-1),voltas:rounds[+$('cupRounds').value],encurtar:$('cupShort').checked,refletir:$('cupPonder').checked}
   try{const {id}=await ask('torneio-criar',{config});cfg.cup=config;put('cfg',cfg);cupForm=false;cupNow={ativo:true,id,feito:0,total:0};openCup(id)}catch(e){fail(e,'baseErr')}
  }
 }

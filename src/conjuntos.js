@@ -18,7 +18,7 @@ const drawnSets=[
  ...['Vivo','Barroco'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial e corpo em 3D esculpido pelo Claude para o Seadevil',true]),
  ...['Egito','Porcelana','Fossa','Sertão'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial para o Seadevil',true]),
  ['Buxo','buxo','Desenhado pelo Claude e pelo Codex e torneado no Blender para o Seadevil',true],
- ...['Ébano','Jacarandá','Brasa','Lápis'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial para o Seadevil',true])
+ ...['Ébano','Jacarandá','Brasa','Lápis'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial e corpo em 3D esculpido pelo Claude para o Seadevil',true])
 ]
 // Peças esculpidas: imagens na pasta arte/, uma de frente (2d) e outra para o tabuleiro inclinado (3d).
 // Entram como fundo de um SVG vazio: o navegador guarda a imagem pronta, e redesenhar o tabuleiro não pisca.

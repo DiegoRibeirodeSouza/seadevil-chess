@@ -127,10 +127,17 @@ def repertorio():
                     cartoes={k: json.loads(v) for k, v in con.execute('SELECT * FROM cartoes')})
 
 
-def guardar(linhas):
-    if not isinstance(linhas, list) or not 0 < len(linhas) <= 60:raise ValueError('Pedido inválido.')
+def trocar(tirar, linhas):
+    """Põe as linhas novas no lugar das antigas, de uma vez. Os cartões das posições que continuam iguais ficam como estavam."""
+    if not isinstance(tirar, list) or not 0 < len(tirar) <= 200:raise ValueError('Pedido inválido.')
+    return guardar(linhas, [int(i) for i in tirar])
+
+
+def guardar(linhas, tirar=()):
+    if not isinstance(linhas, list) or not 0 < len(linhas) <= 200:raise ValueError('Pedido inválido.')
     with closing(abrir()) as con:
         antes = con.total_changes
+        con.executemany('DELETE FROM linhas WHERE id=?', [(i,) for i in tirar])
         for l in linhas:
             lances = l['lances']
             if l['cor'] not in ('w', 'b') or not 0 < len(lances) <= MEIOS_LANCES or not all(LANCE.fullmatch(m) for m in lances):raise ValueError('Linha inválida.')
