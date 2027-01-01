@@ -1,4 +1,4 @@
-# Seadevil Chess 0.50
+# Seadevil Chess 0.51
 
 **Autor:** Diego Ribeiro de Souza
 
@@ -9,7 +9,7 @@ Estúdio de xadrez em português, com versão em inglês ([guide in English](MAN
 Baixe o pacote `.deb` mais novo em [Releases](https://github.com/DiegoRibeirodeSouza/seadevil-chess/releases). O mesmo comando instala e atualiza:
 
 ```sh
-sudo apt install ./seadevil-chess_0.50_all.deb
+sudo apt install ./seadevil-chess_0.51_all.deb
 ```
 
 - Abra pelo ícone **Seadevil Chess**, no menu de aplicativos. Com o Chrome como navegador padrão, ele abre em janela própria. Em outro navegador, abre numa aba.
@@ -34,7 +34,7 @@ Pelo ícone, não é preciso mais nada. Sem instalar, abra Gambito.html no Firef
 
 **No alto, a barra de menus** (some em telas de celular): Arquivo, Editar, Jogar, Análise, Treinar, Configurações e Ajuda. Ela reúne o que está espalhado pelos botões e mostra os atalhos. Pelo teclado, use as setas, Enter e Esc. Em **Ajuda** ficam os atalhos e o **Sobre**, com a versão, os créditos e as licenças.
 
-- **À esquerda**, as seções: Início, Análise, Jogar, Treino, Partidas e Estudos. Início, Treino, Partidas e Estudos abrem em página inteira. O tabuleiro fica guardado por trás: **Tabuleiro**, no alto, ou Esc volta a ele, com a partida pausada como estava. Embaixo, Aparência e Preferências. O tempo de análise por posição, numa régua de 0,25 s a 2 min, o som das peças e o fundo claro ou escuro ficam em Preferências. De fábrica, todo lance soa com uma batida só; **Batidas: Variadas** devolve as duas da captura e do roque.
+- **À esquerda**, as seções: Início, Análise, Jogar, Treino, Partidas, Estudos, Estatísticas e Diário. Menos Análise e Jogar, todas abrem em página inteira. O tabuleiro fica guardado por trás: **Tabuleiro**, no alto, ou Esc volta a ele, com a partida pausada como estava. Embaixo, Aparência e Preferências. O tempo de análise por posição, numa régua de 0,25 s a 2 min, o som das peças e o fundo claro ou escuro ficam em Preferências. De fábrica, todo lance soa com uma batida só; **Batidas: Variadas** devolve as duas da captura e do roque.
 - Nas partidas do Lichess, clique no **nome de um jogador** para abrir o perfil dele no site.
 - **No centro**, o tabuleiro, com os jogadores, as peças a mais de cada lado e os relógios.
 - **À direita**, de cima para baixo: avaliação e sugestões do motor, nome da abertura, notação, gráfico, botões para percorrer a partida e quatro ferramentas. Ao lado do nome da abertura ficam a consulta às bases, importar, exportar e salvar.
@@ -55,9 +55,18 @@ O português é o idioma oficial: o programa abre nele. Para usar em inglês, v�
 
 Em inglês mudam os menus, os avisos, os nomes das aberturas, a notação (K, Q, R, B e N) e o idioma do professor. Continuam em português os nomes dos conjuntos de peças e o que você mesmo escreveu. Durante uma partida contra outra pessoa, a troca fica desligada.
 
-## Início: onde você perde pontos
+## Início: uma posição por vez
 
-Precisa das suas partidas baixadas em **Partidas**. O Início mostra a última partida, o treino do dia e um retrato do seu jogo, com filtro por ritmo e por período:
+O Início mostra uma posição e pergunta o que você faria. Não há relógio nem dica. Com as suas partidas baixadas em **Partidas**, ela costuma sair delas.
+
+- Mova a peça no tabuleiro. Só então aparecem as respostas lado a lado: o seu lance de agora, o que você jogou antes, o de um mestre, quando houver, e o do motor, cada um com a nota.
+- Toque em uma resposta para ver como a partida seguiu. As setas do teclado e a roda do mouse passam os lances.
+- Escreva uma frase, se quiser. A posição volta em 7, 30 e 90 dias, para ver se a ideia ficou. As frases ficam em **Seu caderno**, mais abaixo.
+- **Hoje, se quiser** lembra até três coisas: a correspondência em que é a sua vez, o treino do dia, a última partida.
+
+## Seu jogo: onde você perde pontos
+
+O botão **Seu jogo**, no alto do Início, abre o retrato do seu jogo, com filtro por ritmo e por período:
 
 - **Dias seguidos** mostra a constância do último meio ano: quanto mais forte o verde, mais atividade naquele dia. Contam treino, partida e análise. Não depende de partidas baixadas.
 - **O que mais pesa** traz até três conclusões, cada uma com o número em que se apoia e um botão que leva às partidas ou ao treino.
@@ -131,7 +140,7 @@ Durante a partida, as sugestões do motor somem da tela. Voltam quando ela termi
 
 A partida terminada, com pelo menos seis lances de cada lado, é guardada sozinha em **Partidas**, na base **Contra a máquina**. De lá, ela entra no Início e no treino dos seus erros.
 
-No fim, **Jogar de novo** troca as cores. A **força do adversário** é uma régua, de 400 a 3200 pontos, de 50 em 50. De 1320 para cima, quem imita a força é o próprio Stockfish. Abaixo disso, o Seadevil faz o motor pensar raso e às vezes escolher um lance pior; os degraus foram medidos em partidas entre eles. Os pontos seguem a escala dos motores e servem de comparação, não valem como rating do Lichess. Com relógio, só a **força máxima** administra o próprio tempo; as outras respondem em até um segundo.
+No fim, **Jogar de novo** troca as cores. Antes de começar, escolha **qual motor** joga contra você, entre os instalados. A **força do adversário** é uma régua, de 400 a 3200 pontos, de 50 em 50, para os motores que sabem imitar força. Abaixo de 1320 você também escolhe como ele fica mais fraco: **Pensa menos** ou **Comete descuidos**. De 1320 para cima, quem imita a força é o próprio Stockfish. Abaixo disso, o Seadevil faz o motor pensar raso e às vezes escolher um lance pior; os degraus foram medidos em partidas entre eles. Os pontos seguem a escala dos motores e servem de comparação, não valem como rating do Lichess. Com relógio, só a **força máxima** administra o próprio tempo; as outras respondem em até um segundo.
 
 ## Crazyhouse
 
@@ -252,18 +261,47 @@ Partidas por correspondência e as outras variantes só abrem no site.
 
 Leve o rei duas casas, como sempre, ou clique no rei e depois na torre, ou na torre e depois no rei. Arrastar uma até a outra também vale. Em **Preferências**, **Roque clicando no rei e na torre** desliga essa forma.
 
+## Estatísticas
+
+Na coluna à esquerda. Usa todas as suas partidas da base escolhida, com filtro de ritmo e de período, em cinco abas:
+
+- **Resumo**: o que os resultados já mostram, pizzas, rating ao longo do tempo, qualidade em cada fase e uma tabela mês a mês.
+- **Raio-x**: pontos fortes e fracos, sempre ao lado dos seus adversários. Mostra a vantagem desperdiçada, a resistência em posição ruim, o castigo dos erros do outro, se um erro puxa outro e as posições em que só um lance serve.
+- **Lances**: qualidade de cada lance, mapa das casas em que as peças param ou erram, lances iguais aos do motor, tempo, estilo e como as partidas terminam.
+- **Aberturas**: resultado de cada uma, quanto você varia e **quanto do xadrez você já jogou**.
+- **Hábitos**: hora, dia, partidas seguidas, depois de vencer ou perder, força do adversário.
+
+O programa só chama de conclusão a diferença que dificilmente seria acaso. Os outros números aparecem, mas sem conclusão. Qualidade, raio-x e mapa de erros dependem de partidas avaliadas; a tela diz quantas são.
+
+**Ver uma abertura.** No álbum das aberturas, clique em um nome. Um tabuleiro pequeno passa os lances sozinho; pause, volte, avance, vire ou escolha uma variante. Ao lado de cada uma está quantas vezes você a jogou. **Abrir na análise** leva a linha para o tabuleiro grande. Algumas variantes raras ainda não têm os lances. A ordem mostrada é uma das possíveis.
+
+## Diário
+
+Um caderno por dia, na coluna à esquerda. Escreva o que quiser, com tabuleiros tirados da partida, e diga como você estava. O que você jogou e treinou aparece junto, sozinho.
+
+- **Anotar no diário**, no tabuleiro, escreve sem sair da partida.
+- As conversas, apresentações e aulas do professor são guardadas aqui. Você pode acrescentar a sua observação, mudar ou apagar.
+- **Professor no diário** tem duas chaves: uma deixa ele guardar as aulas; a outra deixa ele ler. Uma anotação **particular** ele nunca lê.
+- Procure por palavra, filtre pelo professor ou por partidas e salve tudo em texto.
+
+O diário fica só neste computador e entra na cópia completa.
+
 ## Professor
 
 O botão **Professor**, embaixo da notação, abre uma conversa ao lado do tabuleiro. O professor vê a posição, confere os cálculos com o motor, desenha setas, põe perguntas na tela e espera o seu lance. Escreva a pergunta ou use uma das sugestões. Dá para mexer no tabuleiro enquanto ele responde.
 
 - No alto da conversa, escolha **quem ensina**: Claude ou GPT, cada um na versão rápida ou na mais capaz. Trocar no meio não perde o fio: quem entra recebe as últimas falas.
-- De fábrica, ele usa a **conta que já está aberta** no Claude Code ou no Codex deste computador. As perguntas e a posição vão para a empresa escolhida (Anthropic ou OpenAI) e contam no limite do seu plano.
+- De fábrica, ele usa a **conta que já está aberta** no Claude Code ou no Codex deste computador. As perguntas, a posição e os dados que ele consultar, como as suas estatísticas, vão para a empresa escolhida (Anthropic ou OpenAI) e contam no limite do seu plano.
 - Prefere uma **chave de API**? Clique no botão ao lado da escolha (ou em Configurações, **Professor: conta e chave**), cole e guarde. A chave é cobrada por uso, direto na conta em que foi criada. Ela fica no chaveiro do sistema, junto das outras senhas da sessão. O Seadevil não a grava em arquivo e não a mostra de novo. **Apagar a chave** volta à conta. O programa do serviço continua necessário.
 - Ele só recebe as ferramentas de xadrez do Seadevil. Não lê os seus arquivos, não roda comandos e não carrega as suas configurações do Claude nem do Codex.
 - Enquanto o cursor está na conversa, todas as teclas escrevem. Esc sai do campo e devolve os atalhos.
 - **Apresentação da partida.** Peça "apresente esta partida inteira no tabuleiro". O professor analisa, monta um roteiro em cenas e a tela toca sozinha: os lances andam, aparecem setas, casas fortes em verde e fracas em vermelho, e variantes. Use pausar, voltar, avançar e **Ritmo**. **Perguntar** pausa e abre a conversa. Quando a cena é uma pergunta, jogue a resposta no tabuleiro: o motor confere na hora. No fim, **Guardar na partida** transforma as explicações em anotações; sem isso, nada muda na sua notação.
+- **As suas estatísticas.** Peça "veja as minhas estatísticas e monte um treino". O professor lê as mesmas contas da página Estatísticas e abre na tela o quadro de que está falando, com um recado.
+- **Plano de treino.** O plano dele fica no alto da página **Treino**, com o motivo de cada exercício e um botão para começar. **Tirar este plano** o apaga.
+- **Suas aberturas.** Ele vê em que posição você costuma errar, o que joga ali e quanto custa, e confere o lance melhor com o motor.
+- **Partida-aula.** Peça "vamos jogar uma partida, e você me ensina". Ele comenta os lances e pode deixar o motor escolher os dele, na força combinada. Se você demorar a responder, o seu lance vira uma mensagem nova na conversa e conta no limite do plano. Ele também começa partidas contra a máquina; nessas, só ajuda depois do fim.
 - Todos os lances do roteiro são conferidos antes de aparecer. As explicações são da IA e podem errar; as contas são do motor.
-- Dez minutos sem conversa, e o programa do professor sai da memória. A pergunta seguinte o reabre com o fio da conversa. A conversa não fica gravada depois que o Seadevil fecha.
+- Dez minutos sem conversa, e o programa do professor sai da memória. A pergunta seguinte o reabre com o fio da conversa. Com a chave **Guardar as aulas dele** ligada, a conversa fica no **Diário**.
 - Durante uma partida contra outra pessoa, o professor não responde.
 - Sem o Claude ou o Codex no computador, o painel oferece um texto com a posição para copiar em outra IA.
 
@@ -271,7 +309,7 @@ O botão **Professor**, embaixo da notação, abre uma conversa ao lado do tabul
 
 ### Professor no terminal ou no aplicativo do Claude ou do Codex
 
-O mesmo professor também atende de fora do programa. O Claude ou o Codex usa a conta que você já tem nele, e o que ele consulta (posições, partidas e erros) é enviado à empresa dele, como qualquer conversa.
+O mesmo professor também atende de fora do programa. O Claude ou o Codex usa a conta que você já tem nele, e o que ele consulta (posições, partidas, erros e estatísticas) é enviado à empresa dele, como qualquer conversa.
 
 Ligue uma vez só. Para o Claude:
 
@@ -326,7 +364,7 @@ São até dez erros novos por dia. O calendário fica dentro da base do jogador:
 
 ## Parecer completo
 
-No **Início**, **Parecer completo** reúne todas as partidas de um jogador, você ou outra pessoa de quem haja base, com filtros de ritmo, cor e período.
+Em **Seu jogo**, **Parecer completo** reúne todas as partidas de um jogador, você ou outra pessoa de quem haja base, com filtros de ritmo, cor e período.
 
 - **Precisão média**, comparada com a dos adversários das mesmas partidas, e os pontos feitos, comparados com o que o rating previa.
 - **Pontos fortes e fracos**: fase da partida, peça movida, cor, abertura, pouco tempo no relógio, vantagem e defesa. Só aparece a diferença que dificilmente seria sorte. Cada ponto fraco traz exemplos, que abrem no tabuleiro, e o treino que ajuda.
@@ -379,6 +417,8 @@ Gire a roda sobre o tabuleiro: para baixo avança, para cima volta. No menu **An
 - **Lances da máquina**: a melhor linha do motor a partir da posição aberta. É só uma demonstração: a partida não muda. Voltar tudo, clicar ou apertar **Esc** retorna à posição.
 - **Desligada**.
 
+A roda também passa os lances nos tabuleiros pequenos: Início, Diário e álbum das aberturas.
+
 Com **Shift** apertado, a roda usa a outra opção na hora. Contra uma pessoa ou contra o computador ela nunca mostra lances do motor, e com o relógio correndo contra o computador ela não faz nada, para não estragar a partida.
 
 **Barra de espaço**: cada aperto anda um lance na melhor linha da máquina, seja qual for a escolha da roda. **Shift + Espaço** volta um. A partida não muda.
@@ -408,7 +448,7 @@ Clique em **Aparência**, no pé da coluna à esquerda, ou pressione **T**. O me
   - Teclas: **0** isométrica, **1** frente, **2** cima, **3** direita, **4** trás, **5** baixo, **6** esquerda.
   - Em **Configurações**, desligue **Giro livre** se preferir que o tabuleiro nunca tombe, ou ligue a **Perspectiva**. A vista fica guardada.
 - Quem desenha as peças em 3D é a placa de vídeo, e só quando algo muda: com o tabuleiro parado, o processador fica livre para a análise. Sem placa de vídeo, aparecem fotos das peças de madeira e o tabuleiro não gira.
-- São 46 conjuntos de peças. Do Seadevil: **Seadevil**, **Imperial**, **Bauhaus**, **Gravura**, **Medalhão**, **Pixel**, **Corcel**, **Cordel**, **Nanquim**, **Marchetaria**, **Fórum**, **Forja**, **Batalha**, **Abissal**, **Staunton**, **Entalhe**, **Catenária**, **Nautilus**, **Áurea**, **Fibonacci**, **Buril**, **Vapor**, **Mármore**, **Bronze**, **Vivo**, **Barroco**, **Egito**, **Porcelana**, **Fossa**, **Sertão**, **Buxo**, **Ébano**, **Jacarandá**, **Brasa** e **Lápis**. Mármore, Bronze, Vivo e Barroco são realistas, com cavalo de verdade, e têm corpo em 3D. Egito tem faraó e hieróglifos; Porcelana é pintada de azul; Fossa são bichos do fundo do mar, em madrepérola e obsidiana; Sertão é barro pintado. Esses quatro são imagens, só para o tabuleiro plano, e no 3D aparece o Staunton. Ébano, Jacarandá, Brasa e Lápis são quatro cavalos esculpidos com o jogo inteiro no mesmo estilo: folhas de acanto em prata e ouro, madeira avermelhada com latão, laca escura com ramos de cobre, e lápis-lazúli com manto dourado. Também têm corpo em 3D, esculpido a partir das imagens. O Buril é uma gravura antiga, feita só de linhas. O Vapor são máquinas de cobre, latão e aço, com engrenagens à vista. Catenária, Nautilus, Áurea e Fibonacci nascem de fórmulas matemáticas e têm um cavalo-marinho no lugar do cavalo. Staunton, Entalhe, Vapor e esses quatro também têm corpo em 3D. De outros autores: **Cburnett** (também em 3D, esculpida a partir do desenho original), **Merida**, **Chessnut**, **Céltico**, **Fantasia**, **Espacial**, **RhosGFX**, **Pagode**, **Kiwen-suwi**, **Totoy** e **Papel**. Ajuste o tamanho entre 75% e 100% da casa e experimente com ou sem sombras.
+- São 52 conjuntos de peças. Do Seadevil: **Seadevil**, **Imperial**, **Bauhaus**, **Gravura**, **Medalhão**, **Pixel**, **Corcel**, **Cordel**, **Nanquim**, **Marchetaria**, **Fórum**, **Forja**, **Batalha**, **Abissal**, **Staunton**, **Entalhe**, **Catenária**, **Nautilus**, **Áurea**, **Fibonacci**, **Buril**, **Vapor**, **Mármore**, **Bronze**, **Vivo**, **Barroco**, **Egito**, **Porcelana**, **Fossa**, **Sertão**, **Buxo**, **Ébano**, **Jacarandá**, **Brasa**, **Lápis**, **Regente** e **Salão**. Mármore, Bronze, Vivo e Barroco são realistas, com cavalo de verdade, e têm corpo em 3D. Egito tem faraó e hieróglifos; Porcelana é pintada de azul; Fossa são bichos do fundo do mar, em madrepérola e obsidiana; Sertão é barro pintado. Esses quatro são imagens, só para o tabuleiro plano, e no 3D aparece o Staunton. Ébano, Jacarandá, Brasa e Lápis são quatro cavalos esculpidos com o jogo inteiro no mesmo estilo: folhas de acanto em prata e ouro, madeira avermelhada com latão, laca escura com ramos de cobre, e lápis-lazúli com manto dourado. Também têm corpo em 3D, esculpido a partir das imagens. Regente, em marfim e preto, e Salão, em madeira clara e escura, são ilustrações só para o tabuleiro plano. O Buril é uma gravura antiga, feita só de linhas. O Vapor são máquinas de cobre, latão e aço, com engrenagens à vista. Catenária, Nautilus, Áurea e Fibonacci nascem de fórmulas matemáticas e têm um cavalo-marinho no lugar do cavalo. Staunton, Entalhe, Vapor e esses quatro também têm corpo em 3D. De outros autores: **Cburnett** (também em 3D, esculpida a partir do desenho original), **Merida**, **Chessnut**, **Céltico**, **Fantasia**, **Espacial**, **RhosGFX**, **Pagode**, **Kiwen-suwi**, **Totoy**, **Papel** e **Sahne**, de contornos macios, mais **AlphaDia**, **SkakNew** e **MPchess**, que vêm do TeX, o programa com que se imprimem livros de xadrez. Ajuste o tamanho entre 75% e 100% da casa e experimente com ou sem sombras.
 - **Aplicar** salva a escolha. **Esc** ou o botão de fechar descarta a prévia. **Restaurar padrão** seguido de **Aplicar** volta ao tabuleiro Jade, com peças Seadevil em 91% e sombras.
 - A partida permanece na mesma posição. Se a máquina estiver jogando dos dois lados ou houver relógio ativo, retome a partida pelo controle de continuação depois de fechar o painel.
 
@@ -527,11 +567,13 @@ Os testes em Node usam uma simulação mínima do DOM. O teste HTTP usa um dubl�
 
 `aula.py` abre o Claude ou o Codex e cuida da conversa com o professor, `chaves.py` guarda as chaves de API no chaveiro do sistema, `professor.py` dá a ele as ferramentas de xadrez e `src/paineis.js` desenha os dois painéis da coluna. `uci.py` guarda as últimas 6.000 falas dos motores. `vendor/pecas.json` é gerado por `tools/pecas.py` a partir dos SVG.
 
+`estatisticas.py` faz as contas da página Estatísticas, `retrato.py` as entrega ao professor, `encontros.py` escolhe a posição do Início e `anotacoes.py` guarda o diário. Na tela, são `src/estatisticas.js`, `src/encontro.js`, `src/caderneta.js`, `src/linhas.js` (tabuleiro das aberturas) e `src/escola.js` (plano de treino e partida-aula).
+
 `maquinas.py` lê as páginas dos sites de testes de motores e importa as partidas; `parecer.py` monta o parecer e o raio-x das aberturas. `bases.py` importa PGN para SQLite e responde às consultas. `lichess.py` cuida da conta e das fontes da internet. Os dois usam só a biblioteca padrão do Python. Arquivos .zst precisam do programa `zstd`. O cenário `partidas` usa uma imitação local do Lichess.
 
 A versão em inglês é montada junto: `idioma.py` troca os textos da página pelos de `idiomas/en.json`, e `build.py` grava `Gambito.html` e `Gambito.en.html`. A montagem para se sobrar uma tradução sem uso. Os avisos do servidor são traduzidos na saída, por `idiomas/servidor.en.json`; os dados guardados ficam sempre em português, e por isso servem aos dois idiomas. Texto novo na tela pede uma linha nova nesses arquivos: `tests/test_idiomas.py` acusa o que faltar.
 
-Os nomes das aberturas ficam em `vendor/aberturas.json` e `vendor/aberturas.en.json`, gerados por `node tools/aberturas.cjs pasta` a partir dos arquivos a.tsv a e.tsv do projeto de origem. `versoes/` guarda cópias de versões anteriores.
+Os nomes das aberturas ficam em `vendor/aberturas.json` e `vendor/aberturas.en.json`, gerados por `node tools/aberturas.cjs pasta` a partir dos arquivos a.tsv a e.tsv do projeto de origem. Os lances de cada posição ficam em `vendor/aberturas-lances.json`, conferidos um a um por `node tools/linhas-aberturas.cjs`. `versoes/` guarda cópias de versões anteriores.
 
 ## Créditos e licenças
 

@@ -4,7 +4,7 @@ let finds=[],findAt=0,findToken=0
 function findCommands(){
  const out=[]
  for(const [menu,items] of menuTree())for(const m of items)if(m&&!m.off)out.push({t:m.t.replace(/…$/,''),s:menu,k:m.k,on:m.on,run:m.run,i:({'Arquivo':'FileText','Editar':'Undo2','Jogar':'Swords','Análise':'Activity','Treinar':'Target','Configurações':'Settings2','Ajuda':'CircleHelp'})[menu]})
- out.push({t:'Início',s:'Página',i:'House',run:()=>openStart()},{t:'Tabuleiro de análise',s:'Página',i:'ChartNoAxesCombined',run:()=>$('analysis').click()},{t:'Todos os treinos',s:'Página',i:'Target',run:leaveTrial(()=>train())})
+ out.push({t:'Início',s:'Página',i:'House',run:()=>openStart()},{t:'Seu jogo',s:'Página',i:'ChartNoAxesCombined',run:()=>openMine()},{t:'Estatísticas',s:'Página',i:'ChartPie',run:()=>openStats()},{t:'Diário',s:'Página',i:'NotebookPen',run:()=>openDiary()},{t:'Tabuleiro de análise',s:'Página',i:'ChartNoAxesCombined',run:()=>$('analysis').click()},{t:'Todos os treinos',s:'Página',i:'Target',run:leaveTrial(()=>train())})
  return out
 }
 // Cada palavra digitada precisa aparecer. O começo do nome vale mais que o meio.

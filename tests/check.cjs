@@ -277,7 +277,7 @@ context.setInterval=()=>1
 for(const id of ['moveSecs','whiteMin','whiteInc','blackMin','blackInc']){
  el(id).checkValidity=()=>true;el(id).focus=()=>{}
 }
-for(const id of ['side','skill','games','pos','skillKind'])el(id).parentElement={}
+for(const id of ['side','skill','games','pos','skillKind','skillStyle'])el(id).parentElement={}
 run(`
 const fast={type:'clock',w:180000,b:60000,winc:2000,binc:1000,delay:2000}
 const timeRead=bindTimes('duel',{type:'fixed',ms:1000,delay:380})
@@ -362,7 +362,7 @@ run(`{
  assert.equal(box.textContent,'Tente novamente');box.closest=old
 }`)
 run(`{
- for(const id of ['side','skill','games','pos','skillKind'])$(id).parentElement={}
+ for(const id of ['side','skill','games','pos','skillKind','skillStyle'])$(id).parentElement={}
  const actions=()=>menuTree().find(m=>m[0]==='Jogar')[1].filter(m=>m&&/^(Nova partida|Disputa entre|Jogar no Lichess)/.test(m.t))
  const old=actions()
  live={id:'teste',over:''};locked=true
@@ -613,7 +613,7 @@ run(`{
  cfg.coords=old;document.querySelector=query
 }`)
 run(`{
- for(const id of ['side','skill','games','pos','skillKind'])$(id).parentElement={}
+ for(const id of ['side','skill','games','pos','skillKind','skillStyle'])$(id).parentElement={}
  setup();startTrial('w',{type:'none'},1);move('e4')
  const saved=get('trial')
  $('kind').value='2';$('pos').value='0'

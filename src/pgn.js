@@ -95,7 +95,7 @@ function parseStudy(source){
 function readGame(text){
  const s=text.replace(/^\uFEFF/,'').trim()
  if(/^[prnbqk1-8~]+\//i.test(s))return setup(checkFen(casaFen(s.replace(/\s+/g,' '))))
- replace(parseStudy(s))
+ replace(parseStudy(s));recallReview()
 }
 function commentText(n){
  const groups={cal:[],csl:[]}

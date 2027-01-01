@@ -13,7 +13,7 @@ In English, moves are written with K, Q, R, B and N, openings use the names of t
 ## Install and update
 
 ```sh
-sudo apt install ./seadevil-chess_0.50_all.deb
+sudo apt install ./seadevil-chess_0.51_all.deb
 ```
 
 - The same command installs and updates. You may install a new version while the program is open: it offers **Update now** and the game goes on.
@@ -24,11 +24,12 @@ sudo apt install ./seadevil-chess_0.50_all.deb
 
 ## Finding your way
 
-- **Left**: Home, Analysis, Play, Training, Games and Studies. Appearance and Preferences are at the bottom.
+- **Left**: Home, Analysis, Play, Training, Games, Studies, Statistics and Diary. Appearance and Preferences are at the bottom.
 - **Right**: evaluation and suggestions, opening name, notation, graph, and four tools: **Analyse game**, **Train position**, **Computer plays** and **Teacher**.
 - **Ctrl+K** finds any command, study, game or opening.
 - **Help → Keyboard shortcuts** lists all the keys.
-- **Home** shows where you lose points: by phase, by opening, by colour and on the clock. It needs your games, downloaded in **Games**.
+- **Home** shows one position and asks what you would play. Your move, what you played before, a master's move when there is one, and the engine's then appear side by side. Write a sentence about it and the position returns in 7, 30 and 90 days.
+- **Your play**, at the top of Home, shows where you lose points: by phase, by opening, by colour and on the clock. It needs your games, downloaded in **Games**.
 
 ## Analysing a game
 
@@ -44,7 +45,7 @@ Click or drag on the graph to walk through the game. **X** shows the threat. **H
 
 ## Playing
 
-- **Against the computer**: a strength slider from 400 to 3200, or Maia, which plays like a person. Castle by moving the king two squares, or by clicking king and rook in either order. You can take back a move, ask for a hint, offer a draw or resign. Finished games go to your own database.
+- **Against the computer**: choose any installed engine and, if it can imitate weaker play, a strength from 400 to 3200; or Maia, which plays like a person. Castle by moving the king two squares, or by clicking king and rook in either order. You can take back a move, ask for a hint, offer a draw or resign. Finished games go to your own database.
 - **Play on Lichess**: log in on their website; the program never sees your password. Lichess only lets programs like this one look for opponents at 5 + 5, 8 + 0 or slower. **While you play a person, engines, databases, tables and the teacher are off in every tab.**
 - **Invite a friend**: creates a link; your friend plays in the browser with no account. It needs an invite server to work over the internet. You can host your own: see [CONVITES.md](CONVITES.md), in Portuguese. **By correspondence**, each side has 1 to 14 days per move, always without an engine. **Side board** opens a second board to try moves; the game does not change.
 - **Crazyhouse**: against the computer, a friend on the same device, or Lichess, with analysis by Fairy-Stockfish or CrazyAra. The program offers the engine the first time.
@@ -59,9 +60,23 @@ Click or drag on the graph to walk through the game. **X** shows the threat. **H
 - **Train position**: play any position against the engine as many times as you like, then compare the attempts.
 
 - **Examine games** takes any number of games, at three levels: Fast only measures accuracy, in a second or two per game; Normal also confirms mistakes and creates exercises; Deep spends about three times longer. You can stop and continue another day.
-- **Full report**, on the Home page, sums up a player over many games: accuracy against the same opponents, strengths and weaknesses by phase, piece, colour, opening and clock, with examples that open on the board. Only differences that are unlikely to be luck are listed.
+- **Full report**, in **Your play**, sums up a player over many games: accuracy against the same opponents, strengths and weaknesses by phase, piece, colour, opening and clock, with examples that open on the board. Only differences that are unlikely to be luck are listed.
 - **Opening x-ray**: click an opening in the report to see the winning chances move by move, where they drop and which positions cost most. It can build lines up to move 14 from your own games.
 - In repertoire training, the engine comments after your move, offers to replace costly moves, and lets you play on from the end of the line.
+
+## Statistics
+
+Five tabs over all your games, filtered by time control and period. They always compare you with your opponents in the same games, and call something a conclusion only when it is unlikely to be chance.
+
+- **Summary**: what your results show, pies, rating over time, quality in each phase, month by month.
+- **X-ray**: wasted advantages, resilience, punishing mistakes, whether one mistake leads to another, and positions with only one good move.
+- **Moves**: grades, a map of where your pieces land or go wrong, how often you match the engine, time, style and how games end.
+- **Openings**: results, variety, and how much of chess you have played. **Click any name in the album** to watch its moves on a small board, pick a variation, and open it on the analysis board. A few rare variations have no moves yet.
+- **Habits**: time of day, weekday, games in a row, after a win or a loss, opponent strength.
+
+## Diary
+
+A notebook by day, with boards from your games. What you played and trained appears on its own, and the teacher's lessons are saved there. You decide whether the teacher may read it, and it never reads private notes. The diary stays on this computer.
 
 ## Databases, engines and tables
 
@@ -74,7 +89,14 @@ Click or drag on the graph to walk through the game. **X** shows the threat. **H
 
 ## AI teacher
 
-The **Teacher** button opens a chat beside the board. It sees the position, checks its claims with the engine, draws arrows and asks you questions. Ask it to present a whole game: the board plays the explanation scene by scene, with arrows, painted squares, lines and questions. You can pause, go back, ask, and save the explanations in the game. It uses the Claude Code or Codex account already on this computer, or an API key kept in the system keyring. Your questions and the position go to that company. The teacher receives only the chess tools: it cannot read your files or run commands.
+The **Teacher** button opens a chat beside the board. It sees the position, checks its claims with the engine, draws arrows and asks you questions. Ask it to present a whole game: the board plays the explanation scene by scene, with arrows, painted squares, lines and questions. You can pause, go back, ask, and save the explanations in the game. It uses the Claude Code or Codex account already on this computer, or an API key kept in the system keyring. Your questions, the position and whatever it looks up, such as your statistics, go to that company. The teacher receives only the chess tools: it cannot read your files or run commands.
+
+The teacher can also:
+
+- read your statistics and open the panel it is talking about, with a message;
+- find where your openings go wrong, and check the better move with the engine;
+- put a **training plan** on the Training page, with the reason for each item;
+- play a **lesson game** with you, commenting as you go. It can let the engine choose its moves at an agreed strength. If you take long to answer, your move is sent as a new message and counts towards your plan.
 
 It can also be used from Claude or Codex themselves:
 
@@ -85,7 +107,7 @@ codex mcp add gambito -- python3 -B "/usr/share/gambito/professor.py"
 
 ## Appearance
 
-Press **T** for boards and pieces: 46 sets, 17 of them also in 3D, and 12 board colours. **D** switches between flat and 3D. In 3D, drag outside the squares to turn the board, use the wheel to zoom, and click the cube for ready-made views. The gestures follow FreeCAD's CAD style.
+Press **T** for boards and pieces: 52 sets, 17 of them also in 3D, and 12 board colours. **D** switches between flat and 3D. In 3D, drag outside the squares to turn the board, use the wheel to zoom, and click the cube for ready-made views. The gestures follow FreeCAD's CAD style.
 
 ## Translating
 

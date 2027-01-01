@@ -3,12 +3,14 @@
 let pane=''
 function showPane(name){
  pane=pane===name?'':name
- $('wire').hidden=pane!=='wire';$('tutor').hidden=pane!=='tutor';$('sketch').hidden=pane!=='sketch'
+ $('wire').hidden=pane!=='wire';$('tutor').hidden=pane!=='tutor';$('sketch').hidden=pane!=='sketch';$('diary').hidden=pane!=='diary'
+ $('diaryBtn').classList.toggle('on',pane==='diary')
  document.querySelector('aside').classList.toggle('talk',!!pane)
  $('lesson').classList.toggle('on',pane==='tutor')
  if(pane==='wire')wireWatch()
  if(pane==='tutor')tutorWatch()
  if(pane==='sketch')sketchDraw()
+ if(pane==='diary')deskDiary()
 }
 const closePane=()=>{if(pane)showPane(pane)}
 // O texto novo fica à vista, a não ser que a pessoa tenha rolado para reler. Vale também quando um aviso encolhe o painel.
@@ -104,14 +106,14 @@ function tutorText(t){
 }
 function tutorAsks(){
  if(puzzle||drill||quiz||ending||deck)return ['Explique a ideia deste exercício, sem dar a resposta']
- if(path.length<3)return ['Me ensine uma abertura para o meu nível','Me dê um exercício de tática','Quais são os meus erros mais comuns?']
+ if(path.length<3)return ['Veja as minhas estatísticas e monte um treino','Mostre onde eu erro na abertura que mais jogo','Vamos jogar uma partida, e você me ensina','Me ensine uma abertura para o meu nível']
  return ['Apresente esta partida inteira no tabuleiro','Explique esta posição','Quais são as fraquezas de cada lado?','Me faça uma pergunta no tabuleiro',report()?'Qual foi o momento decisivo da partida?':'Onde a partida mudou?']
 }
 function tutorDraw(){
  const box=$('tutorLog'),none=!tutor.mensagens.length
  const [id]=teacher(),who=services[id],has=tutor.tem?.[id],gone=has?.programa===false
  box.innerHTML=gone?'<div class="tutorNone"><b>Falta instalar o '+who.app+'.</b><p>O professor conversa por ele. Depois de instalar e entrar na sua conta, volte aqui: não é preciso configurar nada no Seadevil.</p><p>'+outside(who.help,'Como instalar')+'</p><button class="secondary" id="tutorOther">Copiar a posição para outra IA</button></div>':
-  none?'<div class="tutorNone"><b>Pergunte sobre o que está no tabuleiro.</b><p>O professor vê a posição, confere os cálculos com o motor, desenha setas e pode pedir que você jogue a resposta.</p><div class="tutorAsks">'+tutorAsks().map(t=>'<button class="secondary" type="button">'+t+'</button>').join('')+'</div><small>'+(has?.chave?'As perguntas e a posição vão para o '+who.name+' com a sua chave de API, cobrada por uso.':'As perguntas e a posição vão para o '+who.name+' pela sua conta e contam no limite do seu plano '+who.plan+'.')+'</small></div>':
+  none?'<div class="tutorNone"><b>Pergunte sobre o que está no tabuleiro.</b><p>O professor vê a posição, confere os cálculos com o motor, desenha setas e pode pedir que você jogue a resposta.</p><div class="tutorAsks">'+tutorAsks().map(t=>'<button class="secondary" type="button">'+t+'</button>').join('')+'</div><small>'+(has?.chave?'As perguntas, a posição e os dados que o professor consultar, como as suas estatísticas, vão para o '+who.name+' com a sua chave de API, cobrada por uso.':'As perguntas, a posição e os dados que o professor consultar, como as suas estatísticas, vão para o '+who.name+' pela sua conta e contam no limite do seu plano '+who.plan+'.')+'</small></div>':
   tutor.mensagens.map(m=>'<div class="talkMsg '+m.de+'">'+(m.de==='pessoa'?'<p>'+esc(m.texto).replace(/\n/g,'<br>')+'</p>':tutorText(m.texto))+'</div>').join('')
  for(const b of box.querySelectorAll('.tutorAsks button'))b.onclick=()=>tutorSend(b.textContent)
  if($('tutorOther'))$('tutorOther').onclick=noteModal
@@ -135,7 +137,7 @@ async function tutorSend(text){
  // Se o professor esperava um lance no tabuleiro, a mensagem escrita encerra a espera.
  tutorSpoke++;showPause()
  try{
-  tutor=await ask('aula-falar',{texto:text,tela:JSON.stringify(lessons.tabuleiro()),servico:teacher()[0],nivel:teacher()[1]})
+  tutor=await ask('aula-falar',{texto:text,tela:JSON.stringify(lessons.tabuleiro()),servico:teacher()[0],nivel:teacher()[1],onde:diaryContext()})
   $('tutorText').value='';tutorSize();$('tutorErr').textContent=''
   pinned.tutorLog=true;tutorDraw();tutorWatch()
  }catch(e){$('tutorErr').textContent=e.message}

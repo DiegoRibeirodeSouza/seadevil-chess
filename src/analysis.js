@@ -1,9 +1,9 @@
 const workerURL=URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'}))
 const recentAnalysis=new Map()
-// A força do adversário em pontos, de 400 a 3200. Até a 0.47 eram quatro níveis, de 0 a 3, que continuam nas partidas guardadas.
-const TOP=3200
-const strength=v=>v<4?[1320,1950,2850,TOP][v]:Math.max(400,Math.min(TOP,v))
-const strengthName=v=>v>=TOP?'Força máxima':v<700?'Aprendendo':v<1100?'Iniciante':v<1500?'Casual':v<1900?'Clube':v<2300?'Forte':v<2700?'Mestre':'Quase imbatível'
+// A força do adversário em pontos. TOP é a força toda do motor. Até a 0.47 eram quatro níveis, de 0 a 3, e até a 0.50 a força toda era 3200: os dois continuam valendo nas partidas guardadas.
+const TOP=4000
+const strength=v=>v<4?[1320,1950,2850,TOP][v]:v===3200?TOP:Math.max(400,Math.min(TOP,v))
+const strengthName=v=>v>=TOP?'Força máxima':v<700?'Aprendendo':v<1100?'Iniciante':v<1500?'Casual':v<1900?'Clube':v<2300?'Forte':v<2700?'Muito forte':v<3000?'Mestre':v<3300?'Grande mestre':'Quase imbatível'
 const strengthText=v=>v>=TOP?strengthName(v):v+' · '+strengthName(v)
 // A posição que o programa se negou a analisar: é de uma partida por correspondência combinada sem motor.
 let guarded=null
@@ -62,7 +62,7 @@ function request(fen,ms,limit,callback,skill=-1,idx=at,forDuel=false){
   }
   if(!finished&&!off)throw Error()
  }
- const send=()=>fetch('/analyse',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','X-Gambito':bridge},body:JSON.stringify({fen,ms,limit,skill,initial,moves,clocks,motor,stream:skill<0||forDuel,refletir:forDuel&&!!duel?.spec.ponder})})
+ const send=()=>fetch('/analyse',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','X-Gambito':bridge},body:JSON.stringify({fen,ms,limit,skill,initial,moves,clocks,motor,limpo:skill>=0&&!cfg.slips,stream:skill<0||forDuel,refletir:forDuel&&!!duel?.spec.ponder})})
   .then(r=>r.headers.get('Content-Type')==='application/x-ndjson'?follow(r):r.json().then(data=>receive({...data,done:true})))
   .catch(()=>{if(!off&&!locked){if(forDuel){callback({done:true,lines:[]});return}
    if(casa){say(nameOf(motor)+' não respondeu.');callback({done:true,lines:[]});return}
@@ -75,6 +75,8 @@ function request(fen,ms,limit,callback,skill=-1,idx=at,forDuel=false){
 }
 // O melhor resultado de cada posição visitada volta à tela na hora.
 let seen=new WeakMap(),evDepth=new WeakMap()
+// As três linhas que a análise funda deixou guardadas, por posição: [avaliação para as brancas, lances].
+const keptLines=new WeakMap()
 // Análise desligada e ninguém jogando: o servidor pode soltar a memória dos motores. Eles voltam no próximo uso.
 let restTimer=null
 const engineWanted=()=>!!duel||reviewing||!!drill||!!quiz||!!ending||!!puzzle||!!threat||power||mode==='play'&&!ended&&!live
@@ -117,6 +119,8 @@ function think(){
  const place=path[at],key=searchKey()
  let shown=!ended&&power&&!computer()&&!duel&&!puzzle&&!reviewing&&!matchClock?.paused&&seen.get(place)
  if(shown?.key!==key)shown=null
+ // A posição já analisada mostra na hora o que ficou guardado; o motor continua dali.
+ if(!shown&&!ended&&power&&!computer()&&!duel&&!puzzle&&!reviewing&&!threat&&keptLines.has(place))shown={key,depth:15,lines:keptLines.get(place).slice(0,cfg.n).map(([v,pv])=>({score:v*(g.turn()==='w'?1:-1),pv}))}
  if(shown)rows=shown.lines
  lines(shown?.depth,false);arrows();crowd()
  if(matchClock?.paused||view)return
@@ -130,7 +134,7 @@ function think(){
  }
  const began=performance.now()
  let finished=false
- const force=strength(level),brief=Math.round(260+(force-400)*.25)
+ const force=strength(level),brief=force>3200?2500:Math.round(260+(force-400)*.25)
  let bot=computer(),fen=g.fen(),n=bot?force<1500?5:force<2100?3:1:cfg.n
  running=request(fen,bot?(matchClock?force<TOP?Math.min(clockBudget(),brief):clockBudget():ending?700:force<TOP?brief:2200):cfg.ms,n,show,bot?level:-1)
  if(!bot&&cloudOn())askCloud(place,key,data=>show({...data,done:finished}))
@@ -143,7 +147,7 @@ function think(){
    if(data.done&&computer()){
     if(ending)judgeEnding(data.lines[0].score)
     let idx=native?0:Math.floor(Math.random()**(force<1500?1:2)*data.lines.length)
-    const u=data.lines[idx].pv[0],here=path[at],wait=rival?650-(performance.now()-began):0
+    const u=data.lines[idx].pv[0],here=path[at],wait=isMaia(rival)||native&&force>=1900&&force<TOP&&!cfg.slips?650-(performance.now()-began):0
     if(wait<=0)return void move(obj(u),true)
     // A Maia responde na hora. Uma pausa curta deixa ver o lance.
     const timer=setTimeout(()=>{if(path[at]===here&&computer())move(obj(u),true)},wait)
@@ -162,7 +166,7 @@ function think(){
   rows=data.lines
   // Busca rasa muda de ideia a cada instante. A avaliação só troca quando a nova alcança a que já estava.
   const enough=evDepth.get(place)??(place.ev==null?12:18)
-  if(rows[0].score!=null&&(data.done||data.depth>=enough)){place.ev=rows[0].score*(g.turn()==='w'?1:-1);place.by=undefined;evDepth.set(place,Math.min(data.depth||0,40))}
+  if(rows[0].score!=null&&(data.done&&!(path[0].judged&&data.depth<enough)||data.depth>=enough)){place.ev=rows[0].score*(g.turn()==='w'?1:-1);place.by=undefined;evDepth.set(place,Math.min(data.depth||0,40))}
   if(data.done){remember();historyUI()}
   lines(data.depth,data.done);arrows();meter();graph()
  }

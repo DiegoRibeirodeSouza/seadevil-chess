@@ -2209,9 +2209,11 @@ def comandos():
     p.shot('v23-dica-partida')
     p.click('playHint')
     p.until("$('playText').textContent.startsWith('Um bom lance é')&&$('arrows').innerHTML.includes('rotate')", 5)
-    # Empate cedo é recusado, com espera para insistir.
+    # Empate cedo é recusado, com espera para insistir. A nota é fixa: a máquina sorteia a abertura e, se ficar pior, aceita com razão.
+    p.js("globalThis.realRequest=request;request=(f,ms,n,done)=>{setTimeout(()=>done({done:true,lines:[{score:20}]}),50);return()=>{}};1")
     p.click('playDraw')
     p.until("$('playText').textContent.startsWith('A máquina recusou')", 10)
+    p.js("request=realRequest;1")
     check(p.js("[$('playDraw').disabled,ended]"), [True, ''])
     # Desistir pede confirmação.
     p.click('playResign')
@@ -3328,7 +3330,7 @@ def professor():
     r = rpc('initialize', protocolVersion='2025-06-18', capabilities={}, clientInfo=dict(name='teste', version='1'))['result']
     check((r['protocolVersion'], 'tools' in r['capabilities'], 'português' in r['instructions']), ('2025-06-18', True, True))
     mcp.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
-    check(len(rpc('tools/list')['result']['tools']), 16)
+    check(len(rpc('tools/list')['result']['tools']), 25)
     check(rpc('nada')['error']['code'], -32601)
     check('não está aberto' in tool('ver_tabuleiro', bad=True), True)
     app.publicar(url[7:-1])
@@ -3920,8 +3922,10 @@ def paginas():
     # Uma partida contra o computador espera por trás da página e volta igual.
     p.js("setup(start,['e4','e5'],{mode:'play',human:'w',power:false,level:1,timing:{type:'clock',w:60000,b:60000,winc:0,binc:0}})")
     p.click('start')
-    p.until("view==='inicio'&&!!$('trend')")
+    p.until("view==='inicio'&&!!$('toMine')")
     check(p.js("[$('desk').hidden,mode,matchClock.paused,$('start').classList.contains('active')]"), [True, 'play', True, True])
+    p.click('toMine')
+    p.until("view==='jogo'&&!!$('trend')")
     check(p.js("[...document.querySelectorAll('.tiles b')].map(b=>b.textContent).join('|')"), '36|36%|' + p.js("Math.round(myGames.reduce((a,x)=>a+x.precisao,0)/36)+'%'") + '|45%')
     check(p.js("document.querySelector('.tips').textContent.includes('45% das suas derrotas foram pelo relógio')"), True)
     p.shot('inicio-diagnostico')
@@ -3929,6 +3933,7 @@ def paginas():
     check(p.js("[view,mode,path.length,$('desk').hidden]"), ['', 'play', 3, False], 'a partida não se perde')
     # O conselho leva às partidas já filtradas, e a abertura também.
     p.click('start')
+    p.click('toMine')
     p.until("!!document.querySelector('[data-open]')")
     p.js("document.querySelector('[data-open]').click()")
     p.until("view==='partidas'&&!!$('noOpening')&&$('found').querySelectorAll('[data-game]').length>0")
@@ -3950,7 +3955,7 @@ def paginas():
     # Nada passa da largura em telas menores, e a página volta para o tabuleiro.
     for w, h in ((390, 780), (860, 700), (1024, 640), (1920, 1080)):
         p.cdp('Emulation.setDeviceMetricsOverride', width=w, height=h, deviceScaleFactor=1, mobile=False)
-        for b, name in (('start', 'inicio'), ('training', 'treino'), ('database', 'partidas'), ('library', 'estudos')):
+        for b, name in (('start', 'inicio'), ('toMine', 'jogo'), ('toStats', 'estatisticas'), ('toDiary', 'diario'), ('training', 'treino'), ('database', 'partidas'), ('library', 'estudos')):
             p.click(b)
             p.until("view==='%s'" % name)
             time.sleep(.25)
@@ -3962,8 +3967,8 @@ def paginas():
     p.click('settings')
     p.js("choose('opens',1);$('apply').click()")
     p.open(url)
-    p.until("view==='inicio'&&!!$('trend')")
-    p.js("$('todayBoard').click()")
+    p.until("view==='inicio'&&!!$('toMine')")
+    p.js("$('pageClose').click()")
     p.until(READY)
     return p
 
@@ -4700,7 +4705,7 @@ def corrida():
         for k, n in ((1, 3), (2, 40), (3, 12), (9, 20), (10, 6), (40, 16)):con.execute('INSERT INTO dias VALUES(?,"tatica",?,?)', ((date.today() - timedelta(k)).isoformat(), n, n // 2))
         con.commit()
     check((app.estudo.dias()['seguidos'], app.estudo.dias(date.today() + timedelta(1))['seguidos'], app.estudo.dias(date.today() + timedelta(2))['seguidos']), (4, 4, 0), 'dias seguidos')
-    p.js('openStart()')
+    p.js('openMine()')
     p.until("document.querySelectorAll('#activity .days i').length>170&&$('activity').querySelector('.streak b').textContent==='4'")
     check(p.js("$('activity').querySelector('.streak b').textContent+' '+$('activity').querySelector('.streak span').textContent"), '4 dias seguidos')
     p.shot('constancia')
@@ -4746,7 +4751,7 @@ def procurar():
     p.js("setup(start,['e4','e5'],{mode:'play',power:false,human:'w',level:1});running?.();running=null;finishGame('0-1','resign')")
     time.sleep(.3)
     check(next(b for b in app.bases.lista() if b['id'] == 'maquina')['total'], 1)
-    p.js('toAnalysis();openStart()')
+    p.js('toAnalysis();openMine()')
     p.until("!!$('mirror')&&$('mirror').textContent.includes('partidas')")
     p.shot('inicio-maquina')
     p.js('closePage()')
@@ -5297,8 +5302,8 @@ def casa_partidas():
     p.until("at===13&&path[13].m==='N@c3'")
     p.js("$('home').click();$('explore').click()")
     # Números: a escolha troca a base, e no crazyhouse as fases são contadas em lances.
-    p.js("openStart()")
-    p.until("view==='inicio'&&!!$('mirrorBase')")
+    p.js("openMine()")
+    p.until("view==='jogo'&&!!$('mirrorBase')")
     check(p.js("[$('mirrorBase').options.length,$('mirrorBase').selectedOptions[0].textContent]"), [4, 'Lichess · Xadrez comum'])
     p.js("$('mirrorBase').value='lichesszh-aluno_x';$('mirrorBase').onchange()")
     p.until("$('mirrorBase')?.value==='lichesszh-aluno_x'&&myGames.length===13")
@@ -5328,8 +5333,8 @@ def casa_partidas():
     check(p.js("deck.right"), 1, 'o lance do motor é aceito')
     p.js("endDeck()")
     # A estatística agora tem precisão para as examinadas.
-    p.js("openStart()")
-    p.until("view==='inicio'&&myGames.some(x=>x.precisao!=null)")
+    p.js("openMine()")
+    p.until("view==='jogo'&&myGames.some(x=>x.precisao!=null)")
     check(p.js("$('mirror').textContent.includes('26 em diante')"), True)
     p.shot('v21-numeros')
     # Torneio de crazyhouse.
@@ -5652,7 +5657,7 @@ def idiomas():
     # As palavras têm outro tamanho: páginas e janelas cabem do mesmo jeito.
     for w, h in ((390, 780), (860, 700), (1360, 900)):
         p.cdp('Emulation.setDeviceMetricsOverride', width=w, height=h, deviceScaleFactor=1, mobile=False)
-        for b, nome in (('start', 'inicio'), ('training', 'treino'), ('database', 'partidas'), ('library', 'estudos')):
+        for b, nome in (('start', 'inicio'), ('toMine', 'jogo'), ('toStats', 'estatisticas'), ('toDiary', 'diario'), ('training', 'treino'), ('database', 'partidas'), ('library', 'estudos')):
             p.click(b)
             p.until("view==='%s'" % nome)
             time.sleep(.2)
@@ -5732,10 +5737,10 @@ def forca():
     app, url = serve()
     p = Page(url)
     p.until(READY)
-    check(p.js("[0,1,2,3,400,1500,3200].map(strength).join()"), '1320,1950,2850,3200,400,1500,3200', 'os quatro níveis antigos')
+    check(p.js("[0,1,2,3,400,1500,3200].map(strength).join()"), '1320,1950,2850,4000,400,1500,4000', 'os quatro níveis antigos')
     p.click('play')
     p.until("!!$('skill')")
-    check(p.js("[$('skill').type,$('skill').min,$('skill').max,$('skill').step]"), ['range', '400', '3200', '50'])
+    check(p.js("[$('skill').type,$('skill').min,$('skill').max,$('skill').step]"), ['range', '400', '3800', '50'])
     p.js("$('skill').value=850;$('skill').dispatchEvent(new Event('input',{bubbles:true}))")
     check(p.js("$('skillText').textContent"), '850 · Iniciante')
     p.shot('v48-forca')
@@ -5900,6 +5905,7 @@ def parecer():
     p = Page(url)
     p.until(READY)
     p.click('start')
+    p.js("openMine()")
     p.until("!!$('toVerdict')")
     p.click('toVerdict')
     p.until("view==='parecer'&&!!$('verdictBox')")
@@ -5945,6 +5951,113 @@ def parecer():
     p.click('coachPlay') if p.js("!!$('coachPlay')") else p.js("playFrom(quiz.line.lances.slice(0,4),'b','x')")
     p.until("!quiz&&$('modal').open")
     p.js("closeModal()")
+    return p
+
+
+def com_avaliacoes():
+    """Partidas do aluno já avaliadas, boas e ruins, para as contas terem o que dizer."""
+    gambito_do_rei = ' '.join('%s%s { [%%eval %s] }' % ('' if i % 2 else '%d. ' % (i // 2 + 1), l, .2 if i < 2 else -.2 if i < 7 else 4.6) for i, l in enumerate('e4 e5 f4 exf4 Nf3 g5 Bc4 f6 d4 d6 O-O Be7 c3 h6 g3 Bh3 Re1 Nc6 b4 a6 a4 Qd7'.split()))
+    minhas([jogo(i, LIMPA, '1-0') for i in range(20)] + [jogo(30 + i, gambito_do_rei, '1-0', 'Rival', 'Aluno') for i in range(14)])
+
+
+def numeros():
+    """Estatísticas: as cinco abas desenham todos os quadros, nos dois idiomas, e o álbum abre o minitabuleiro com os lances."""
+    com_avaliacoes()
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    p.js("openStats()")
+    p.until("view==='estatisticas'&&!!$('statBody')")
+    for tab in ('resumo', 'raiox', 'lances', 'aberturas', 'habitos'):
+        p.js("$('statTabs').querySelector('[data-v=%s]').click()" % tab)
+        p.until("$('statBody').children.length>0&&!$('statBody').querySelector('[role=status]')", 20)
+        check(p.js("[...$('statBody').querySelectorAll('.panel')].filter(x=>!x.innerHTML&&!x.hidden).map(x=>x.id)"), [], tab)
+        check(p.js("/undefined|NaN|null/.test($('statBody').innerText)"), False, tab)
+        p.shot('numeros-' + tab)
+    # Toda abertura do álbum tem lances, e cada linha é possível do começo ao fim.
+    p.js("$('statTabs').querySelector('[data-v=aberturas]').click()")
+    p.until("!!document.querySelector('#statAlbum [data-have]')")
+    check(p.js("[...document.querySelectorAll('#statAlbum [data-have]')].map(x=>x.dataset.have).filter(f=>!linesOf(f).length)"), [])
+    check(p.js("openingLines().filter(x=>{const b=new Chess();return !x.moves.length||!x.moves.every(u=>b.move(obj(u)))}).length"), 0)
+    p.js("document.querySelector('#statAlbum details').open=true;[...document.querySelectorAll('#statAlbum [data-have]')].find(x=>x.dataset.have==='Gambito do Rei').click();[...document.querySelectorAll('[data-line]')].find(x=>openShow.list[+x.dataset.line].name==='Gambito do Rei Aceito').click()")
+    p.until("$('modal').open&&openShow.i===openShow.line.moves.length&&!openShow.play", 20)
+    check(p.js("[openShow.line.moves.join(' '),openShow.flip,$('openMoves').textContent]"), ['e2e4 e7e5 f2f4 e5f4', True, '1. e4 e5 2. f4 exf4'])
+    p.key('ArrowLeft')
+    check(p.js("openShow.i"), 3)
+    p.shot('minitabuleiro')
+    p.click('openStudy')
+    p.until("!$('modal').open&&!view&&path.length===5&&at===3")
+    check(p.js("gameName"), 'Gambito do Rei Aceito')
+    return p
+
+
+def diario():
+    """Diário: escrever com a posição, achar, mudar, deixar particular e apagar. No Início, a casa marcada continua do tamanho das outras."""
+    com_avaliacoes()
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    p.js("setup(start,['e4','e5','Nf3']);0")
+    p.js("ask('diario-guardar',{titulo:'Lição da torre',texto:'Torres atrás dos peões.',humor:'',...diaryContext()}).then(()=>openDiary())")
+    p.until("view==='diario'&&/Torres atrás/.test($('diaryDays').textContent)")
+    check(p.js("document.querySelectorAll('#diaryDays .mini').length>0"), True)
+    p.shot('diario')
+    p.js("$('diaryFind').value='torre';$('diaryFind').dispatchEvent(new Event('input',{bubbles:true}))")
+    p.until("/1 anotação encontrada/.test($('diaryDays').textContent)")
+    check(p.js("ask('diario-guardar',{titulo:'',texto:''}).then(()=>'guardou',e=>e.message)"), 'Escreva alguma coisa antes de guardar.')
+    import anotacoes
+    check('Torres' in json.dumps(anotacoes.ler(), ensure_ascii=False) if anotacoes.pagina()['ajustes']['le'] else True, True)
+    n = p.js("ask('diario',{}).then(d=>d.dias.flatMap(x=>x.notas)[0])")
+    p.js("ask('diario-apagar',{id:%d})" % n['id'])
+    check(p.js("ask('diario',{}).then(d=>d.total)"), 0)
+    p.js("meet={e:{fen:start,cor:'w',marca:'x',voce:[],linhas:[{uci:'e2e4',v:30,pv:['e2e4']}],custo:{e2e4:0},tipo:'partida'},note:null,played:'',cost:null,shown:'',n:0,saved:false};openStart()")
+    p.until("view==='inicio'&&!!document.querySelector('#meetGrid [data-s=e2]')")
+    p.press(*p.js("(()=>{const r=document.querySelector('#meetGrid [data-s=e2]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()"))
+    p.until("document.querySelectorAll('#meetGrid .dot').length===2")
+    check(p.js("new Set([...document.querySelectorAll('#meetGrid .sq')].map(x=>Math.round(x.getBoundingClientRect().width))).size"), 1, 'casas do mesmo tamanho')
+    check(p.js("['2026.03.07','1983'].map(monthOf)"), ['03/2026', '1983'], 'data só com o ano')
+    return p
+
+
+def escola():
+    """O professor lê as estatísticas, mostra um quadro, abre uma abertura, propõe treinos e joga uma partida-aula."""
+    com_avaliacoes()
+    app, url = serve()
+    p = Page(url)
+    p.until(READY)
+    import gambito
+    pede = lambda qual, **d: gambito.professor(qual, d)
+    for assunto in ('resumo', 'raio_x', 'lances', 'relogio', 'habitos', 'aberturas', 'pecas'):
+        r = pede('estatisticas_do_jogador', assunto=assunto)
+        check((r['assunto'], r['base']), (assunto, 'lichess-aluno'))
+    check(pede('estatisticas_do_jogador', assunto='raio_x')['partidas_avaliadas'], 34)
+    r = pede('raio_x_da_abertura', abertura='Gambito do Rei Aceito', cor='pretas')
+    check((r['total'], r['momentos'][0]['lances'][0]['uci']), (14, 'f7f6'))
+    r = pede('mostrar_estatistica', painel='qualidade_dos_lances', texto='Olhe a **segunda linha**.')
+    check('segunda linha' in r['o_que_a_pessoa_ve'] and p.js("view==='estatisticas'&&!!document.querySelector('#statMoves .teacherNote b')"), True)
+    r = pede('abrir_abertura', nome='Siciliana Najdorf', cor='pretas')
+    check((r['familia'], r['meio_lances'], p.js("[view,path.length,flip]")), ('Defesa Siciliana', 10, ['', 11, True]))
+    pede('propor_treinos', titulo='Plano', treinos=[dict(tipo='jogar', abertura='Defesa Siciliana', lado='pretas', forca=1400, motivo='Praticar.'), dict(tipo='coordenadas', motivo='Ver as casas.')])
+    p.until("view==='treino'&&document.querySelectorAll('[data-plan]').length===2")
+    try:pede('propor_treinos', treinos=[dict(tipo='tatica', tema='nada', motivo='x')])
+    except ValueError as e:check('tema desconhecido' in str(e), True)
+    else:raise AssertionError('tema inventado passou')
+    p.js("document.querySelector('[data-plan=\"0\"]').click()")
+    p.until("!view&&mode==='play'&&human==='b'&&level===1400")
+    check(pede('propor_treinos')['plano']['treinos'][0]['ja_abriu'], True)
+    # No meio de uma partida contra a máquina o professor espera.
+    try:pede('montar_partida', adversario='professor', lado='brancas')
+    except ValueError as e:check('partida contra o computador' in str(e), True)
+    else:raise AssertionError('o professor interrompeu a partida')
+    p.js('toAnalysis()')
+    pede('montar_partida', adversario='professor', lado='brancas')
+    p.js("setTimeout(()=>move(obj('e2e4')),900)")
+    r = pede('jogar_lance', segundos=15)
+    check((r['pessoa_jogou'], p.js("[mode,power]")), ('e4', ['analysis', False]))
+    check(pede('jogar_lance', lance='g5', segundos=5)['jogado'], False, 'lance que perde muito é recusado')
+    r = pede('jogar_lance', segundos=5)
+    check((r['jogado'], r['pessoa_jogou'], p.js("path.length")), (True, None, 3))
+    p.shot('partida-aula')
     return p
 
 
@@ -6060,7 +6173,7 @@ def maquinas():
     return p
 
 
-SCENES = dict(parecer=parecer, reflexao=reflexao, mestres=mestres, maquinas=maquinas, roque_torre=roque_torre, forca=forca, ao_lado=ao_lado, apresentacao=apresentacao, prontas=prontas, avisos_lichess=avisos_lichess, idiomas=idiomas, fim_lichess=fim_lichess, amigo=amigo, amigo_queda=amigo_queda, amigo_silencio=amigo_silencio, correspondencia=correspondencia, giro=giro, tres=tres, seguranca=seguranca, variantes=variantes, corrida=corrida, procurar=procurar, leveza=leveza, estudos=estudos, memoria=memoria, comandos=comandos, espaco=espaco, grafico=grafico, roda=roda, aovivo_casa=aovivo_casa, revanche=revanche, antecipado=antecipado, antecipado_lichess=antecipado_lichess, casa_partidas=casa_partidas, bolso=bolso, tentativa=tentativa, gente=gente, editor=editor, arquivo=arquivo, torneio=torneio, barra=barra, atualizacao=atualizacao, analise=analise, rapidez=rapidez, relogio=relogio, maquina=maquina, aparencia=aparencia, treino=treino, relatorio=relatorio, fim=fim, partidas=partidas, motores=motores, erros=erros, finais=finais, ajustes=ajustes, maia=maia, aovivo=aovivo, aovivo_saida=aovivo_saida, professor=professor, percorrer=percorrer, tutor=tutor, professores=professores, teclas=teclas, som=som, duas_barras=duas_barras, paginas=paginas, guiada=guiada, repertorio=repertorio, taticas=taticas, encerrar=encerrar)
+SCENES = dict(numeros=numeros, diario=diario, escola=escola, parecer=parecer, reflexao=reflexao, mestres=mestres, maquinas=maquinas, roque_torre=roque_torre, forca=forca, ao_lado=ao_lado, apresentacao=apresentacao, prontas=prontas, avisos_lichess=avisos_lichess, idiomas=idiomas, fim_lichess=fim_lichess, amigo=amigo, amigo_queda=amigo_queda, amigo_silencio=amigo_silencio, correspondencia=correspondencia, giro=giro, tres=tres, seguranca=seguranca, variantes=variantes, corrida=corrida, procurar=procurar, leveza=leveza, estudos=estudos, memoria=memoria, comandos=comandos, espaco=espaco, grafico=grafico, roda=roda, aovivo_casa=aovivo_casa, revanche=revanche, antecipado=antecipado, antecipado_lichess=antecipado_lichess, casa_partidas=casa_partidas, bolso=bolso, tentativa=tentativa, gente=gente, editor=editor, arquivo=arquivo, torneio=torneio, barra=barra, atualizacao=atualizacao, analise=analise, rapidez=rapidez, relogio=relogio, maquina=maquina, aparencia=aparencia, treino=treino, relatorio=relatorio, fim=fim, partidas=partidas, motores=motores, erros=erros, finais=finais, ajustes=ajustes, maia=maia, aovivo=aovivo, aovivo_saida=aovivo_saida, professor=professor, percorrer=percorrer, tutor=tutor, professores=professores, teclas=teclas, som=som, duas_barras=duas_barras, paginas=paginas, guiada=guiada, repertorio=repertorio, taticas=taticas, encerrar=encerrar)
 
 
 def main():

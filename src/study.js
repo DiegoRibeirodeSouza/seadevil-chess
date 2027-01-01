@@ -81,30 +81,42 @@ function miniBoard(b,last='',turned=flip){
  }
  return html
 }
+// A telinha das linhas responde às mesmas teclas do tabuleiro.
+let pvKey=null
+document.addEventListener('keydown',e=>{if(pvKey&&$('modal').open&&$('pvIndex')&&!(e.ctrlKey||e.altKey||e.metaKey))pvKey(e)})
 function showPV(pv){
  const b=new Chess(g.fen())
- let i=0
- modal('Explorar variante','<div class="pvMoves" id="pvMoves"></div><div id="pvTop"></div><div class="mini" id="mini"></div><div id="pvBottom"></div><div class="row pvControls"><button id="pvBack" data-i="ChevronLeft" title="Voltar um lance"></button><span id="pvIndex"></span><button id="pvNext" data-i="ChevronRight" title="Avançar um lance"></button></div><button class="primary" id="insertPV" data-i="Waypoints">Guardar linha no estudo</button>')
+ let i=0,turned=flip
+ const sans=[],walk=to=>{if(to<0||to>pv.length||to===i)return;const up=to===i+1;i=to;preview();up?moveSound(sans[i-1]):sound('move')}
+ modal('Explorar variante','<div class="pvMoves" id="pvMoves"></div><div id="pvTop"></div><div class="mini" id="mini"></div><div id="pvBottom"></div><div class="row pvControls"><button id="pvBack" data-i="ChevronLeft" title="Voltar um lance"></button><span id="pvIndex"></span><button id="pvNext" data-i="ChevronRight" title="Avançar um lance"></button></div><button class="primary" id="insertPV" data-i="Waypoints">Guardar linha no estudo</button><p class="soft pvHint">← → passam os lances · Home e End vão ao começo e ao fim · F vira o tabuleiro · Esc fecha</p>')
  function preview(){
   const pos=new Chess(b.fen())
   let html='',buttons=''
   pv.forEach((m,j)=>{
    const p=pos.move(obj(m))
    if(!p)throw Error('Linha inválida')
+   sans[j]=p.san
    buttons+='<button id="pv'+j+'" class="'+(i===j+1?'active':'')+'">'+local(p.san)+'</button>'
   })
   const v=new Chess(b.fen())
   for(let k=0;k<i;k++)v.move(obj(pv[k]))
-  html=miniBoard(v,pv[i-1])
-  $('pvTop').innerHTML=pocketNote(v,flip?'w':'b');$('pvBottom').innerHTML=pocketNote(v,flip?'b':'w')
-  if(i<pv.length)html+='<svg class="nextArrow" viewBox="0 0 800 800">'+arrow(pv[i].slice(0,2),pv[i].slice(2,4),colors[0],0,v.turn())+'</svg>'
+  html=miniBoard(v,pv[i-1],turned)
+  $('pvTop').innerHTML=pocketNote(v,turned?'w':'b');$('pvBottom').innerHTML=pocketNote(v,turned?'b':'w')
+  if(i<pv.length)html+='<svg class="nextArrow" viewBox="0 0 800 800"'+(turned===flip?'':' style="transform:rotate(180deg)"')+'>'+arrow(pv[i].slice(0,2),pv[i].slice(2,4),colors[0],0,v.turn())+'</svg>'
   $('mini').innerHTML=html;$('pvMoves').innerHTML=buttons
-  pv.forEach((m,j)=>$('pv'+j).onclick=()=>{i=j+1;preview()})
+  pv.forEach((m,j)=>$('pv'+j).onclick=()=>walk(j+1))
   $('pvIndex').textContent=i+' / '+pv.length
   $('pvBack').disabled=i===0;$('pvNext').disabled=i===pv.length
  }
- $('pvBack').onclick=()=>{if(i>0){i--;preview()}}
- $('pvNext').onclick=()=>{if(i<pv.length){i++;preview()}}
+ $('pvBack').onclick=()=>walk(i-1)
+ $('pvNext').onclick=()=>walk(i+1)
  $('insertPV').onclick=()=>{closeModal();addPV(pv)}
  preview()
+ rollOver($('mini'),d=>{walk(i+d);followMove($('pvMoves'),$('pv'+Math.max(0,i-1)))})
+ pvKey=e=>{
+  const to={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:pv.length}[e.key]
+  if(to==null&&e.key.toLowerCase()!=='f')return
+  e.preventDefault()
+  if(to==null){turned=!turned;preview()}else{walk(to);followMove($('pvMoves'),$('pv'+Math.max(0,i-1)))}
+ }
 }

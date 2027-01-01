@@ -47,13 +47,13 @@ function configureTrial(){
   kind=next
  }
  for(const c of ['w','b','both'])$('side'+c).onclick=()=>pick(c)
- const readFoe=bindFoe('trialLevel')
+ const readFoe=bindFoe('trialLevel',configureTrial)
  pick(side)
  $('beginTrial').onclick=()=>{
   const spec=read();if(!spec)return
   const foe=side==='both'?'':readFoe();if(foe===null)return
   cfg[side==='both'?'duelTime':'trialTime']=spec;put('cfg',cfg)
-  const skill=+$('trialLevel').value
+  const skill=forceOf('trialLevel')
   closeModal();startTrial(side,spec,skill,foe)
  }
 }
@@ -164,6 +164,6 @@ $('trialSwap').onclick=()=>startTrial(opp(trial.side),trial.spec,trial.level,tri
 $('trialEnd').onclick=reviewTrials
 // Sair por outro botão passa pela comparação, para nenhuma tentativa sumir sem aviso.
 document.addEventListener('click',e=>{
- if(!trial||!['home','start','analysis','play','training','database','library','import','save'].includes(e.target?.closest?.('button')?.id))return
+ if(!trial||!['home','start','analysis','play','training','database','library','statsRail','diaryRail','import','save'].includes(e.target?.closest?.('button')?.id))return
  e.preventDefault();e.stopPropagation();reviewTrials()
 },true)

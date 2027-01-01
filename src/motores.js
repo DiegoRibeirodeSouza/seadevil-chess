@@ -16,31 +16,63 @@ async function loadMotors(){
 }
 // Escolha do adversário: o motor, com a força na régua, ou a Maia, que imita jogadores de 1100 a 1900.
 const humans=()=>motorList.filter(m=>m.grupo==='maia')
-const forceSlider=(id,now)=>{const v=strength(now);return '<div class="ruler force"><label for="'+id+'">Força do adversário</label><output id="'+id+'Text" for="'+id+'">'+strengthText(v)+'</output><input type="range" id="'+id+'" data-force min="400" max="'+TOP+'" step="50" value="'+v+'" aria-valuetext="'+strengthText(v)+'"></div>'}
-document.addEventListener('input',e=>{const r=e.target;if(r?.dataset?.force==null)return;const t=strengthText(+r.value);$(r.id+'Text').textContent=t;r.setAttribute('aria-valuetext',t)})
+const isMaia=id=>/^maia-/.test(id||'')
+// Quem pode jogar contra a pessoa nesta variante. O motor padrão tem o nome vazio.
+const foeMotors=crazy=>crazy?casaMotors():motorList.filter(m=>!m.grupo&&!m.variante).sort((a,b)=>b.principal-a.principal||(b.forca||0)-(a.forca||0))
+// Só o Stockfish sabe imitar jogadores fracos. Os outros enfraquecem pensando menos, e abaixo de 1900 deixam de ser confiáveis.
+const foeRange=(m,crazy)=>crazy?[400,3200]:[m&&!m.regua?1900:400,m?.forca?Math.ceil(m.forca/50)*50:3800]
+const forceOf=id=>{const r=$(id),v=+r.value;return v>=+r.max?TOP:v===3200?3250:v}
+const forceText=r=>{const v=+r.value;return v>=+r.max?'Força máxima'+(+r.dataset.real?' · '+r.dataset.real:''):strengthText(v===3200?3250:v)}
+const forceSlider=(id,now)=>{const v=strength(now);return '<div class="ruler force"><label for="'+id+'">Força do adversário</label><output id="'+id+'Text" for="'+id+'">'+strengthText(v)+'</output><input type="range" id="'+id+'" data-force min="400" max="3800" step="50" value="'+Math.min(3800,v)+'" aria-valuetext="'+strengthText(v)+'"><small id="'+id+'Hint"></small></div>'}
+function forceTold(r,id=r.id){const t=forceText(r),how=$(id+'Style');$(id+'Text').textContent=t;r.setAttribute('aria-valuetext',t);if(how?.parentElement)how.parentElement.hidden=!styleFits(r)}
+// Os dois jeitos de enfraquecer só existem juntos na faixa que o Stockfish imita.
+const styleFits=r=>r.dataset.styles==='1'&&+r.value>=1900&&+r.value<=3150
+document.addEventListener('input',e=>{const r=e.target;if(r?.dataset?.force!=null)forceTold(r)})
 function foeFields(id,now,foe=''){
- const can=native&&dados
- return '<div class="foe" id="'+id+'Box">'+(can?options(id+'Kind','Adversário',['Motor','Maia, joga como gente'],+!!foe):'')+forceSlider(id,now)+
-  (can?'<label id="'+id+'Maia" hidden>Nível da Maia<select id="'+id+'Rating">'+[1100,1200,1300,1400,1500,1600,1700,1800,1900].map(n=>'<option value="maia-'+n+'"'+('maia-'+n===(foe||cfg.maia||'maia-1500')?' selected':'')+'>'+n+'</option>').join('')+'</select></label><div id="'+id+'Get" hidden><small>A Maia ainda não está neste computador.</small><button type="button" id="'+id+'Load" class="secondary">Baixar a Maia</button></div>':'')+'</div>'
+ const can=native&&dados,maia=isMaia(foe)
+ return '<div class="foe" id="'+id+'Box">'+(can?options(id+'Kind','Adversário',['Motor','Maia, joga como gente'],+maia)+
+  '<div id="'+id+'Pick"><label for="'+id+'Motor">Qual motor</label><div class="foePick"><select id="'+id+'Motor"><option value="'+esc(maia?'':foe)+'">'+esc(nameOf(maia?'':foe))+'</option></select><button type="button" class="secondary" id="'+id+'Tune" title="Memória, núcleos e as outras opções deste motor">'+icon('Settings2')+'Ajustes</button></div></div>':'')+forceSlider(id,now)+
+  (can?options(id+'Style','Como ele fica mais fraco',['Pensa menos','Comete descuidos'],+!!cfg.slips,['Joga o melhor que vê, mas olha poucas posições','Às vezes escolhe de propósito um lance pior'])+
+  '<label id="'+id+'Maia" hidden>Nível da Maia<select id="'+id+'Rating">'+[1100,1200,1300,1400,1500,1600,1700,1800,1900].map(n=>'<option value="maia-'+n+'"'+('maia-'+n===(maia&&foe||cfg.maia||'maia-1500')?' selected':'')+'>'+n+'</option>').join('')+'</select></label><div id="'+id+'Get" hidden><small>A Maia ainda não está neste computador.</small><button type="button" id="'+id+'Load" class="secondary">Baixar a Maia</button></div>':'')+'</div>'
 }
-function bindFoe(id){
+function bindFoe(id,again=()=>newGame()){
  if(!$(id+'Kind'))return ()=>''
+ const crazy=()=>setCasa??isCasa(base),r=$(id),pick=$(id+'Motor')
+ let known=null
  // A Maia só joga xadrez comum.
  if(isCasa(base)){choose(id+'Kind',0);$(id+'Kind').parentElement.hidden=true}
+ const chosen=()=>foeMotors(crazy()).find(m=>m.principal&&!crazy()?!pick.value:m.id===pick.value)
+ const fit=()=>{
+  const m=chosen(),[lo,hi]=foeRange(m,crazy()),full=+r.value>=+r.max,v=+r.value
+  r.dataset??={};r.min=lo;r.max=hi;r.value=full?hi:Math.max(lo,Math.min(hi-50,v))
+  r.dataset.real=!crazy()&&m?.forca||'';r.dataset.styles=+(!crazy()&&(!m||!!m.regua))
+  const hint=$(id+'Hint');if(hint)hint.textContent=crazy()?'':lo>400?'Este motor não sabe imitar jogadores fracos: a régua dele começa em '+count(lo)+'.':'Os números seguem a lista dos motores, medida entre programas. Contra gente, a mesma força pode parecer outra.'
+  forceTold(r,id)
+ }
  const show=()=>{
   if(!$(id+'Kind'))return
+  if(motorsKnown&&known!==crazy()){
+   const list=foeMotors(crazy()),now=crazy()?casaRival()?.id:pick.value||cfg.foe||''
+   known=crazy()
+   if(list.length){pick.innerHTML=list.map(m=>'<option value="'+(m.principal&&!known?'':m.id)+'">'+esc(m.nome)+(m.forca?' · '+m.forca:'')+'</option>').join('');pick.value=now;if(pick.selectedIndex<0)pick.selectedIndex=0}
+  }
   const on=$(id+'Kind').value==='1',ready=humans().length>0
-  $(id).parentElement.hidden=on;$(id+'Maia').hidden=!on||!ready;$(id+'Get').hidden=!on||ready
+  r.parentElement.hidden=$(id+'Pick').hidden=on;$(id+'Maia').hidden=!on||!ready;$(id+'Get').hidden=!on||ready
+  fit();if(on)$(id+'Style').parentElement.hidden=true
  }
- $(id+'Kind').onchange=show;$(id+'Load').onclick=openMotors
+ $(id+'Kind').onchange=show;pick.onchange=fit;$(id+'Load').onclick=openMotors
+ $(id+'Tune').onclick=()=>{const m=chosen();if(!m)return;keep();cfg.lastForce=forceOf(id);put('cfg',cfg);tuneMotor(m,again)}
+ const keep=()=>{if(crazy())cfg.casaFoe=pick.value;else cfg.foe=pick.value;cfg.slips=$(id+'Style').value==='1';put('cfg',cfg)}
  show();loadMotors().then(show).catch(()=>{})
- return ()=>{
-  if($(id+'Kind').value!=='1'||(setCasa??isCasa(base)))return ''
+ const read=()=>{
+  if($(id+'Kind').value!=='1'||crazy()){keep();return crazy()?'':pick.value}
   if(!humans().length){openMotors();return null}
   const foe=$(id+'Rating').value
   cfg.maia=foe;put('cfg',cfg)
   return foe
  }
+ read.show=show
+ return read
 }
 function useMotor(id){
  const m=motorList.find(m=>m.id===id)
@@ -99,10 +131,10 @@ function freshAnalysis(){recentAnalysis.clear();seen=new WeakMap()}
 const optionNames={threads:'Núcleos do processador',hash:'Memória, em MB',syzygypath:'Pasta das tabelas de finais',uci_limitstrength:'Limitar a força',uci_elo:'Força quando limitada, em Elo','move overhead':'Folga por lance, em ms',moveoverhead:'Folga por lance, em ms',
  evalfile:'Arquivo da rede neural',evalfilesmall:'Arquivo da rede neural pequena',contempt:'Evitar empate',ownbook:'Usar livro próprio',bookfile:'Arquivo do livro',syzygyprobedepth:'Profundidade mínima para consultar a tabela',syzygyprobelimit:'Máximo de peças na tabela',syzygy50moverule:'Regra dos 50 lances na tabela',
  temperature:'Variedade dos lances',uci_showwdl:'Informar chances de vitória'}
-async function tuneMotor(m){
+async function tuneMotor(m,back=openMotors){
  modal('Ajustes · '+m.nome,'<p>Perguntando ao motor…</p>')
  let d
- try{d=await ask('opcoes',{id:m.id})}catch(e){return modal('Ajustes · '+m.nome,'<p>'+esc(e.message)+'</p><button class="secondary" id="backMotors">Voltar aos motores</button>'),void($('backMotors').onclick=openMotors)}
+ try{d=await ask('opcoes',{id:m.id})}catch(e){return modal('Ajustes · '+m.nome,'<p>'+esc(e.message)+'</p><button class="secondary" id="backMotors">'+(back===openMotors?'Voltar aos motores':'Voltar à partida')+'</button>'),void($('backMotors').onclick=()=>back())}
  // Primeiro as que têm explicação em português. As outras são para quem conhece o motor.
  const order=Object.keys(optionNames),rank=o=>{const i=order.indexOf(o.nome.toLowerCase());return i<0?99:i}
  const list=d.opcoes.sort((a,b)=>rank(a)-rank(b)),known=list.filter(o=>rank(o)<99),rest=list.filter(o=>rank(o)===99)
@@ -118,8 +150,8 @@ async function tuneMotor(m){
  }
  modal('Ajustes · '+d.nome,'<div class="bad" id="baseErr" role="alert"></div><form id="tuneForm" class="tune" novalidate>'+known.map(field).join('')+(rest.length?'<details'+(known.length?'':' open')+'><summary>Outras opções do motor ('+rest.length+')</summary><div class="tune">'+rest.map(field).join('')+'</div></details>':'')+'</form>'+
   '<small>O Seadevil testa o motor com os valores novos antes de guardar. O número de linhas e o nível do adversário são escolhidos nas telas de análise e de partida.</small>'+
-  '<div class="pairButtons"><button class="secondary" id="backMotors">Voltar aos motores</button><button class="secondary" id="resetTune">Restaurar padrões</button></div><button class="primary" id="saveTune">Aplicar</button>')
- $('backMotors').onclick=openMotors
+  '<div class="pairButtons"><button class="secondary" id="backMotors">'+(back===openMotors?'Voltar aos motores':'Voltar à partida')+'</button><button class="secondary" id="resetTune">Restaurar padrões</button></div><button class="primary" id="saveTune">Aplicar</button>')
+ $('backMotors').onclick=()=>back()
  const put=(o,v)=>{const el=$('opt'+list.indexOf(o));if(o.tipo==='check')el.checked=v;else el.value=v??''}
  $('resetTune').onclick=()=>{for(const o of list)put(o,o.padrao)}
  $('saveTune').onclick=async()=>{
@@ -136,7 +168,7 @@ async function tuneMotor(m){
   $('baseErr').textContent='';$('saveTune').disabled=true;$('saveTune').textContent='Testando o motor…'
   try{
    const {ajustes:n}=await ask('ajustar',{id:m.id,ajustes})
-   freshAnalysis();think();await openMotors();say(n?'Ajustes guardados.':'O motor usa os valores padrão.')
+   freshAnalysis();think();await back();say(n?'Ajustes guardados.':'O motor usa os valores padrão.')
   }catch(e){if(!$('saveTune'))return;fail(e,'baseErr');$('modal').scrollTop=0;$('saveTune').disabled=false;$('saveTune').textContent='Aplicar'}
  }
  $('tuneForm').onsubmit=e=>{e.preventDefault();$('saveTune').click()}

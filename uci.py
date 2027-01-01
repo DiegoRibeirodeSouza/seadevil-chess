@@ -86,12 +86,19 @@ FRACO=((400,3),(1049,3),(1050,4),(1259,4),(1260,5),(1319,5))
 DESCUIDO=((400,230),(500,150),(875,90),(1049,72),(1050,78),(1180,65),(1259,58),(1260,62),(1319,56))
 NIVEL=((1320,0),(1950,4),(2850,11),(3190,19))
 NOS=((400,1),(1320,1),(1950,40),(2850,250),(3190,2000))
+# Sem descuido: o motor joga o melhor que sabe, mas olha poucas posições por lance, com um núcleo. Os pontos até 3000 foram medidos contra a régua do
+# próprio Stockfish 19 em 31/12/2026, em poucas partidas cada (dados no REGISTRO); dali em diante são estimativa.
+POSICOES=((1900,75),(2100,180),(2300,350),(2500,850),(2700,2000),(3000,6700),(3250,30000),(3500,180000),(3750,1000000))
+INTEIRA=4000  # Força toda. Até a 0.50 era 3200, que continua valendo nas partidas guardadas.
+LIMPO=1900     # Abaixo disto, pensar menos não basta: até com poucas posições o motor joga melhor que isso.
+ABERTURA=12    # Nos primeiros meios-lances, sorteia entre os lances quase iguais, para as partidas não se repetirem.
+def posicoes(pontos):return round(math.exp(em_curva(pontos,[(x,math.log(n)) for x,n in POSICOES])))
 FUNDO=((400,1),(1320,1),(1950,3),(2850,6),(3190,12))
 def em_curva(x,curva):
     for (a,u),(b,v) in zip(curva,curva[1:]):
         if x<=b:return u+(v-u)*max(0,x-a)/(b-a)
     return curva[-1][1]
-def pontuar(skill):return None if skill<0 else ANTIGOS[skill] if skill<=3 else skill
+def pontuar(skill):return None if skill<0 else ANTIGOS[skill] if skill<=3 else MAXIMA if skill==MAXIMA or skill>=INTEIRA else skill
 def descuidar(r,descuido,nome):
     """Sorteia entre os lances vistos: quem perde pouco sai muito, quem perde muito sai pouco."""
     linhas=[l for l in r['lines'] if l['score'] is not None]
@@ -172,6 +179,7 @@ class Engine:
         self.name = 'Stockfish'
         self.quem = os.path.basename(binary)[:40]
         self.options = {}
+        self.nucleos = None
         self.messages = messages = queue.Queue()
         self.process = p = subprocess.Popen([os.path.abspath(binary)], stdin=subprocess.PIPE,
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
@@ -261,7 +269,7 @@ class Engine:
         self._send(go)
         self.reflexao=(position,futuro,limit,bool(clocks))
 
-    def search(self,binary,fen,ms,limit,skill,initial,moves,clocks,cancelled,emit=None,ajustes=None,humano=None,limite=None,refletir=False):
+    def search(self,binary,fen,ms,limit,skill,initial,moves,clocks,cancelled,emit=None,ajustes=None,humano=None,limite=None,refletir=False,limpo=False):
         go = 'go '+limite if limite else command(ms,clocks)
         entered=time.monotonic()
         with self.lock:
@@ -300,8 +308,15 @@ class Engine:
                 self.last=(position,skill)
                 # A força vem em pontos. Quem não tem ajuste de força pensa menos fundo.
                 pontos=pontuar(skill)
-                fraco,forte=self._ajustar(pontos)
-                self._send('setoption name MultiPV value '+str(16 if fraco else limit))
+                inteiro=pontos is None or pontos==MAXIMA
+                # Acima do que o motor sabe imitar, ou sem régua própria, a força só pode vir de pensar menos.
+                poucas=not inteiro and not humano and 'Centi_CPuct_Init' not in self.options and pontos>=LIMPO and (limpo or pontos>MAXIMA or not ('UCI_Elo' in self.options or 'Skill Level' in self.options))
+                fraco,forte=self._ajustar(None if poucas else pontos)
+                if poucas:
+                    if 'UCI_LimitStrength' in self.options:self._send('setoption name UCI_LimitStrength value false')
+                self._nucleos(1 if poucas else None)
+                variar=poucas and len(seq)<ABERTURA and 'MultiPV' in self.options
+                self._send('setoption name MultiPV value '+str(16 if fraco else 5 if variar else limit))
                 if 'Ponder' in self.options:self._send('setoption name Ponder value '+str(bool(refletir)).lower())
                 self._send('isready')
                 while self._receive()!='readyok':
@@ -314,7 +329,8 @@ class Engine:
                     go=command(ms,clocks)
                     ms=clocks[key]
                 # Sem ajuste de força, o nível vem de pensar menos fundo.
-                if fraco:go=f'go depth {fraco[0]}'
+                if poucas:go=f'go nodes {posicoes(pontos)*3 if variar else posicoes(pontos)} movetime {max(50,min(ms,3000))}'
+                elif fraco:go=f'go depth {fraco[0]}'
                 elif not forte:
                     go=f"go nodes {round(em_curva(pontos,NOS))}" if 'Centi_CPuct_Init' in self.options else f"go depth {round(em_curva(pontos,FUNDO))}"
                 # A Maia imita gente pela primeira impressão da rede. Calcular a deixaria forte demais.
@@ -325,6 +341,10 @@ class Engine:
                 self.cancelled=cancelled
                 if humano:return self._first_sight(fen)
                 if fraco:return descuidar(self._collect(16,-1),fraco[1],self.name)
+                if variar:
+                    r=self._collect(5,-1)
+                    iguais=[l for l in r['lines'] if l['score'] is not None and r['lines'][0]['score']-l['score']<=25]
+                    return dict(r,lines=[random.choice(iguais)]) if iguais else r
                 r=self._collect(limit,skill,emit)
                 if refletir and forte and not limite:self._refletir(r,position,seq,ms,limit,clocks,fen.split()[1],round((time.monotonic()-entered)*1000) if clocks else 0)
                 return r
@@ -372,6 +392,13 @@ class Engine:
         opening=int((fen.split()+['1']*6)[5])<=8 and sum(c.isalpha() for c in fen.split()[0])>=26
         if opening and len(usual)>1:best=random.choices(usual,[chances[m] for m in usual])[0]
         return dict(lines=[dict(pv=[best],score=None)],depth=0,best=best,engine=self.name,chances=chances)
+
+    def _nucleos(self,quantos):
+        """Com poucas posições, vários núcleos só atrapalham a conta. None devolve o que valia."""
+        if 'Threads' not in self.options or quantos==self.nucleos:return
+        self.nucleos=quantos
+        normal=(self.ajustes or {}).get('Threads',THREADS)
+        self._send(f"setoption name Threads value {quantos or min(normal,self.options['Threads'].get('max') or normal)}")
 
     def _ajustar(self,pontos):
         """Devolve ((profundidade, descuido), None) para força abaixo do que o motor sabe imitar, ou (None, se ele mesmo cuida da força)."""

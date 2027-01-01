@@ -1,5 +1,17 @@
 # Novidades · Changelog
 
+## 0.51
+
+- **Novo Início**: uma posição por vez, tirada das suas partidas. Você joga, e só depois vê o que já jogou ali, o lance de um mestre e o do motor. *New Home: one position at a time. You move first, then compare with your past games, a master and the engine.*
+- **Estatísticas**, em cinco abas: resumo, raio-x, lances, aberturas e hábitos, sempre ao lado dos seus adversários. *Statistics in five tabs, always compared with your opponents.*
+- **Ver os lances de uma abertura**: clique no nome, no álbum, e um tabuleiro pequeno os mostra; dali, abra na análise. *Click an opening in the album to watch its moves, then open it on the analysis board.*
+- **Diário do enxadrista**: anotações com tabuleiros, o que você jogou e treinou, e as aulas do professor. Você decide o que ele pode ler. *Chess diary: notes with boards, your activity and the teacher's lessons. You decide what the teacher may read.*
+- **Professor com as suas estatísticas**: mostra os gráficos, aponta onde a sua abertura desanda, monta um plano de treino e joga uma partida-aula. *The AI teacher reads your statistics, builds a training plan and plays lesson games.*
+- **Escolha do motor adversário** entre os instalados, com a força na régua e o jeito de ficar mais fraco. *Choose which installed engine you play against, its strength and how it gets weaker.*
+- **Análises guardadas**: a partida avaliada volta com as notas prontas, e **Avaliar de novo** refaz. *Evaluated games keep their grades, and can be evaluated again.*
+- **Seis conjuntos de peças novos**: Regente, Salão, Sahne e três desenhos de livro vindos do TeX, AlphaDia, SkakNew e MPchess. Agora são 52. *Six new piece sets: Regente, Salão, Sahne, and three book designs from TeX: AlphaDia, SkakNew and MPchess.*
+- A roda do mouse passa os lances também nos tabuleiros pequenos. *The mouse wheel also works on the small boards.*
+
 ## 0.50
 
 - **Grandes mestres e aberturas**: baixe da PGN Mentor só o jogador ou a abertura que quiser, como Morphy, Fischer ou o Gambito do Rei. O que você já tem em outra base não entra de novo. *Download games for just the player or opening you choose, from PGN Mentor. Games you already have are skipped.*

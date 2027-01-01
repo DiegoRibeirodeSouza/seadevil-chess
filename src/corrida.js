@@ -115,7 +115,7 @@ function openCoords(side=cfg.coordSide||0){
 }
 // --- Constância: o que foi feito em cada dia ---
 let activity=null
-const deeds={tatica:['tática','táticas'],corrida:['tática na corrida','táticas na corrida'],repertorio:['posição do repertório','posições do repertório'],erros:['erro seu revisto','erros seus revistos'],final:['final jogado','finais jogados'],partida:['partida contra a máquina','partidas contra a máquina'],analise:['partida analisada','partidas analisadas'],coordenadas:['treino de coordenadas','treinos de coordenadas']}
+const deeds={tatica:['tática','táticas'],corrida:['tática na corrida','táticas na corrida'],repertorio:['posição do repertório','posições do repertório'],erros:['erro seu revisto','erros seus revistos'],final:['final jogado','finais jogados'],partida:['partida contra a máquina','partidas contra a máquina'],analise:['partida analisada','partidas analisadas'],encontro:['posição do dia','posições do dia'],coordenadas:['treino de coordenadas','treinos de coordenadas']}
 const did=(tipo,n=1,certos=0)=>{if(dados)ask('feito',{tipo,n,certos}).catch(()=>{})}
 async function loadActivity(){activity=await ask('dias')}
 function drawActivity(){

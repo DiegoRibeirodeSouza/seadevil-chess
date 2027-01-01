@@ -4,12 +4,12 @@ let motorsKnown=false
 const casaMotors=()=>motorList.filter(m=>m.variante==='crazyhouse')
 const casaMotor=()=>{const l=casaMotors();return l.find(m=>m.id===cfg.casa)||l.find(m=>m.id==='fairy-casa')||l[0]}
 // Só o Fairy-Stockfish tem níveis. Contra a pessoa ele vem primeiro.
-const casaRival=()=>casaMotors().find(m=>m.id==='fairy-casa')||casaMotor()
+const casaRival=()=>casaMotors().find(m=>m.id===cfg.casaFoe)||casaMotors().find(m=>m.id==='fairy-casa')||casaMotor()
 const casaMissing=()=>isCasa(base)&&(!native||!dados||motorsKnown&&!casaMotor())
 // O motor que analisa o que está no tabuleiro agora.
 const analyst=()=>isCasa(base)?casaMotor()?.id||'':cfg.engine||''
 const analystName=()=>isCasa(base)?casaMotor()?.nome||'Crazyhouse':nameOf(cfg.engine)
-const foeName=()=>isCasa(base)?casaRival()?.nome||'Computador':rival?nameOf(rival):native?'Stockfish':'Seadevil'
+const foeName=()=>isCasa(base)?casaRival()?.nome||'Computador':rival||native?nameOf(rival):'Seadevil'
 const searchKey=()=>native+'|'+cfg.n+'|'+analyst()
 function needCasa(){
  if(native&&dados)return openMotors()

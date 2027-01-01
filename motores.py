@@ -186,8 +186,10 @@ def lista(principal=None):
                 m['sinal'], mudou = assinatura(m['caminho']), True
         if mudou:gravar(r)
         base = os.path.realpath(principal) if principal else None
+        forcas = {k: m['forca'] for m in CATALOGO for k in (m['id'], m['nome'])}
         return [dict(id=i, nome=m['nome'], origem=m['origem'], licenca=m.get('licenca', ''), principal=os.path.realpath(m['caminho']) == base,
-                     ajustes=len(m.get('ajustes', {})), grupo=m.get('grupo', ''), variante=m.get('variante', ''))
+                     ajustes=len(m.get('ajustes', {})), grupo=m.get('grupo', ''), variante=m.get('variante', ''),
+                     forca=forcas.get(i) or forcas.get(m['nome']) or 0, regua='stockfish' in m['nome'].lower())
                 for i, m in r.items() if m['nome']]
 
 

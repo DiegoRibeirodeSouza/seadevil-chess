@@ -243,8 +243,9 @@ def avaliacoes(corpo, evs, valores, ultimo):
     """A avaliação antes do primeiro lance e depois de cada um, ou None. ultimo: o lado que fez o último lance."""
     mate = bool(re.search(r'#(?:\s|\{[^}]*\}|\$\d+|1-0|0-1)*$', corpo))
     if mate and evs:evs[-1] = -30000 if ultimo else 30000
-    # A que veio do Lichess ou a que o exame com o motor deixou guardada.
-    if None in evs:return valores if valores and len(valores) == len(evs) + 1 else None, mate
+    # A que o exame com o motor deixou guardada ou, sem ela, a que veio do Lichess.
+    if valores and len(valores) == len(evs) + 1:return valores, mate
+    if None in evs:return None, mate
     return [15] + evs, mate
 
 

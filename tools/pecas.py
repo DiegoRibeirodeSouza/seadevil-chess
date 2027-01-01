@@ -55,6 +55,16 @@ def estilo(texto):
 def peca(arquivo, marca):
     raiz = ET.fromstring(arquivo.read_bytes())
     nome = lambda e: e.tag.split('}')[-1]
+    # <use> vira a própria forma: cada peça fica inteira, sem apontar para outra.
+    formas = {e.get('id'): e for e in raiz.iter() if e.get('id') and nome(e) in ('path', 'circle', 'ellipse', 'rect')}
+    for e in list(raiz.iter()):
+        if nome(e) != 'use':continue
+        alvo = formas[e.attrib.pop('href', None).lstrip('#')]
+        e.tag = alvo.tag
+        for k, v in alvo.attrib.items():
+            if k != 'id':e.attrib.setdefault(k, v)
+    for defs in [e for e in raiz.iter() if nome(e) == 'defs']:
+        for e in [e for e in defs if nome(e) not in ('linearGradient', 'radialGradient', 'clipPath')]:defs.remove(e)
     quadro = raiz.get('viewBox') or '0 0 %s %s' % tuple(NUMERO.match(raiz.get(k))[0] for k in ('width', 'height'))
     x, y, largura, altura = (float(v) for v in re.split(r'[ ,]+', quadro.strip()))
     casas = 0 if largura > 2000 else 1 if largura > 400 else 2 if largura > 60 else 3

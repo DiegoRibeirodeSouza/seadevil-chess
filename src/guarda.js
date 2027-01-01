@@ -9,13 +9,20 @@ globalThis.addEventListener?.('unhandledrejection',e=>{if(e.reason?.name!=='Abor
 // Onde ficam estudos, preferências e o progresso dos exercícios: no disco, em estudo.sqlite, junto com o resto.
 // O navegador guarda uma cópia, que vale quando a página é aberta sem o programa ou quando a gravação falha.
 // O tabuleiro em andamento muda a cada lance e fica só no navegador, para não atrasar a navegação.
-const onDisk=['cfg','lib','recent','solved','finais'],vault=new Map()
+const onDisk=['cfg','lib','recent','solved','finais','caderno'],vault=new Map()
 function readLocal(k){try{return JSON.parse(localStorage.getItem('gambito1.'+k))}catch{return null}}
 function writeLocal(k,text){try{localStorage.setItem('gambito1.'+k,text);return true}catch{return false}}
 // Junta o que outra janela gravou com o que mudou aqui, a partir do que as duas tinham em comum (`was`).
 // O que uma apagou continua apagado, a não ser que a outra tenha mudado o mesmo estudo. Mudado nas duas, ficam os dois.
 // Sem `was` não dá para saber quem apagou: na dúvida, nada se perde.
+// Caderno da página de início: cada posição vista uma vez, com a anotação mais nova.
+function mergeNotebook(a,b){
+ const notes=new Map()
+ for(const n of [...a?.notas||[],...b?.notas||[]]){const old=notes.get(n.marca);if(!old||(n.mexida||0)>=(old.mexida||0))notes.set(n.marca,n)}
+ return {...a,...b,vistos:[...new Set([...a?.vistos||[],...b?.vistos||[]])],notas:[...notes.values()]}
+}
 function mergeKept(k,theirs,mine,was=null){
+ if(k==='caderno')return mergeNotebook(theirs,mine)
  if(k==='solved')return [...new Set([...theirs||[],...mine||[]])]
  if(k==='finais'){const all={...theirs};for(const [id,l] of Object.entries(mine||{}))all[id]=[...new Set([...all[id]||[],...l])];return all}
  if(k==='cfg'&&was&&theirs&&mine){

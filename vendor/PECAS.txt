@@ -17,8 +17,35 @@ Pagode (firi): James Faure. CC BY 4.0, https://creativecommons.org/licenses/by/4
 Kiwen-suwi: neverRare, https://github.com/neverRare. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 Totoy: Kosal Sen. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 Papel (papercut): Nikolay Anzarov, https://nikoichu.itch.io. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Sahne: BarioIsCoding, https://github.com/BarioIsCoding/Sahne-Chess-Checkers-Pieces. MIT No Attribution (MIT-0), abaixo. Obtido em 01/01/2027 e enxuto
+por tools/pecas.py, sem mudar o desenho. O autor diz que se inspirou nos conjuntos Staunty e Tatiana, de sadsnake1; os traçados são outros.
 
-MIT License
+Imagens em arte/2d
+AlphaDia e SkakNew: fontes de Ulrich Dirr (c) 2004-2009, pacote skaknew, https://ctan.org/pkg/skaknew. LPPL 1.2 ou posterior; texto da 1.3c em LPPL.txt.
+AlphaDia parte de ChessAlpha, de Eric Bentzen. SkakNew parte de Skak, de Torben Hoffmann e Dirk Baechle, e de chess, de Piet Tutelaers.
+MPchess: Maxime Chupin, https://github.com/chupinmaxime/mpchess-pieces. GPL versão 3; código-fonte dos desenhos em oficina/tex/mpchess-pieces.mp.
+Alteração nesses três, feita pelo Codex em 01/01/2027: as imagens NÃO são as originais. Os desenhos foram convertidos em WebP, com o interior
+preenchido, as bases alinhadas e os peões com cerca de 70% da altura do bispo. Os originais estão nos endereços acima. Receita em oficina/tex.
+Regente e Salão: imagens geradas por inteligência artificial com o Codex para o Seadevil. GPL versão 3 ou posterior, como o programa.
+
+MIT No Attribution (Sahne)
+
+Copyright 2026 BarioIsCoding
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+MIT License (Céltico, Fantasia e Espacial)
 
 Copyright (c) Maurizio Monge
 

@@ -18,11 +18,14 @@ const drawnSets=[
  ...['Vivo','Barroco'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial e corpo em 3D esculpido pelo Claude para o Seadevil',true]),
  ...['Egito','Porcelana','Fossa','Sertão'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial para o Seadevil',true]),
  ['Buxo','buxo','Desenhado pelo Claude e pelo Codex e torneado no Blender para o Seadevil',true],
- ...['Ébano','Jacarandá','Brasa','Lápis'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial e corpo em 3D esculpido pelo Claude para o Seadevil',true])
+ ...['Ébano','Jacarandá','Brasa','Lápis'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial e corpo em 3D esculpido pelo Claude para o Seadevil',true]),
+ ...['Regente','Salão'].map(n=>[n,plainName(n),'Imagens geradas por inteligência artificial pelo Codex para o Seadevil',true]),
+ ['AlphaDia','alphadia','Ulrich Dirr e Eric Bentzen · LPPL 1.2 ou posterior',true],['SkakNew','skaknew','Ulrich Dirr · LPPL 1.2 ou posterior',true],
+ ['MPchess','mpchess','Maxime Chupin · GPL 3',true],['Sahne','sahne','BarioIsCoding · MIT-0']
 ]
 // Peças esculpidas: imagens na pasta arte/, uma de frente (2d) e outra para o tabuleiro inclinado (3d).
 // Entram como fundo de um SVG vazio: o navegador guarda a imagem pronta, e redesenhar o tabuleiro não pisca.
-const photoSets=['staunton','entalhe','catenaria','nautilus','buril','vapor','marmore','bronze','vivo','barroco','egito','porcelana','fossa','sertao','buxo','ebano','jacaranda','brasa','lapis']
+const photoSets=['staunton','entalhe','catenaria','nautilus','buril','vapor','marmore','bronze','vivo','barroco','egito','porcelana','fossa','sertao','buxo','ebano','jacaranda','brasa','lapis','regente','salao','alphadia','skaknew','mpchess']
 // Os que também têm imagem para o tabuleiro inclinado, usada quando não há placa de vídeo.
 const photos3=['staunton','entalhe']
 const photoFile=(set,type,color,view='2d')=>'arte/'+view+'/'+set+'/'+color+type.toUpperCase()+'.webp?v='+versao

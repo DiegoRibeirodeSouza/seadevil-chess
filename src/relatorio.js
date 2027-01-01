@@ -71,8 +71,9 @@ function confirmFaults(token,ms=1000){
   if(token!==reviewToken)return
   const then=afterReview
   reviewing=false;afterReview=null;findBrilliant()
+  path[0].deep=ms>1000;keepReview()
   if(then){power=true;remember();return then()}
-  path[0].deep=ms>1000;if(path.length>10)did('analise')
+  if(path.length>10)did('analise')
   remember();render();think();say('Partida analisada. Clique no gráfico para ir a um lance.')
  })
 }

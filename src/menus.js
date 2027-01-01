@@ -20,7 +20,7 @@ $('dialogBody').onclick=$('pageBody').onclick=e=>{const b=e.target.closest('[dat
 function newGame(first=0,foe=''){
  if(trial)return reviewTrials()
  modal('Nova partida',(dados?'<div class="people"><button id="toFriend"><span class="badge">'+icon('Users')+'</span><span><b>Convidar um amigo</b><small>Mande um link; ele joga pelo navegador</small></span></button><button id="toLichess"><span class="badge">'+icon('Lichess')+'</span><span><b>Jogar no Lichess</b><small>Com alguém do seu nível ou um amigo de lá</small></span></button></div>':'')+'<div class="cols"><div>'+options('kind','Modo',['Contra o computador','Dois jogadores','Análise livre','Máquina × máquina'],first,[],['Cpu','Users','Activity','Swords'].map(icon))+options('variant','Variante',['Xadrez comum','Crazyhouse'],+isCasa(base),['','A peça capturada vai para o seu bolso e pode voltar ao tabuleiro'])+options('games','Partidas',['1','2','4','10','20'])+
- options('side','Suas peças',['Brancas','Pretas','Sortear'],0,[],[piece('k','w'),piece('k','b'),icon('RefreshCw')])+foeFields('skill',level,foe)+'</div><div class="side2">'+timeFields()+options('pos','Começar da',['Posição inicial','Posição atual'])+'</div></div><button id="begin" class="primary">Começar</button>')
+ options('side','Suas peças',['Brancas','Pretas','Sortear'],0,[],[piece('k','w'),piece('k','b'),icon('RefreshCw')])+options('pos','Começar da',['Posição inicial','Posição atual'])+'</div><div class="side2">'+foeFields('skill',cfg.lastForce??level,foe||cfg.foe||'')+timeFields()+'</div></div><button id="begin" class="primary">Começar</button>')
  if(dados){$('toLichess').onclick=openLobby;$('toFriend').onclick=openInvite}
  let read
  const readFoe=bindFoe('skill')
@@ -36,7 +36,7 @@ function newGame(first=0,foe=''){
   const crazy=!!+$('variant').value
   setCasa=crazy
   $('pos').parentElement.hidden=crazy!==wasCrazy;if(crazy!==wasCrazy)choose('pos',0)
-  if($('skillKind')){$('skillKind').parentElement.hidden=crazy;if(crazy)choose('skillKind',0)}
+  if($('skillKind')){$('skillKind').parentElement.hidden=crazy;if(crazy)choose('skillKind',0);readFoe.show()}
   if(+$('kind').value===3)fillDuelists(cfg.duelTime?.engines)
  }
  $('kind').onchange();$('variant').onchange()
@@ -47,13 +47,13 @@ function newGame(first=0,foe=''){
   if(!spec)return
   const crazy=!!+$('variant').value,first=crazy?casaStart:start
   if(crazy&&(kind===0||kind===3)&&(!native||!dados||motorsKnown&&!casaMotor()))return needCasa()
-  const foe=kind===0&&!crazy?readFoe():''
+  const foe=kind===0?readFoe():''
   if(foe===null)return
   if(kind!==2){cfg[kind===3?'duelTime':'humanTime']=spec;put('cfg',cfg)}
   const games=[1,2,4,10,20][+$('games').value],from=+$('pos').value?g.fen():first
   closeModal()
   if(kind===3&&games>1)return startSeries(spec,games,from)
-  setup(from,[],{mode:kind===0?'play':'analysis',power:kind===2,human:side,level:+$('skill').value,rival:foe,flip:side==='b',timing:kind<2?spec:null})
+  setup(from,[],{mode:kind===0?'play':'analysis',power:kind===2,human:side,level:kind===0?(cfg.lastForce=forceOf('skill')):level,rival:foe,flip:side==='b',timing:kind<2?spec:null})
   if(kind===3)startDuel(spec)
  }
 }
@@ -154,13 +154,13 @@ function train(where=''){
  if(busyLive())return
  const solved=get('solved',[]),mastered=endings.filter(e=>endingDone(e.id).length).length
  const setPuzzle=s=>{const b=new Chess();if(s.includes('/'))b.load(s);else s.split(' ').forEach(m=>b.move(m));return b}
- page('treino','Treino',(dados?'<div id="task" hidden></div><div class="bad" id="baseErr" role="alert"></div><div class="cards five"><section id="errors" class="panel"><h2>Meus erros</h2><p>Abrindo…</p></section><section id="rep" class="panel"><h2>Repertório</h2><p>Abrindo…</p></section><section id="tactics" class="panel"><h2>Tática</h2><p>Abrindo…</p></section><section id="race" class="panel"><h2>Corrida</h2><p>Abrindo…</p></section><section id="coords" class="panel"></section></div>':'<div class="cards two"><section id="coords" class="panel"></section></div>')+
+ page('treino','Treino',(dados?'<div id="task" hidden></div><div class="bad" id="baseErr" role="alert"></div><section id="teacherPlan" class="panel" hidden></section><div class="cards five"><section id="errors" class="panel"><h2>Meus erros</h2><p>Abrindo…</p></section><section id="rep" class="panel"><h2>Repertório</h2><p>Abrindo…</p></section><section id="tactics" class="panel"><h2>Tática</h2><p>Abrindo…</p></section><section id="race" class="panel"><h2>Corrida</h2><p>Abrindo…</p></section><section id="coords" class="panel"></section></div>':'<div class="cards two"><section id="coords" class="panel"></section></div>')+
   '<section id="endings"><h2>Finais básicos</h2><p class="soft">Você joga contra o motor com toda a força.'+(mastered?' Já resolveu sem ajuda '+mastered+' dos '+endings.length+' temas.':'')+'</p>'+endingShelf()+'</section><section><h2>Mate em um lance</h2><div class="shelf small">'+puzzles.map(([name,s],i)=>{
   const b=setPuzzle(s)
   return '<article><button class="open" id="p'+i+'"><div class="mini">'+miniBoard(b,'',b.turn()==='b')+'</div><b>'+name+'</b><small>'+(solved.includes(name)?'Resolvido':cn(b.turn())+' jogam')+'</small></button></article>'
  }).join('')+'</div></section>',()=>train())
  endings.forEach((e,i)=>$('end'+i).onclick=()=>startEnding(e.id))
- if(dados){openErrors();openStudyCards()}
+ if(dados){drawPlan();openErrors();openStudyCards()}
  const seen=cfg.coordBest||{}
  $('coords').innerHTML='<h2>'+icon('Crosshair')+'Coordenadas</h2><p>Ache no tabuleiro a casa pedida. Em meio minuto por dia, a notação deixa de ser obstáculo.'+(seen.w||seen.b?' <b>Recorde: '+[seen.w&&seen.w+' de brancas',seen.b&&seen.b+' de pretas'].filter(Boolean).join(', ')+'.</b>':'')+'</p><div class="row"><button class="secondary" id="coordOpen" data-i="Play">Treinar 30 segundos</button></div>';decorate()
  $('coordOpen').onclick=()=>openCoords()

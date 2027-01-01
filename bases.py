@@ -408,8 +408,10 @@ def procurar(ident, busca='', fen=None, pular=0, filtros=(), abertura=''):
             diagnostico.preparar(con)
             filtro += [FILTROS[f] for f in filtros]
             if abertura:
-                filtro.append('(r.abertura=? OR substr(r.abertura,1,?)=?)')
-                valores += [abertura, len(abertura) + 3, abertura + ' · ']
+                # O álbum junta numa abertura as que só mudam no complemento (Aceito, Recusado): vêm separadas por |.
+                nomes = abertura.split('|')
+                filtro.append('(' + ' OR '.join(['r.abertura=? OR substr(r.abertura,1,?)=?'] * len(nomes)) + ')')
+                for nome in nomes:valores += [nome, len(nome) + 3, nome + ' · ']
             onde = ' FROM partidas p LEFT JOIN resumos r ON r.partida=p.id' + (' WHERE ' + ' AND '.join(filtro) if filtro else '')
             total = con.execute('SELECT count(*)' + onde, valores).fetchone()[0]
             linhas = con.execute('SELECT id,brancas,pretas,p.elo,info,data,res,r.cor,r.ponto,r.ritmo,r.tempo,r.abertura,r.precisao,r.fim,r.rival' + onde + ' ORDER BY data DESC,r.hora DESC,id LIMIT 60 OFFSET ?', valores + [int(pular)])

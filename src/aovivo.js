@@ -316,7 +316,7 @@ document.addEventListener('click',e=>{
  // Por correspondência, dá para sair a qualquer hora. A partida fica na lista.
  if(liveOn()&&live.mail&&['home','analysis','play','training','database','library','import'].includes(id)){void leaveMail();if(id==='home'||id==='analysis'){e.preventDefault();e.stopPropagation()}return}
  if(liveOn()&&live.mail&&['review','duel','trainHere','explore','power','threat','lesson'].includes(id)){e.preventDefault();e.stopPropagation();return say('Os motores voltam quando a partida acabar. Para experimentar lances, use o tabuleiro ao lado.')}
- if(!liveOn()||!['home','analysis','play','training','database','library','import','export','save','lesson','review','duel','trainHere','explore','noteBtn','power','threat','auto','takeOver','pace'].includes(id))return
+ if(!liveOn()||!['home','analysis','play','training','database','library','import','export','save','lesson','diaryBtn','review','duel','trainHere','explore','noteBtn','power','threat','auto','takeOver','pace'].includes(id))return
  e.preventDefault();e.stopPropagation();say('Termine a partida ou abandone antes de sair dela.')
 },true)
 // Sala de espera.

@@ -16,6 +16,7 @@ TABELAS = '''
 CREATE TABLE IF NOT EXISTS revistas(partida INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS erros(partida INTEGER, lance INTEGER, inicial TEXT, lances TEXT, melhor TEXT, antes INTEGER, depois INTEGER, cartao TEXT,
   PRIMARY KEY(partida, lance));
+CREATE TABLE IF NOT EXISTS escolhas(partida INTEGER PRIMARY KEY, ms INTEGER, lugares TEXT);
 '''
 # Só conta o erro que tirou 10 pontos ou mais de quem ainda tinha pelo menos 25% de chance.
 MINIMO, VIVO, POR_PARTIDA = 10, 25, 4
@@ -170,6 +171,88 @@ def revisar(motor, exe, pgn, de_brancas, preparo=None, varrer=130, firme=900):
     return saida, valores if medidas else None
 
 
+TRES = 200    # Milissegundos por posição para achar os três melhores lances.
+UNICO = 15   # O segundo melhor custa pelo menos isto em chance de vitória: só um lance serve.
+
+
+def sinais(lances, tres):
+    """Um sinal por meio-lance: 1, 2 ou 3 se foi o primeiro, o segundo ou o terceiro lance do motor; 0 se foi outro; - se só havia um lance possível.
+    Nas posições de lance único, em que o segundo melhor já custa caro, os sinais são a, b, c e z. tres: [(avaliação de quem joga, lance)] por posição."""
+    saida, chance = '', diagnostico.chance
+    for i, (u, t) in enumerate(zip(lances, tres)):
+        nomes = [m for _, m in t]
+        if len(t) < 2:saida += '-';continue
+        x = nomes.index(u) + 1 if u in nomes else 0
+        unico = None not in (t[0][0], t[1][0]) and chance(t[0][0]) - chance(t[1][0]) >= UNICO
+        # Retomar na casa em que o outro acabou de chegar todo mundo vê: não conta como lance difícil.
+        if unico and i and t[0][1][2:4] == lances[i - 1][2:4]:unico = False
+        saida += 'zabc'[x] if unico else str(x)
+    return saida
+
+
+def lugares_dos_lances(motor, exe, pgn, preparo=None, ms=TRES):
+    """Os sinais de uma partida, com o motor procurando os três melhores lances de cada posição."""
+    cabeca, _, corpo = pgn.partition('\n\n')
+    m = re.search(r'^\[FEN "([^"]+)"\]', cabeca, re.M)
+    solta = re.search(r'^\[Variant "crazyhouse"\]', cabeca, re.M | re.I)
+    inicial = m[1] if m else INICIAL
+    if solta:inicial = casa.normal(m[1]) if m else casa.INICIAL
+    lances = [lance_uci(l) for _, l in (casa.seguir if solta else seguir)(ler(corpo)[0], inicial, 9999)]
+    saida = []
+    for i in range(len(lances) - 1, -1, -1):
+        saida.append([(l['score'], l['pv'][0]) for l in motor.search(exe, inicial, ms, 3, -1, inicial, lances[:i], None, lambda: False, None, preparo)['lines'] if l['pv']])
+    return sinais(lances, saida[::-1])
+
+
+def sem_escolhas(con, filtros):
+    onde, valores = escolha(filtros)
+    return 'FROM partidas p JOIN resumos r ON r.partida=p.id WHERE %s AND r.lances>=4 AND p.id NOT IN (SELECT partida FROM escolhas)' % onde, valores
+
+
+def previsao_escolhas(ident, filtros):
+    with closing(abrir(caminho(ident))) as con:
+        con.executescript(TABELAS)
+        if not diagnostico.preparar(con):raise ValueError('Esta base não é de um jogador.')
+        de, valores = sem_escolhas(con, filtros)
+        n, meios = con.execute('SELECT count(*),coalesce(avg(r.lances*2),0) ' + de, valores).fetchone()
+        return dict(faltam=n, cada=round(meios * (TRES + 6) / 1000 / (1 if de_variante(con) else equipe.LUGARES), 2))
+
+
+def tarefa_escolhas(ident, quantas, filtros='{}'):
+    exe = os.environ['GAMBITO_MOTOR']
+    with closing(abrir(caminho(ident))) as con:
+        con.executescript(TABELAS)
+        if not diagnostico.preparar(con):raise ValueError('Esta base não é de um jogador.')
+        de, valores = sem_escolhas(con, json.loads(filtros))
+        fila, solta = con.execute('SELECT p.id,p.pgn ' + de + ' ORDER BY p.data DESC,r.hora DESC,p.id LIMIT ?', (*valores, int(quantas))).fetchall(), de_variante(con)
+        lugares = 1 if solta else max(1, min(equipe.LUGARES, len(fila)))
+        ajustes = {**(motores.preparo(exe)['ajustes'] if solta else {}), 'Threads': max(1, (os.cpu_count() or 2) // 2) if lugares == 1 else 1, 'Hash': 64}
+        livres, abertos, nome = queue.SimpleQueue(), [uci.Engine() for _ in range(lugares)], 'Contando os lances de máquina'
+        for m in abertos:livres.put(m)
+
+        def contar(item):
+            motor = livres.get()
+            try:return item[0], lugares_dos_lances(motor, exe, zlib.decompress(item[1]).decode(), ajustes)
+            finally:livres.put(motor)
+
+        try:
+            with ThreadPoolExecutor(lugares) as fios:
+                comeco = time.monotonic()
+                avisar(fase=nome, feito=0, total=len(fila), unidade='partidas')
+                for n, feita in enumerate(as_completed([fios.submit(contar, x) for x in fila])):
+                    try:numero, marcas = feita.result()
+                    except BaseException:
+                        fios.shutdown(wait=False, cancel_futures=True)
+                        raise
+                    con.execute('INSERT OR REPLACE INTO escolhas VALUES(?,?,?)', (numero, TRES, marcas))
+                    con.commit()
+                    resta = (time.monotonic() - comeco) / (n + 1) * (len(fila) - n - 1) if n + 1 >= 2 * lugares else None
+                    avisar(fase=nome, feito=n + 1, total=len(fila), unidade='partidas', **(dict(resta=round(resta)) if resta else {}))
+        finally:
+            for m in abertos:m.close()
+    avisar(fim=True, base=ident, aviso='Nenhuma partida nova para contar.' if not fila else '1 partida contada.' if len(fila) == 1 else '%d partidas contadas.' % len(fila))
+
+
 def erros(ident):
     with closing(abrir(caminho(ident))) as con:
         con.executescript(TABELAS)
@@ -187,4 +270,4 @@ def rever(ident, numero, lance, cartao):
         con.commit()
 
 
-if __name__ == '__main__':executar(dict(erros=tarefa_erros), 'Lichess')
+if __name__ == '__main__':executar(dict(erros=tarefa_erros, escolhas=tarefa_escolhas), 'Lichess')

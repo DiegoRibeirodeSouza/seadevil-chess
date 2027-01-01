@@ -3,7 +3,7 @@
 
 O que a pessoa faz fica em estudo.sqlite. Os exercícios baixados ficam em taticas.sqlite e podem ser baixados de novo.
 """
-import json, os, re, shutil, sqlite3, subprocess, tempfile, time
+import hashlib, json, os, re, shutil, sqlite3, subprocess, tempfile, time
 from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS feitas(id TEXT PRIMARY KEY, temas TEXT, vezes INTEGER
 CREATE TABLE IF NOT EXISTS dias(dia TEXT, tipo TEXT, n INTEGER, certos INTEGER, PRIMARY KEY(dia, tipo));
 CREATE TABLE IF NOT EXISTS corridas(id INTEGER PRIMARY KEY, quando TEXT, modo INTEGER, certas INTEGER, erros INTEGER, maior INTEGER, seguidas INTEGER);
 CREATE TABLE IF NOT EXISTS tela(chave TEXT PRIMARY KEY, valor TEXT, versao INTEGER);
+CREATE TABLE IF NOT EXISTS analises(chave TEXT PRIMARY KEY, dados TEXT, funda INTEGER, quando TEXT) WITHOUT ROWID;
 '''
 
 
@@ -36,8 +37,33 @@ def abrir():
     return con
 
 
+# --- A análise de cada partida, para não refazer a conta toda vez que ela é aberta ---
+JOGADA = re.compile(r'[a-h][1-8][a-h][1-8][qrbn]?|[PNBRQ]@[a-h][1-8]')
+
+
+def da_partida(inicial, lances):
+    """A mesma sequência de lances é a mesma partida, venha ela da base, de um arquivo ou do tabuleiro."""
+    if not isinstance(inicial, str) or len(inicial) > 120 or not isinstance(lances, list) or not 2 <= len(lances) <= 1200 or not all(isinstance(u, str) and JOGADA.fullmatch(u) for u in lances):raise ValueError('Pedido inválido.')
+    return hashlib.sha256((inicial + '|' + ' '.join(lances)).encode()).hexdigest()[:32]
+
+
+def analise(inicial, lances):
+    with closing(abrir()) as con:r = con.execute('SELECT dados,funda,quando FROM analises WHERE chave=?', (da_partida(inicial, lances),)).fetchone()
+    return dict(json.loads(r[0]), funda=bool(r[1]), quando=r[2]) if r else {}
+
+
+def guardar_analise(inicial, lances, valores, melhores, funda=False, tres=None):
+    chave, n = da_partida(inicial, lances), len(lances) + 1
+    if len(valores) != n or not all(isinstance(v, int) and abs(v) <= 30000 for v in valores) or len(melhores) != n or not all(isinstance(m, list) and len(m) <= 8 and all(isinstance(u, str) and JOGADA.fullmatch(u) for u in m) for m in melhores):raise ValueError('Pedido inválido.')
+    quando = time.strftime('%Y-%m-%d')
+    with closing(abrir()) as con:
+        con.execute('INSERT OR REPLACE INTO analises VALUES(?,?,?,?)', (chave, json.dumps(dict(valores=valores, melhores=melhores, **(dict(tres=tres) if tres else {})), separators=(',', ':')), int(bool(funda)), quando))
+        con.commit()
+    return dict(quando=quando)
+
+
 # --- O que foi feito em cada dia ---
-TIPOS = {'tatica', 'corrida', 'repertorio', 'erros', 'final', 'partida', 'analise', 'coordenadas'}
+TIPOS = {'tatica', 'corrida', 'repertorio', 'erros', 'final', 'partida', 'analise', 'coordenadas', 'encontro'}
 
 
 def contar(tipo, n=1, certos=0, con=None):
@@ -97,7 +123,7 @@ def corrida_fim(modo, certas, erros, maior, seguidas):
 
 
 # --- Estudos salvos, preferências e progresso, que a tela lê ao abrir ---
-DA_TELA = {'cfg', 'lib', 'recent', 'solved', 'finais'}
+DA_TELA = {'caderno', 'cfg', 'lib', 'recent', 'solved', 'finais'}
 
 
 def da_tela():

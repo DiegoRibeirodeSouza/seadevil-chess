@@ -3,9 +3,9 @@
 Abre o Claude ou o Codex (GPT) instalado neste computador, com a conta da própria pessoa ou com uma chave de API guardada por ela.
 Os dois só recebem as ferramentas de professor.py: não leem arquivos, não rodam comandos e não carregam as configurações pessoais.
 """
-import json, os, re, shutil, subprocess, sys, threading, time, tomllib
+import json, os, re, shutil, sqlite3, subprocess, sys, threading, time, tomllib
 from pathlib import Path
-import bases, chaves, idioma
+import anotacoes, bases, chaves, idioma
 from professor import instrucoes
 from versao import VERSAO
 
@@ -20,12 +20,17 @@ Você conversa numa coluna estreita ao lado do tabuleiro, dentro do próprio Sea
 - O recado de mostrar_no_tabuleiro aparece logo acima da conversa. Não repita o mesmo texto na resposta.
 - Depois de apresentar_partida, a tela toca as cenas sozinha: termine a resposta com uma frase curta e não espere pelo fim.
 - Se a pessoa não jogar enquanto você espera um lance, não insista: diga em uma frase que ela pode jogar no tabuleiro ou escrever.
+- A conversa já fica guardada no diário da pessoa. Use anotar_no_diario só para fechar uma aula ou análise com a lição principal, sem repetir a conversa.
+- Numa partida-aula, comente cada lance da pessoa em uma ou duas frases e siga com jogar_lance. Se ela demorar, encerre a resposta: quando ela jogar, chega uma mensagem como "Joguei Cf3.", e você continua com jogar_lance.
 - Trate só de xadrez e do uso do Seadevil.'''
 def sistema():return instrucoes() + EXTRA
 FAZENDO = {'ver_tabuleiro': 'Olhando o tabuleiro', 'avaliar_posicao': 'Conferindo com o motor', 'analisar_partida': 'Analisando a partida inteira', 'mostrar_no_tabuleiro': 'Preparando o tabuleiro',
            'esperar_lance': 'Esperando o seu lance no tabuleiro', 'ver_ameaca': 'Procurando a ameaça', 'voltar_a_partida': 'Voltando à partida', 'listar_partidas': 'Procurando nas suas partidas',
            'abrir_partida': 'Abrindo a partida', 'meus_erros': 'Lendo os seus erros', 'aberturas_jogadas': 'Consultando as aberturas', 'parecer_do_jogador': 'Lendo o seu parecer',
-           'examinar_posicao': 'Procurando as fraquezas', 'roteiro_da_partida': 'Lendo a partida inteira', 'apresentar_partida': 'Montando a apresentação', 'controlar_apresentacao': 'Acompanhando a apresentação'}
+           'examinar_posicao': 'Procurando as fraquezas', 'roteiro_da_partida': 'Lendo a partida inteira', 'apresentar_partida': 'Montando a apresentação', 'controlar_apresentacao': 'Acompanhando a apresentação',
+           'anotar_no_diario': 'Escrevendo no diário', 'ler_diario': 'Lendo o seu diário',
+           'estatisticas_do_jogador': 'Lendo as suas estatísticas', 'mostrar_estatistica': 'Abrindo as suas estatísticas', 'raio_x_da_abertura': 'Examinando a sua abertura', 'abrir_abertura': 'Abrindo a abertura',
+           'propor_treinos': 'Montando o seu treino', 'montar_partida': 'Preparando a partida', 'jogar_lance': 'Jogando com você'}
 
 
 class Claude:
@@ -162,6 +167,7 @@ class Aula:
         self.lock = threading.RLock()
         self.mensagens, self.fila, self.vez = [], [], 0
         self.ligacao, self.escolha, self.pensando, self.fazendo, self.usada = None, None, False, '', time.monotonic()
+        self.conversa, self.turno, self.dito = os.urandom(4).hex(), None, []
 
     @property
     def processo(self):return self.ligacao and self.ligacao.processo
@@ -193,14 +199,14 @@ class Aula:
         self.ligacao, self.escolha = ligacao, (servico, nivel)
         threading.Thread(target=self.ouvir, args=(ligacao,), daemon=True).start()
 
-    def falar(self, texto, tela='', nivel='rapido', servico='claude'):
+    def falar(self, texto, tela='', nivel='rapido', servico='claude', onde=None):
         texto = str(texto).strip()[:4000]
         if not texto:raise ValueError('Escreva a sua pergunta.')
         if nivel not in NIVEIS:nivel = 'rapido'
         if servico not in SERVICOS:servico = 'claude'
         chaves.ler(servico)
         with self.lock:
-            pedido = (texto, str(tela)[:14000], servico, nivel)
+            pedido = (texto, str(tela)[:14000], servico, nivel, onde)
             if self.pensando:
                 # Uma pergunta por vez. A seguinte espera a resposta em curso.
                 self.fila.append(pedido)
@@ -210,7 +216,8 @@ class Aula:
             self.dizer('pessoa', texto)
 
     def enviar(self, pedido, antes):
-        texto, tela, servico, nivel = pedido
+        texto, tela, servico, nivel, onde = pedido
+        self.turno, self.dito = (texto, onde), []
         if not self.ligacao or self.processo.poll() is not None or self.escolha != (servico, nivel):
             self.soltar()
             # Quem começa agora não tem lembrança. As últimas falas dão o fio da conversa, também na troca de professor.
@@ -240,7 +247,9 @@ class Aula:
                     try:avisos = list(ligacao.ler(d))
                     except OSError:break
                     for tipo, *v in avisos:
-                        if tipo == 'bloco':aberta = None
+                        if tipo == 'bloco':
+                            aberta = None
+                            self.dito.append('')
                         elif tipo == 'ferramenta':self.fazendo = FAZENDO.get(v[0], 'Pensando')
                         elif tipo == 'pensando':self.fazendo = 'Pensando'
                         elif tipo == 'insistindo':self.fazendo = 'Sem resposta. Tentando de novo'
@@ -249,6 +258,8 @@ class Aula:
                                 aberta = dict(de='professor', texto='')
                                 self.mensagens.append(aberta)
                             aberta['texto'] += v[0]
+                            if not self.dito:self.dito.append('')
+                            self.dito[-1] += v[0]
                         elif tipo == 'fim':
                             aberta, self.pensando, self.fazendo = None, False, ''
                             if v[0]:
@@ -257,6 +268,7 @@ class Aula:
                                 self.dizer('aviso', motivo(ligacao.servico, v[0] if v[0].strip() else resto, ligacao.chave))
                                 # Conta, chave ou limite: a próxima pergunta abre de novo e lê o que mudou.
                                 self.soltar()
+                            elif self.turno:self.no_diario()
                         self.mudou()
                     if not self.pensando and self.fila:
                         proximo = self.fila.pop(0)
@@ -268,6 +280,11 @@ class Aula:
             caiu = self.pensando
             self.soltar()
             if caiu:self.dizer('aviso', motivo(ligacao.servico, resto, ligacao.chave))
+
+    def no_diario(self):
+        (pergunta, onde), self.turno = self.turno, None
+        try:anotacoes.conversa(self.conversa, onde, pergunta, '\n\n'.join(t.strip() for t in self.dito if t.strip()))
+        except (ValueError, KeyError, TypeError, OSError, sqlite3.Error) as e:print('Diário:', e, file=sys.stderr)
 
     def soltar(self):
         """Fecha o programa. As mensagens ficam na tela."""
@@ -304,6 +321,7 @@ class Aula:
             self.soltar()
             self.fila.clear()
             self.mensagens.clear()
+            self.conversa = os.urandom(4).hex()
             self.mudou()
 
     def chave(self, servico, valor=''):

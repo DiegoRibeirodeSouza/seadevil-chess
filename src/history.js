@@ -83,7 +83,7 @@ function historyUI(){
  studyBar();quizUI();seriesUI();duelUI();trialUI();endingUI();liveUI();playUI();overUI();explorerUI()
  const [,code,name]=opening(),tags=path[0].headers||{}
  const event=[tags.Event,tags.Date?.replace(/\.\?\?/g,'').split('.').reverse().join('/'),tags.Result!=='*'&&tags.Result].filter(s=>s&&s!=='?'&&s!=='????').join(' · ')
- const kind=puzzle?'Exercício':deck?'Treino dos meus erros':quiz?quiz.kind==='rep'?'Repertório':'Tática':drill?.guided?'Revisão com perguntas':ending?'Final básico':trial?'Treino':live?live.over?live.mail?'Partida por correspondência':live.friend?'Partida com um amigo':'Lichess':'Boa partida':mode==='play'?'Partida · '+(rival&&!isCasa(base)?nameOf(rival):['Iniciante','Casual','Clube','Forte'][level]):gameName&&gameName!==tags.Event?gameName:event||'Estudo'
+ const kind=puzzle?'Exercício':deck?'Treino dos meus erros':quiz?quiz.kind==='rep'?'Repertório':'Tática':drill?.guided?'Revisão com perguntas':ending?'Final básico':trial?'Treino':live?live.over?live.mail?'Partida por correspondência':live.friend?'Partida com um amigo':'Lichess':'Boa partida':mode==='play'?'Partida · '+foeName()+(isCasa(base)||isMaia(rival)?'':' · '+(strength(level)>=TOP?'força máxima':strength(level))):gameName&&gameName!==tags.Event?gameName:event||'Estudo'
  $('opening').innerHTML='<b>'+esc(puzzle?.name||ending?.name||(liveOn()?live.mail?'Partida por correspondência':live.friend?'Partida com um amigo':'Partida no Lichess':quiz?.kind==='race'?'Corrida de táticas':quiz?.kind==='tactic'?'Exercício de tática':name))+'</b><small>'+esc([liveOn()||quiz?'':code,kind].filter(Boolean).join(' · '))+'</small>'
  if(treeChanged())movesText=notation()
  const h=movesText||'<div class="hint">'+(puzzle?'Jogue a solução no tabuleiro.':matchClock?'O relógio acompanha o lado da vez.':ending||quiz?'Faça o primeiro lance.':mode==='play'?live?'Os lances aparecem aqui.':'Partida sem relógio.':'Mova uma peça ou importe uma partida.')+'</div>'
@@ -100,19 +100,36 @@ function historyUI(){
  $('next').disabled=$('last').disabled=at===path.length-1||!!puzzle||held()
  $('auto').disabled=liveOn()||!!puzzle||held()||path.length===1
  $('review').disabled=locked||!!drill||!!quiz||!!ending||!!duel||!!trial||!puzzle&&(computer()||path.length===1)
- if(!reviewing)$('review').innerHTML=icon(puzzle?'Target':'Activity')+(puzzle?'Outros exercícios':'Analisar partida')
+ if(!reviewing)$('review').innerHTML=icon(puzzle?'Target':'Activity')+(puzzle?'Outros exercícios':keptReview()?'Avaliar de novo':'Analisar partida')
+ $('review').title=!reviewing&&keptReview()?'Análise guardada em '+dayOf(path[0].judged.replace(/-/g,'.')):''
  graph();reportUI()
 }
 // A lista encolhe quando a janela muda, o gráfico aparece ou o resultado da partida entra. O lance atual continua à vista.
 if(globalThis.ResizeObserver)new ResizeObserver(()=>{const box=$('moves'),current=box.querySelector('.active');if(current)followMove(box,current)}).observe($('moves'))
 let stopReview,afterReview=null
+// --- A análise de cada partida fica guardada e volta quando ela é aberta de novo ---
+const keptReview=()=>!puzzle&&!!path[0]?.judged&&path.every(n=>n.ev!=null&&!n.by)
+function keepReview(){
+ if(!dados||path.length<9||path.some((n,i)=>!Number.isFinite(n.ev)||i<path.length-1&&!n.best?.length))return
+ const root=path[0]
+ ask('analise-guardar',{inicial:base,lances:path.slice(1).map(n=>n.m),valores:path.map(n=>Math.round(n.ev)),melhores:path.map(n=>(n.best||[]).slice(0,8)),funda:!!root.deep}).then(d=>{root.judged=d.quando;if(path[0]===root){remember();historyUI()}}).catch(()=>say('A análise não pôde ser guardada.'))
+}
+async function recallReview(){
+ if(!dados||path.length<9)return
+ const line=path.slice(),d=await ask('analise',{inicial:base,lances:line.slice(1).map(n=>n.m)}).catch(()=>null)
+ // Enquanto a resposta vinha, a pessoa pode ter aberto outra partida ou mudado os lances.
+ if(!d?.valores||reviewing||line.length!==path.length||line.some((n,i)=>n!==path[i]))return
+ line.forEach((n,i)=>{n.ev=d.valores[i];n.best=d.melhores[i].length?d.melhores[i]:undefined;n.by=undefined;evDepth.set(n,18);if(d.tres?.[i]?.length)keptLines.set(n,d.tres[i])})
+ line[0].deep=d.funda;line[0].judged=d.quando
+ if(!puzzle&&!drill){findBrilliant();remember();render()}
+}
 function cancelReview(){if(afterReview&&reviewing)power=true;afterReview=null;reviewToken++;reviewing=false;stopReview?.();stopReview=null}
 $('review').onclick=()=>{
  if(puzzle)return train()
  if(locked)return say(lockText)
  if(casaMissing())return needCasa()
  if(reviewing){cancelReview();render();think();return}
- startReview()
+ startReview(null,keptReview()&&!!path[0].deep)
 }
 // Com `after`, a análise serve à revisão guiada: nada aparece na tela antes das perguntas.
 // A passada comum leva cerca de um quinto de segundo por lance. A funda, meio segundo, e acha erros de final que a outra não vê.

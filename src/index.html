@@ -17,6 +17,8 @@
 <button id="training" data-i="Target"><span>Treino</span></button>
 <button id="database" data-i="Database"><span>Partidas</span></button>
 <button id="library" data-i="Library"><span>Estudos</span></button>
+<button id="statsRail" data-i="ChartPie"><span>Estatísticas</span></button>
+<button id="diaryRail" data-i="NotebookPen"><span>Diário</span></button>
 <i class="spacer"></i>
 <button id="appearance" title="Aparência (T)" aria-haspopup="dialog" data-i="Palette"><span>Aparência</span></button>
 <button id="settings" aria-haspopup="dialog" data-i="Settings2"><span>Preferências</span></button>
@@ -53,7 +55,7 @@
 <div id="rematchBar" class="session" hidden><b id="rematchTitle" role="status"></b><p id="rematchText"></p><button id="rematchYes" class="primary" data-i="Swords">Jogar revanche</button><button id="rematchNo"></button></div>
 <div id="lessonBar" class="session" hidden><b id="lessonTitle">Recado do professor</b><p id="lessonText" role="status"></p><div id="showBar" hidden><div class="showTrack"><i id="showFill"></i></div><span id="showCount"></span><button id="showBack" title="Cena anterior" aria-label="Cena anterior" data-i="ChevronLeft"></button><button id="showPlay" class="primary"></button><button id="showOn" title="Próxima cena" aria-label="Próxima cena" data-i="ChevronRight"></button><button id="showAsk" title="Pausa a apresentação e abre a conversa">Perguntar</button><button id="showPace" title="Mudar a velocidade"></button><button id="showKeep" title="As explicações viram anotações, e as variantes entram na notação">Guardar na partida</button><button id="showEnd">Fechar</button></div><button id="lessonBack" class="primary">Voltar à partida</button><button id="lessonEnd">Fechar recado</button></div>
 <div id="trialBar" class="session" hidden><b id="trialTitle"></b><button id="trialRepeat" title="Recomeçar da mesma posição">Repetir</button><button id="trialSwap" title="Recomeçar com a outra cor">Trocar de lado</button><button id="trialMode" title="Escolher lado, nível e tempo">Outro modo</button><button id="trialEnd" class="primary">Comparar e voltar</button></div>
-<div id="overBar" class="session" hidden><b id="overTitle" role="status"></b><p id="overWho" class="rivalNow" role="status" hidden></p><p id="overNews" role="status" hidden></p><button id="overReview" class="primary" data-i="Activity">Analisar desde o início</button><button id="overGuide" title="O programa pergunta o que você jogaria nos momentos decisivos" data-i="CircleHelp">Rever com perguntas</button><button id="overStart" data-i="ChevronsLeft">Voltar ao início</button><button id="overRematch" data-i="RefreshCw" hidden>Pedir revanche</button><button id="overAgain" data-i="Swords"><span id="overAgainText">Jogar de novo</span></button></div>
+<div id="overBar" class="session" hidden><b id="overTitle" role="status"></b><p id="overWho" class="rivalNow" role="status" hidden></p><p id="overNews" role="status" hidden></p><button id="overReview" class="primary" data-i="Activity">Analisar desde o início</button><button id="overGuide" title="O programa pergunta o que você jogaria nos momentos decisivos" data-i="CircleHelp">Rever com perguntas</button><button id="overDiary" data-i="NotebookPen">Anotar no diário</button><button id="overStart" data-i="ChevronsLeft">Voltar ao início</button><button id="overRematch" data-i="RefreshCw" hidden>Pedir revanche</button><button id="overAgain" data-i="Swords"><span id="overAgainText">Jogar de novo</span></button></div>
 <div id="pastBar" class="session" hidden><p id="pastWho" class="rivalNow" role="status"></p><p id="pastNews" role="status" hidden></p><button id="pastRematch" class="primary" data-i="RefreshCw">Pedir revanche</button><button id="pastChat">Conversa</button><button id="pastClose" title="Fecha este aviso e a conversa">Fechar</button></div>
 <div id="chat" hidden><div class="chatHead"><b>Conversa</b><button id="chatMute"></button></div><div id="chatLines" role="log" aria-label="Mensagens da partida" tabindex="0"></div><div id="chatQuick"></div><form id="chatForm"><input id="chatText" maxlength="140" autocomplete="off" placeholder="Escreva ao adversário" aria-label="Mensagem para o adversário"><button aria-label="Enviar" title="Enviar">Enviar</button></form><p id="chatErr" class="bad" role="alert"></p></div>
 <div id="drillBar" class="session" hidden><b id="drillTitle"></b><p id="drillText" role="status"></p><button id="drillShow">Ver resposta</button><button id="drillNext">Pular</button><button id="drillOpen" title="Sair do treino e abrir a partida inteira neste lance">Ver partida</button><button id="drillDrop" title="Esta posição não aparece mais no treino">Não repetir</button><button id="drillEnd">Encerrar</button></div>
@@ -84,6 +86,10 @@
 <p id="tutorErr" class="bad" role="alert"></p>
 <form id="tutorForm"><textarea id="tutorText" rows="1" maxlength="4000" placeholder="Pergunte ao professor" aria-label="Pergunta ao professor"></textarea><button class="primary" title="Enviar (Enter)" aria-label="Enviar" data-i="ArrowRight"></button></form>
 </section>
+<section id="diary" class="pane" aria-label="Diário" hidden>
+<div class="head"><b>Anotar no diário</b><button id="diaryPage" title="Abrir o diário" data-i="ArrowUpRight"></button><button id="diaryClose" title="Voltar à notação" data-i="X"></button></div>
+<p id="diaryOther" class="soft" hidden></p><div id="diaryForm"></div>
+</section>
 <div id="controls">
 <button id="noteBtn" title="Anotar esta posição" data-i="FileText"></button><button id="clearBtn" title="Apagar as setas e os círculos desenhados" data-i="Trash2"></button>
 <span class="steps"><button id="first" title="Início (Home)" data-i="ChevronsLeft"></button><button id="prev" title="Lance anterior (←)" data-i="ChevronLeft"></button><button id="auto" title="Reproduzir lances" data-i="Play"></button><button id="next" title="Próximo lance (→)" data-i="ChevronRight"></button><button id="last" title="Fim (End)" data-i="ChevronsRight"></button></span>
@@ -94,6 +100,7 @@
 <button id="trainHere" title="Jogar esta posição com qualquer das cores" data-i="Crosshair">Treinar posição</button>
 <button id="duel"></button>
 <button id="lesson" title="Conversar com o professor sobre o que está no tabuleiro" data-i="BrainCircuit">Professor</button>
+<button id="diaryBtn" title="Anotar no diário, sem sair do tabuleiro" data-i="NotebookPen">Diário</button>
 </div>
 </aside>
 </main>

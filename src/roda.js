@@ -66,3 +66,20 @@ document.addEventListener('keydown',e=>{
 })
 // O Firefox aciona o botão ao soltar a tecla.
 document.addEventListener('keyup',e=>{if(e.key===' '&&spaceTaken){spaceTaken=false;e.preventDefault()}})
+
+// A roda sobre um tabuleiro pequeno passa os lances dele. Quem vinha rolando a página continua rolando, mesmo que o ponteiro caia num tabuleiro.
+let pageRolled=0
+document.addEventListener('wheel',e=>{if(!e.target.closest?.('#mini,[data-q],#openBoard'))pageRolled=performance.now()},{passive:true,capture:true})
+function rollOver(el,step){
+ let sum=0,last=0
+ el.onwheel=e=>{
+  const d=(e.deltaY||e.deltaX)*(e.deltaMode===1?33:e.deltaMode===2?300:1),now=performance.now()
+  if(!d||e.ctrlKey||e.metaKey)return
+  if(now-pageRolled<300){pageRolled=now;return}
+  e.preventDefault();e.stopPropagation()
+  if(now-last>250||sum*d<0)sum=0
+  last=now;sum+=d
+  if(Math.abs(sum)<50)return
+  sum=0;step(d>0?1:-1)
+ }
+}

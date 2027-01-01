@@ -154,6 +154,7 @@ function move(m,bot=false){
  else appliedBoard=null
  clockAfterMove(savedTurn,next)
  if(!bot&&asked?.node===parent)asked.reply=next
+ if(!bot&&matchOn())matchMoved(next)
  path.length=at+1;path.push(next)
  while(mode!=='play'&&path.at(-1).kids.length)path.push(path.at(-1).kids[0])
  moveSound(made.san);go(at+1);if(ended)setTimeout(sound,260,'end')

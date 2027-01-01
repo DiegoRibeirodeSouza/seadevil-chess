@@ -10,12 +10,12 @@ import idioma
 
 PORTUGUES = re.compile(r'[ãõçáéíóúâêôàÃÕÇÁÉÍÓÚÂÊÔÀ]|\b(?:de|da|do|das|dos|para|com|uma|um|que|seu|sua|lances?|partidas?|motor(?:es)?|jogo|jogar|brancas|pretas|dama|torre|bispo|cavalo|sem|foi|por|em|erros?|empates?|abrir|fechar|baixar|salvar|guardar|treinos?|finais|dias|horas|mais|melhor|voltar|linhas?|vazio|nada)\b', re.I)
 # Nomes próprios das peças, partes de código e o que a página já mostra nos dois idiomas.
-FICAM = {'Ébano', 'Jacarandá', 'Lápis', 'Brasa', 'é', 'Áurea', 'Sertão', 'Catenária', 'Mármore', 'Fórum', 'Céltico', 'Medalhão', 'ó', 'á', 'ã', 'Divirta-se!', 'Você também!', 'Agradeço!', 'Olá!', 'Português', 'Português (Brasil)', '/caminho/do/motor', '/guardar', 'o que'}
+FICAM = {'Ébano', 'Jacarandá', 'Lápis', 'Brasa', 'Salão', 'é', 'Áurea', 'Sertão', 'Catenária', 'Mármore', 'Fórum', 'Céltico', 'Medalhão', 'ó', 'á', 'ã', 'Divirta-se!', 'Você também!', 'Agradeço!', 'Olá!', 'Português', 'Português (Brasil)', '/caminho/do/motor', '/guardar', 'o que'}
 # O registro de Diagnóstico, os textos para o terminal e a página do amigo, que já é bilíngue.
 FORA = {'build.py', 'idioma.py', 'clube.py', 'professor.py', 'diario.py'}
 TERMINAL = ('Falha ao soltar motor', 'Falha na base:', 'Não foi possível ler os estudos', 'Falha nas bases', 'Falha no motor', 'O endereço http', '| Ctrl+C', 'Não foi possível copiar os dados', 'a base dos estudos está',
             'Não foi possível fazer a cópia do dia', 'Correspondência:', 'Leitura da conversa', 'Conversa da partida', '(estudo pessoal', 'Pedido cancelado', 'Busca cancelada', 'O motor excedeu', 'Motor encerrado',
-            'Página fechada', 'Aba fechada', 'Seadevil Chess: chave do', 'o motor fechou')
+            'Página fechada', 'Aba fechada', 'Seadevil Chess: chave do', 'o motor fechou', 'Diário:')
 
 
 class Idiomas(unittest.TestCase):
@@ -38,7 +38,7 @@ class Idiomas(unittest.TestCase):
         self.assertEqual(sobras, {})
         self.assertEqual(set(self.textos) - t.usados, set())
         # Uma palavra colada num espaço quase sempre aparece na tela. Estas são classes, estilos e comandos.
-        codigo = set('wait dark dot recent selected take wrong solid disabled checked hidden mine open min none branc pret odd as rating attempt info left top height width z-index px mine'.split())
+        codigo = set('wait dark dot recent selected take wrong solid disabled checked hidden mine open min none branc pret odd as rating attempt info left top height width z-index px mine wide noted risk'.split())
         soltas = [(nome, c) for nome, js in self.fontes.items() for c in (idioma.cru(x[3]) for x in idioma.pedacos(js)) if re.fullmatch(r' [a-zà-ú-]{2,} ?|[a-zà-ú-]{2,} ', c) and t.texto(nome, c) == c and c.strip() not in codigo]
         self.assertEqual(soltas, [])
 

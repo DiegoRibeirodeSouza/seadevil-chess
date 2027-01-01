@@ -1,2 +1,2 @@
 """Número da versão. É o único lugar em que ele é escrito."""
-VERSAO = '0.50'
+VERSAO = '0.51'
